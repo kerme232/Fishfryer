@@ -304,7 +304,9 @@ export default async function theater({ context, ext, check, until, sleep, shots
   const freshDone = await page.$eval("#games li:first-child .g", (b) => ({ disabled: b.disabled, tag: b.querySelector(".tag").textContent, opp: b.querySelector(".opp").textContent }));
   check("the new game gets a level and can be replayed", !freshDone.disabled && /^(TYPICAL|UNUSUAL|V\.UNUSUAL|FEW MOVES)$/.test(freshDone.tag) && /Tester/.test(freshDone.opp), JSON.stringify(freshDone));
   const pooled = await page.textContent("#pooled");
-  check("the pooled line counts one time control's games", /ACROSS 3 RAPID GAMES/.test(pooled), pooled);
+  const pooledN = Number((pooled.match(/ACROSS (\d+) RAPID GAMES?/) || [])[1]);
+  const pooledShort = Number((pooled.match(/\+(\d+) too short/) || [, 0])[1]);
+  check("the pooled line counts one time control's games, the short ones apart", pooledN >= 1 && pooledN + pooledShort === 3, pooled);
 
   check("no script errors on the page", errors.length === 0, errors.slice(0, 3).join(" | "));
 

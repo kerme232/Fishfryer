@@ -660,7 +660,10 @@ function renderPooled() {
   const head = el("div", { className: "prow" },
     el("span", { textContent: `ACROSS ${p.games} ${tc.toUpperCase()} GAME${p.games === 1 ? "" : "S"}` }),
     levelTag(p.level, p.z),
-    el("span", { className: "dim", textContent: p.notJudged ? "not judged" : judged ? `z ${zText(p.z)} · ${rarityText(p.rarity)}` : p.skipped ? `+${p.skipped} too short` : `${p.moves} moves` }));
+    el("span", { className: "dim", textContent: p.notJudged ? "not judged" : [
+      judged ? `z ${zText(p.z)} · ${rarityText(p.rarity)}` : "",
+      p.skipped ? `+${p.skipped} too short` : "",
+    ].filter(Boolean).join(" · ") || `${p.moves} moves` }));
   if (judged) head.lastChild.title = `All the signals over these games together: ${zText(p.z)} standard deviations from typical for the rating. About ${rarityText(p.rarity)} ordinary players of this rating score this high or higher over this many games.`;
   const parts = [];
   const ipr = iprFor(rows);
