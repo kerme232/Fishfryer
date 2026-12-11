@@ -86,10 +86,23 @@ test("moveStats: losses, ranks, gaps, forced moves and mates", () => {
   // Time spent comes through.
   assert.deepEqual(s.map((x) => x.spent), [0, 0, 9, 5.5]);
 
+  // Qh4# is the only move that mates, but the position was already decided, so it
+  // doesn't count as a telling move.
+  assert.equal(s[3].onlyMove, true);
+  assert.equal(s[3].contested, false);
+  assert.equal(s[1].contested, true);
+  assert.equal(s[1].sharp, false);
+
   const white = sideTotals(s, "w");
   assert.deepEqual([white.moves, white.topMove, white.avgLoss, white.medianTime], [2, 0, 500, 9]);
   const black = sideTotals(s, "b");
-  assert.deepEqual([black.moves, black.topMove, black.top3, black.avgLoss], [2, 1, 1, 0]);
+  assert.deepEqual([black.moves, black.topMove, black.top3, black.avgLoss], [1, 1, 1, 0]);
+
+  // Book moves are left out of everything, times included.
+  const booked = moveStats(game, positions, { bookPlies: 2 });
+  assert.deepEqual(booked.map((x) => x.book), [true, true, false, false]);
+  assert.deepEqual([sideTotals(booked, "w").moves, sideTotals(booked, "w").medianTime], [1, 9]);
+  assert.equal(sideTotals(booked, "b").moves, 0);
 });
 
 test("moveStats marks positions still waiting for the engine", () => {

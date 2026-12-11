@@ -97,6 +97,7 @@ export function parseGame(json) {
 
   for (const [i, raw] of moves.entries()) {
     const legal = chess.moves().length;
+    const inCheck = chess.inCheck();
     let mv;
     try {
       mv = chess.move(raw.san);
@@ -105,6 +106,7 @@ export function parseGame(json) {
     }
     const color = mv.color;
     const clock = parseClock(raw.comment);
+    const clockBefore = tc.kind === "live" ? lastClock[color] : null;
     let spent = null;
     if (tc.kind === "live") {
       const stamp = parseTimestamp(raw.comment);
@@ -122,6 +124,9 @@ export function parseGame(json) {
       fenBefore: mv.before,
       fenAfter: mv.after,
       legal,
+      inCheck,
+      capture: !!mv.captured,
+      clockBefore,
       clock,
       spent,
       first: seen[color] === 1, // chess.com doesn't run the clock on each side's first move

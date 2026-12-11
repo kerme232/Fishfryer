@@ -1,6 +1,8 @@
 // A stand-in for api.chess.com/pub with two months of games for "tester".
 // It counts requests, records how many ran at once, and answers 429 once.
 
+import { readFileSync } from "node:fs";
+
 const pad = (n) => String(n).padStart(2, "0");
 const now = new Date();
 const CUR = `${now.getUTCFullYear()}/${pad(now.getUTCMonth() + 1)}`;
@@ -66,6 +68,18 @@ const MONTHS = {
   ],
 };
 
+// A second player with one long game against a steady engine-like opponent.
+const BOT = JSON.parse(readFileSync(new URL("../fixtures/bot-game.json", import.meta.url), "utf8"));
+const botGame = (() => {
+  const g = game("BotF", "checkmated", "win", { tc: BOT.timeControl, timeClass: "rapid", pgn: { result: BOT.result, termination: `BotF won by ${BOT.termination}`, moves: BOT.moves } });
+  g.white = { ...g.white, username: "Student", rating: 1150 };
+  g.black = { ...g.black, rating: 1180 };
+  g.pgn = g.pgn.replace('[White "Tester"]', '[White "Student"]').replace('[WhiteElo "1200"]', '[WhiteElo "1150"]').replace('[BlackElo "1250"]', '[BlackElo "1180"]');
+  return g;
+})();
+export const BOT_GAME = botGame;
+const ARCHIVES = { tester: MONTHS, student: { [CUR]: [botGame] } };
+
 const PLAYERS = {
   cheata: "closed:fair_play_violations",
   newe: "closed:fair_play_violations",
@@ -103,11 +117,12 @@ export class MockApi {
       const json = (status, body, headers = {}) => route.fulfill({ status, contentType: "application/json", headers, body: JSON.stringify(body) });
 
       if ((m = p.match(/^\/player\/([^/]+)\/games\/archives$/))) {
-        if (m[1] !== "tester") return json(404, { code: 0, message: "User not found" });
-        return json(200, { archives: [PREV, CUR].map((x) => `${BASE}/player/tester/games/${x}`) });
+        const months = ARCHIVES[m[1]];
+        if (!months) return json(404, { code: 0, message: "User not found" });
+        return json(200, { archives: Object.keys(months).sort().map((x) => `${BASE}/player/${m[1]}/games/${x}`) });
       }
-      if ((m = p.match(/^\/player\/tester\/games\/(\d{4}\/\d{2})$/))) {
-        return json(200, { games: MONTHS[m[1]] || [] });
+      if ((m = p.match(/^\/player\/([^/]+)\/games\/(\d{4}\/\d{2})$/))) {
+        return json(200, { games: (ARCHIVES[m[1]] || {})[m[2]] || [] });
       }
       if ((m = p.match(/^\/player\/([^/]+)$/))) {
         const name = decodeURIComponent(m[1]);

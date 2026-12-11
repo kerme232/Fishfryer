@@ -1,0 +1,190 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { changePoint, mulberry32, seedOf } from "../../forensics/cusum.js";
+import { prior, bucketOf, sampleOf, expected, addSample, PRIOR_MOVES } from "../../forensics/baseline.js";
+import { assessPlayer, combine, levelOf } from "../../forensics/score.js";
+import { timing, longThinkLimit } from "../../forensics/timing.js";
+import { occupied, median, telling } from "../../forensics/moves.js";
+import { bookInfo, positionKey } from "../../forensics/book.js";
+import { parseGame } from "../../forensics/pgn.js";
+import { CURRENT_GAMES } from "../e2e/mock-api.js";
+
+// ---- CUSUM ------------------------------------------------------------------------------
+
+test("CUSUM finds a clear drop in losses, where it happens", () => {
+  const rnd = mulberry32(7);
+  const xs = [...Array(14)].map(() => 40 + rnd() * 60).concat([...Array(14)].map(() => rnd() * 10));
+  const cp = changePoint(xs, { seed: 3 });
+  assert.ok(cp.p < 0.01, `p = ${cp.p}`);
+  assert.ok(Math.abs(cp.at - 14) <= 1, `at ${cp.at}`);
+  assert.ok(cp.before > 40 && cp.after < 10);
+});
+
+test("CUSUM stays quiet on a steady series", () => {
+  let quiet = 0;
+  for (let s = 1; s <= 20; s++) {
+    const rnd = mulberry32(s);
+    const xs = [...Array(30)].map(() => (rnd() < 0.2 ? 150 + rnd() * 150 : rnd() * 40)); // human-like: mostly small, some big
+    if (changePoint(xs, { seed: s, permutations: 499 }).p >= 0.05) quiet++;
+  }
+  assert.ok(quiet >= 17, `${quiet} of 20 steady series stayed quiet`);
+});
+
+test("CUSUM: too short, and the same answer every time", () => {
+  assert.equal(changePoint([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]), null);
+  const xs = [...Array(20)].map((_, i) => (i * 37) % 50);
+  assert.deepEqual(changePoint(xs, { seed: seedOf("g|w") }), changePoint(xs, { seed: seedOf("g|w") }));
+});
+
+// ---- baselines -----------------------------------------------------------------------------
+
+test("priors interpolate between ratings and clamp at the ends", () => {
+  const p = prior(1200);
+  assert.equal(p.loss, 87.5);
+  assert.ok(Math.abs(p.top - 0.355) < 1e-9 && Math.abs(p.only - 0.42) < 1e-9);
+  assert.deepEqual(prior(100), prior(600));
+  assert.deepEqual(prior(3500), prior(3000));
+  assert.equal(prior(undefined).loss, prior(1200).loss);
+  assert.equal(bucketOf("blitz", 1290), "blitz|1200");
+});
+
+test("analysed games pull the expectation away from the estimate, but not the game itself", () => {
+  const tell = [...Array(40)].map(() => ({ loss: 40, rank: 1, onlyMove: false, obvious: false }));
+  let samples = {};
+  for (let g = 0; g < 10; g++) samples = addSample(samples, `g${g}|w`, sampleOf(tell, "blitz", 1250));
+  const e = expected(samples, "blitz", 1250);
+  // 200 prior moves at ~80 cp + 400 analysed moves at 40 cp
+  const p = prior(1250);
+  assert.equal(e.games, 10);
+  assert.ok(Math.abs(e.loss - (p.loss * PRIOR_MOVES + 400 * 40) / (PRIOR_MOVES + 400)) < 1e-9);
+  assert.equal(expected(samples, "rapid", 1250).games, 0, "other time classes don't count");
+  samples = addSample(samples, "g3|b", sampleOf(tell, "blitz", 1250));
+  assert.equal(expected(samples, "blitz", 1250).games, 11);
+  assert.equal(expected(samples, "blitz", 1250, "g3").games, 9, "both players of the judged game are left out");
+});
+
+test("addSample keeps only the newest", () => {
+  let s = {};
+  for (let i = 0; i < 6; i++) s = addSample(s, `k${i}`, { b: "x" }, 4);
+  assert.deepEqual(Object.keys(s), ["k2", "k3", "k4", "k5"]);
+});
+
+test("combining signals and levels", () => {
+  assert.equal(combine([]), null);
+  assert.ok(Math.abs(combine([3, 3, 3]) - 9 / Math.sqrt(6)) < 1e-9);
+  assert.equal(levelOf(null), "not-enough");
+  assert.equal(levelOf(1.9), "typical");
+  assert.equal(levelOf(2.4), "unusual");
+  assert.equal(levelOf(3.1), "very-unusual");
+});
+
+// ---- assessing a player ----------------------------------------------------------------------
+
+const GAME = { id: "g1", timeClass: "blitz", timeControl: { kind: "live", base: 300, inc: 0 }, white: { name: "W", rating: 1200 }, black: { name: "B", rating: 1200 } };
+let ply = 0;
+const mv = (o = {}) => ({
+  ply: ++ply, moveNumber: Math.ceil(ply / 2), color: "w", pending: false, book: false, forced: false, first: false,
+  contested: true, loss: 0, rank: 1, onlyMove: false, obvious: false, sharp: false,
+  spent: 5, clockBefore: 250, winBefore: 50, ...o,
+});
+
+test("engine-like play at 1200 is very unusual", () => {
+  ply = 0;
+  const stats = [
+    ...[...Array(24)].map((_, i) => mv({ loss: i % 6 === 0 ? 15 : 0, rank: i % 6 === 0 ? 2 : 1, sharp: i % 3 === 0 })),
+    ...[...Array(6)].map(() => mv({ onlyMove: true, sharp: true, rank: 1 })),
+  ];
+  const a = assessPlayer({ stats, color: "w", game: GAME, samples: {}, key: "g1|w" });
+  assert.equal(a.level, "very-unusual", JSON.stringify(a.signals));
+  assert.deepEqual(a.signals.map((s) => s.id), ["loss", "top", "only"]);
+  assert.ok(a.signals.every((s) => s.z > 0));
+  assert.equal(a.signals[2].found, 6);
+});
+
+test("ordinary 1200 play is typical", () => {
+  ply = 0;
+  const rnd = mulberry32(11);
+  const stats = [...Array(30)].map(() => {
+    const r = rnd();
+    return mv({ loss: r < 0.15 ? 250 : r < 0.5 ? 40 : 5, rank: r < 0.6 ? null : rnd() < 0.6 ? 1 : 2, onlyMove: rnd() < 0.15, sharp: true, spent: 2 + rnd() * 20 });
+  });
+  const a = assessPlayer({ stats, color: "w", game: GAME, samples: {}, key: "g1|w" });
+  assert.equal(a.level, "typical", JSON.stringify(a.signals));
+  assert.equal(a.patterns.length, 0);
+});
+
+test("too few telling moves: no level; decided positions are explained", () => {
+  ply = 0;
+  const stats = [...Array(5)].map(() => mv()).concat([...Array(12)].map(() => mv({ contested: false, winBefore: 97 })));
+  const a = assessPlayer({ stats, color: "w", game: GAME, samples: {}, key: "x" });
+  assert.equal(a.level, "not-enough");
+  assert.match(a.notes[0], /Only 5 telling moves/);
+  assert.match(a.notes[1], /already decided/);
+});
+
+test("no rating: nothing to compare with", () => {
+  ply = 0;
+  const stats = [...Array(20)].map(() => mv());
+  const game = { ...GAME, white: { name: "W", rating: null } };
+  const a = assessPlayer({ stats, color: "w", game, samples: {}, key: "g1|w" });
+  assert.equal(a.level, "no-rating");
+  assert.equal(a.signals.length, 0);
+});
+
+test("a long pause in a worse position, then near-perfect play, is reported", () => {
+  ply = 0;
+  const rnd = mulberry32(5);
+  const stats = [
+    ...[...Array(14)].map(() => mv({ loss: 30 + rnd() * 120, rank: rnd() < 0.3 ? 1 : null, spent: 3 + rnd() * 6, winBefore: 30 })),
+    mv({ loss: 0, rank: 1, spent: 75, winBefore: 25 }), // the pause
+    ...[...Array(13)].map(() => mv({ loss: rnd() * 8, rank: 1, spent: 4, winBefore: 45 })),
+  ];
+  const a = assessPlayer({ stats, color: "w", game: GAME, samples: {}, key: "g9|w" });
+  const p = a.patterns.find((x) => x.id === "pause-then-shift");
+  assert.ok(p, JSON.stringify(a.patterns));
+  assert.equal(p.pause.spent, 75);
+  assert.ok(p.after < 10 && p.before > 50 && p.p < 0.05);
+});
+
+// ---- timing ----------------------------------------------------------------------------------------
+
+test("hard moves found at the same flat pace as easy ones", () => {
+  ply = 0;
+  const stats = [
+    ...[...Array(12)].map(() => mv({ spent: 4 + (ply % 3) * 0.5 })),
+    ...[...Array(5)].map(() => mv({ onlyMove: true, sharp: true, spent: 4.5 })),
+    mv({ onlyMove: true, sharp: true, spent: 0.1 }), // a premove: left out
+    mv({ onlyMove: true, sharp: true, spent: 6, clockBefore: 9 }), // time trouble: left out
+  ];
+  const t = timing(stats, "w", GAME);
+  assert.deepEqual([t.hard, t.found, t.flat], [5, 5, true]);
+  assert.ok(Math.abs(t.ratio - 4.5 / 4.5) < 0.2);
+  const human = stats.map((s) => (s.onlyMove ? { ...s, spent: s.spent * 6 } : s));
+  assert.equal(timing(human, "w", GAME).flat, false);
+  assert.equal(timing(stats, "w", { ...GAME, timeControl: { kind: "daily" } }), null);
+  assert.equal(longThinkLimit([2, 3, 4]), 30);
+  assert.equal(longThinkLimit([20, 20, 20]), 80);
+});
+
+// ---- helpers, book -----------------------------------------------------------------------------------
+
+test("small helpers", () => {
+  const fen = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2";
+  assert.equal(occupied(fen, "e5"), true);
+  assert.equal(occupied(fen, "e6"), false);
+  assert.equal(occupied(fen, "a1"), true);
+  assert.equal(occupied(fen, "h3"), false);
+  assert.equal(median([3, 1, 2]), 2);
+  assert.equal(median([4, 1, 2, 3]), 2.5);
+  assert.equal(median([]), null);
+  assert.equal(telling([mv({ book: true }), mv({ forced: true }), mv({ contested: false }), mv({ pending: true }), mv()], "w").length, 1);
+});
+
+test("the opening book knows the Italian and Fool's Mate", async () => {
+  const [italian, fool] = CURRENT_GAMES.map((g) => parseGame(g));
+  assert.deepEqual(await bookInfo(italian), { plies: 17, opening: "C54 Italian Game: Classical Variation, Giuoco Pianissimo, Main Line" });
+  assert.equal((await bookInfo(fool)).opening, "A00 Barnes Opening: Fool's Mate");
+  assert.equal(positionKey("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"), positionKey("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"));
+  const setUp = { ...italian, startFen: "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1" };
+  assert.deepEqual(await bookInfo(setUp), { plies: 0, opening: "" });
+});
