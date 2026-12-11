@@ -8,7 +8,6 @@
 
 import * as api from "../api/chesscom.js";
 import { LockClient } from "../shared/lock-client.js";
-import { describeLock } from "../shared/lock-core.js";
 import { pickArchives, monthOf } from "../shared/bans-core.js";
 import { parseGame, positionsOf } from "../forensics/pgn.js";
 import { moveStats, sideTotals } from "../forensics/moves.js";
@@ -19,8 +18,7 @@ import { timing } from "../forensics/timing.js";
 import { anomalies, FREEZE_SECONDS } from "../forensics/moments.js";
 import { knownTitles, lookUp } from "../api/profiles.js";
 import { baselineNote, levelRatesText, basisText } from "./calibration-notes.js";
-import { zText, rarityText } from "./forensic-text.js";
-import { el, resultFor, tcLabel, tcShort, dayOf, fmtPct, fmtCp, fmtTime, fmtSecs, levelPhrase, pendingPhrase, notCountedWhy, patternText, statRows, statsTable } from "./verdict.js";
+import { el, resultFor, tcLabel, tcShort, dayOf, fmtPct, fmtCp, fmtTime, fmtSecs, levelPhrase, pendingPhrase, notCountedWhy, patternText, statRows, statsTable, noteText, lockReason, zSentence } from "./verdict.js";
 import { Engine, ENGINE_ID } from "../engine/uci.js";
 import { analyseGame, DEPTHS } from "../engine/analyse.js";
 import { analysisKey, getAnalysis, putAnalysis, analysedGame } from "../api/cache.js";
@@ -45,7 +43,7 @@ lock.onChange((l) => {
   if (l.locked) engine.kill();
   $("app").hidden = l.locked;
   $("lock").hidden = !l.locked || !!l.pending;
-  $("lockText").textContent = describeLock(l);
+  $("lockText").textContent = lockReason(l);
   // Say what will really happen once the game is over: only a running analysis carries on.
   $("lockMore").textContent = runText("carries on by itself once the game is over")
     || "Nothing is running: the engine is off. This page comes back as you left it once the game is over.";
@@ -464,15 +462,8 @@ function kv(rows) {
   return dl;
 }
 
-// "Combined score +2.4 SD: about 1 in 120 ordinary players of this rating score this high or higher in a game."
-function zLine(a) {
-  const r = rarityText(a.rarity);
-  const who = `ordinary ${state.game.timeClass ? `${state.game.timeClass} ` : ""}players rated ${a.player.rating}`;
-  const how = r === "common" ? `more than half of ${who} score this high or higher in a game`
-    : `${/^under/.test(r) ? r : `about ${r}`} ${who} score this high or higher in a game`;
-  return el("p", { className: "vsum" },
-    "Combined score ", el("b", { className: "num", textContent: `${zText(a.z)} SD` }), `: ${how}. Unusual starts at +2, very unusual at +3.`);
-}
+// "Combined score +2.4 SD: about 1 in 120 ordinary rapid players rated 1180 score this high or higher in a game."
+const zLine = (a) => zSentence(a.z, a.rarity, `ordinary ${state.game.timeClass ? `${state.game.timeClass} ` : ""}players rated ${a.player.rating}`);
 
 // The clock: usual time on easy moves, hard only-moves found, freezes (the Replay Theater's
 // FREEZE: 45 s or more and at least 4 times the player's usual time).
@@ -495,7 +486,7 @@ function notesPart(a) {
   const items = [
     ...a.patterns.map((p) => el("li", { className: "pattern" },
       el("span", { className: `tag${p.id === "flat-time" ? "" : " k-shift"}`, textContent: p.id === "flat-time" ? "Flat timing" : "Shift" }), " ", patternText(p))),
-    ...a.notes.map((n) => el("li", { className: "note", textContent: n })),
+    ...a.notes.map((n) => el("li", { className: "note", textContent: noteText(n) })),
   ];
   return items.length ? el("ul", { className: "notes" }, ...items) : "";
 }

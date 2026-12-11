@@ -1,8 +1,10 @@
-// Pieces shared by the analysis page and the player overview: formatting, levels in words,
-// the table of statistics and the wording of the patterns.
+// Pieces shared by the analysis page, the player overview and the ban tracker: formatting,
+// levels in words, the table of statistics, the wording of the patterns and notes, and the
+// live-game lock in words.
 
 import { LEVELS } from "../forensics/score.js";
-import { bits, bitsText } from "./forensic-text.js";
+import { describeLock } from "../shared/lock-core.js";
+import { bits, bitsText, bitsWords, BITS_TITLE, zText, rarityText } from "./forensic-text.js";
 import { LEVEL_TAG, LEVEL_TITLE } from "./levels.js";
 
 export function el(tag, props = {}, ...children) {
@@ -69,17 +71,37 @@ export function chance(p) {
   return p <= 0.001 ? "under 1 in 1,000" : `about 1 in ${Math.round(1 / p)}`;
 }
 
-export function rawList(rows) {
-  const dl = el("dl", { className: "raw" });
-  for (const [label, value, title] of rows) dl.append(el("dt", { textContent: label, title: title || "" }), el("dd", { textContent: value }));
+// Label, value; the title explains. [label, value, title, code] per row, code optional: the
+// Replay Theater's name for the number, shown after the plain words.
+export function kvList(rows, className = "kv") {
+  const dl = el("dl", { className });
+  for (const [label, value, title = "", code = ""] of rows) {
+    dl.append(el("dt", { title }, label, code ? el("span", { className: "code", textContent: code }) : ""), el("dd", { textContent: value, title }));
+  }
   return dl;
 }
 
-// The old pages' pill (theme.css / common.css). The house pages use levelPhrase.
-export function levelBadge(level, z) {
-  const badge = el("span", { className: `level ${level || ""}`, textContent: level ? LEVELS[level] : "Pending" });
-  if (z !== null && z !== undefined) badge.title = `Combined score: ${z.toFixed(1)} standard deviations from typical`;
-  return badge;
+// The live-game lock in words for a page that already says "locked" in its heading:
+// describeLock (shared/lock-core.js) without its "Locked: " lead. "A game clock is running in a
+// chess.com tab."
+export function lockReason(l) {
+  const text = describeLock(l).replace(/^Locked: /, "");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+// A note from the assessment (forensics/score.js) in the pages' words: "Only 0 telling moves"
+// reads "No telling moves".
+export const noteText = (note) => String(note).replace(/^Only 0 telling moves\b/, "No telling moves");
+
+// "Combined score +2.4 SD: about 1 in 120 ordinary rapid players rated 1180 score this high or
+// higher in a game." who: "ordinary rapid players rated 1180"; over: "in a game" or "over this
+// many games".
+export function zSentence(z, rarity, who, over = "in a game") {
+  const r = rarityText(rarity);
+  const how = r === "common" ? `more than half of ${who} score this high or higher ${over}`
+    : `${/^under/.test(r) ? r : `about ${r}`} ${who} score this high or higher ${over}`;
+  return el("p", { className: "vsum" },
+    "Combined score ", el("b", { className: "num", textContent: `${zText(z)} SD` }), `: ${how}. Unusual starts at +2, very unusual at +3.`);
 }
 
 // A level in words for the house pages: the Replay Theater's square tag, then the rest of the
@@ -169,6 +191,7 @@ export const SIGNALS = {
     title: "How varied the move times were (after the opening, with time in hand), in bits: people mix quick replies with long thinks; evenly spaced moves score low. CLK ENTROPY in the Replay Theater.",
     value: (s) => `${bitsText(bits(s.value))} bits`,
     typical: (s) => `typ ${bitsText(bits(s.expected))} bits`,
+    note: (s) => bitsWords(bits(s.value)),
   },
   turning: {
     label: "Turning points found",
@@ -183,14 +206,16 @@ const sdText = (z) => (z === null || z === undefined ? "" : `${z >= 0 ? "+" : "â
 // several games): every signal in the combined score, then what the Replay Theater also shows
 // that isn't in it here (no typical value yet, or not used for one game). A row is
 // { id, label, code, title, value, typical, z }: typical "" and z null when there's nothing
-// to compare with. Nothing is made up: a missing typical value stays blank.
+// to compare with. Nothing is made up: a missing typical value stays blank. note: words that
+// go with the value (move-time variety below 0.5 bits), with noteTitle explaining them.
 export function statRows(a) {
   const rows = a.signals.filter((s) => SIGNALS[s.id]).map((s) => ({
     id: s.id, label: SIGNALS[s.id].label, code: SIGNALS[s.id].code, title: SIGNALS[s.id].title,
     value: SIGNALS[s.id].value(s), typical: SIGNALS[s.id].typical(s), z: s.z,
+    ...(SIGNALS[s.id].note && SIGNALS[s.id].note(s) ? { note: SIGNALS[s.id].note(s), noteTitle: BITS_TITLE } : {}),
   }));
   const has = (id) => rows.some((r) => r.id === id);
-  const extra = (id, value, typical) => rows.push({ id, label: SIGNALS[id].label, code: SIGNALS[id].code, title: SIGNALS[id].title, value, typical, z: null });
+  const extra = (id, value, typical, note = "") => rows.push({ id, label: SIGNALS[id].label, code: SIGNALS[id].code, title: SIGNALS[id].title, value, typical, z: null, ...(note ? { note, noteTitle: BITS_TITLE } : {}) });
   const t = a.totals;
   // Not compared (too few telling moves, not judged): the player's own numbers still show.
   if (t && t.n && !has("loss")) extra("loss", `${Math.round(t.lossSum / t.n)} cp`, "");
@@ -207,7 +232,7 @@ export function statRows(a) {
   }
   const v = a.variety;
   if (v && !has("clock")) {
-    extra("clock", `${bitsText(bits(v.spread))} bits`, v.expected ? `typ ${bitsText(bits(v.expected))} bits` : "");
+    extra("clock", `${bitsText(bits(v.spread))} bits`, v.expected ? `typ ${bitsText(bits(v.expected))} bits` : "", bitsWords(bits(v.spread)));
   }
   return rows;
 }
@@ -215,7 +240,9 @@ export function statRows(a) {
 // rows: from statRows (or signals, read as statRows would). heads: [this column, typical
 // column, its title]. codes: show each row's Replay Theater code after its plain words.
 // compare: false for a player who isn't compared with the rating: their own numbers only.
-export function statsTable(rows, [thisHead, typicalHead, typicalTitle], { codes = false, compare = true } = {}) {
+// typ: false leaves the "typ" off the typical values, for a column whose head already says
+// "Typical" (the player overview).
+export function statsTable(rows, [thisHead, typicalHead, typicalTitle], { codes = false, compare = true, typ = true } = {}) {
   const heads = [el("th", {}), el("th", { textContent: thisHead })];
   if (compare) {
     heads.push(el("th", { textContent: typicalHead, title: typicalTitle }),
@@ -228,15 +255,14 @@ export function statsTable(rows, [thisHead, typicalHead, typicalTitle], { codes 
       const label = codes
         ? el("td", { title: r.title }, el("span", { className: "lbl", textContent: r.label }), el("span", { className: "code", textContent: r.code }))
         : el("td", { textContent: r.label, title: r.title });
-      const cells = [label, el("td", { className: hi ? "hi" : "", textContent: r.value })];
-      if (compare) cells.push(el("td", { className: "typ", textContent: r.typical }), el("td", { className: hi ? "hi" : "", textContent: sdText(r.z) }));
+      // The value alone in .v, so it reads on its own; words that go with it under it.
+      const value = r.note
+        ? el("td", { className: hi ? "hi" : "", title: r.noteTitle || "" }, el("span", { className: "v", textContent: r.value }), el("span", { className: "vnote", textContent: r.note }))
+        : el("td", { className: hi ? "hi" : "" }, el("span", { className: "v", textContent: r.value }));
+      const cells = [label, value];
+      if (compare) cells.push(el("td", { className: "typ", textContent: typ ? r.typical : r.typical.replace(/^typ /, "") }), el("td", { className: hi ? "hi" : "", textContent: sdText(r.z) }));
       return el("tr", { className: `${r.z === null || r.z === undefined ? "extra " : ""}sig-${r.id}` }, ...cells);
     })));
-}
-
-// The old form, for the signals alone (the player overview until it moves to statRows).
-export function signalsTable(signals, heads) {
-  return statsTable(statRows({ signals }), heads);
 }
 
 export function patternText(p) {
@@ -253,4 +279,23 @@ export function patternText(p) {
     return `Found ${p.found} of ${p.hard} hard only-moves at a steady ${fmtSecs(p.medianFound)} each, no slower than easy moves (${fmtSecs(p.medianEasy)}). Most players slow down for these and miss more of them.`;
   }
   return "";
+}
+
+// The old player overview's helpers, until it moves to kvList, levelPhrase and statRows.
+export function rawList(rows) {
+  const dl = el("dl", { className: "raw" });
+  for (const [label, value, title] of rows) dl.append(el("dt", { textContent: label, title: title || "" }), el("dd", { textContent: value }));
+  return dl;
+}
+
+// The old pages' pill (theme.css / common.css). The house pages use levelPhrase.
+export function levelBadge(level, z) {
+  const badge = el("span", { className: `level ${level || ""}`, textContent: level ? LEVELS[level] : "Pending" });
+  if (z !== null && z !== undefined) badge.title = `Combined score: ${z.toFixed(1)} standard deviations from typical`;
+  return badge;
+}
+
+// The old form, for the signals alone.
+export function signalsTable(signals, heads) {
+  return statsTable(statRows({ signals }), heads);
 }

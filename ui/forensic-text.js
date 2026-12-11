@@ -51,3 +51,11 @@ export function iprText(ipr) {
 // The spread of log move times (forensics/timing.js, variety) as entropy in bits.
 export const bits = (spread) => (spread === null || spread === undefined || !(spread > 0) ? null : Math.log2(spread * Math.sqrt(2 * Math.PI * Math.E)));
 export const bitsText = (b) => (b === null || b === undefined || !Number.isFinite(b) ? "–" : b.toFixed(2));
+
+// Move-time variety can be below zero: the bits are a logarithm, so when the move times barely
+// vary the number drops under 0. Correct, but it reads like a mistake, so below EVEN_BITS the
+// number comes with words, the same on every screen that shows it.
+export const EVEN_BITS = 0.5;
+export const bitsWords = (b) => (b !== null && b !== undefined && Number.isFinite(b) && b < EVEN_BITS ? "very even move times" : "");
+export const BITS_TITLE = "Move-time variety is a logarithm, so it can go below zero: the more alike the move times, the lower it goes. "
+  + `Below ${EVEN_BITS} bits the move times were very even.`;

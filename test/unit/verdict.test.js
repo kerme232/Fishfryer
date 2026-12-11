@@ -4,8 +4,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LEVELS } from "../../forensics/score.js";
-import { LEVEL_WORDS, describeTc, tcLabel, tcShort, notCountedWhy, statRows } from "../../ui/verdict.js";
+import { LEVEL_WORDS, describeTc, tcLabel, tcShort, notCountedWhy, statRows, noteText, lockReason } from "../../ui/verdict.js";
 import { levelRatesText } from "../../ui/calibration-notes.js";
+import { bits, bitsWords, BITS_TITLE, EVEN_BITS } from "../../ui/forensic-text.js";
 
 test("each level's tag and words read exactly as the level", () => {
   assert.deepEqual(Object.keys(LEVEL_WORDS).sort(), Object.keys(LEVELS).sort());
@@ -67,4 +68,37 @@ test("statistics rows: compared signals first, then the player's own numbers wit
 test("how often ordinary games come out at each level: measured, or a marked estimate", () => {
   const text = levelRatesText();
   assert.ok(/^Measured on/.test(text) || (/1 in 44/.test(text) && /1 in 740/.test(text) && /rough estimate/.test(text)), text);
+});
+
+test("no telling moves at all reads “No telling moves”, not “Only 0”", () => {
+  assert.equal(noteText("Only 0 telling moves (after the opening, with a real choice, before the game was decided). FishFryer needs at least 8."),
+    "No telling moves (after the opening, with a real choice, before the game was decided). FishFryer needs at least 8.");
+  const four = "Only 4 telling moves (after the opening, with a real choice, before the game was decided). FishFryer needs at least 8.";
+  assert.equal(noteText(four), four);
+  assert.equal(noteText("Only 10 of 20 telling moves had one clearly best option."), "Only 10 of 20 telling moves had one clearly best option.");
+});
+
+test("move-time variety below 0.5 bits comes with plain words, the number kept", () => {
+  assert.equal(EVEN_BITS, 0.5);
+  assert.equal(bitsWords(-1.89), "very even move times");
+  assert.equal(bitsWords(0.49), "very even move times");
+  assert.equal(bitsWords(0.5), "");
+  assert.equal(bitsWords(1.4), "");
+  assert.equal(bitsWords(null), "");
+  assert.match(BITS_TITLE, /below zero/);
+  // The bits are a logarithm: very alike move times give a number under zero.
+  assert.ok(bits(0.1) < 0);
+  const rows = statRows({ signals: [], totals: null, turning: null, variety: { spread: 0.1, expected: null } });
+  assert.equal(rows.length, 1);
+  assert.match(rows[0].value, /^-\d\.\d\d bits$/);
+  assert.equal(rows[0].note, "very even move times");
+  assert.equal(rows[0].noteTitle, BITS_TITLE);
+  const varied = statRows({ signals: [], totals: null, turning: null, variety: { spread: 0.9, expected: null } });
+  assert.equal(varied[0].note, undefined, "no words above 0.5 bits");
+});
+
+test("the lock in words, for a heading that already says locked", () => {
+  assert.equal(lockReason({ locked: true, tabs: [{ reason: "clock-ticking" }] }), "A game clock is running in a chess.com tab.");
+  assert.equal(lockReason({ locked: true, tabs: [], error: true }), "FishFryer's background isn't answering, so it can't confirm that no live game is on screen.");
+  assert.equal(lockReason({ locked: false, tabs: [] }), "No live game on screen.");
 });

@@ -26,7 +26,7 @@ import { Board, SLIDE_MS, JUMP_MS } from "./board.js";
 import { Sounds, soundOf } from "./sounds.js";
 import { Telemetry } from "./telemetry.js";
 import { basisText, honestRatesText, byPosition } from "./calibration-notes.js";
-import { zText, rarityText, rarityShort, iprText, bits, bitsText } from "./forensic-text.js";
+import { zText, rarityText, rarityShort, iprText, bits, bitsText, bitsWords, BITS_TITLE } from "./forensic-text.js";
 
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
@@ -506,8 +506,9 @@ function renderVerdict() {
       judged ? `All the signals together: ${zText(a.z)} standard deviations from what's typical for this rating. About ${rarityText(a.rarity)} ordinary players of this rating score this high or higher in a game.` : "Not judged"),
     metric("TURNING", `${turn.found}/${turn.faced}`, turn.faced && turn.expected !== null ? `typ ${turn.expected.toFixed(1)}` : turn.faced ? "" : "none",
       "Turning points: the player was worse or level and one move was more than 2 pawns better than the rest. Found of faced, and how many a typical player of this rating finds in those positions. One game says almost nothing; across many games it does."),
-    metric("CLK ENTROPY", vBits === null ? "–" : bitsText(vBits), vTyp !== null ? `typ ${bitsText(vTyp)}` : v ? "bits" : r.game.timeControl && r.game.timeControl.kind === "live" ? "few moves" : "no clock",
-      "How varied the move times were, in bits: quick replies mixed with long thinks score high, evenly spaced moves low. Moves after the opening with time in hand."),
+    metric("CLK ENTROPY", vBits === null ? "–" : bitsText(vBits),
+      [bitsWords(vBits), vTyp !== null ? `typ ${bitsText(vTyp)}` : v ? (bitsWords(vBits) ? "" : "bits") : r.game.timeControl && r.game.timeControl.kind === "live" ? "few moves" : "no clock"].filter(Boolean).join(" · "),
+      `How varied the move times were, in bits: quick replies mixed with long thinks score high, evenly spaced moves low. Moves after the opening with time in hand.${bitsWords(vBits) ? ` ${BITS_TITLE}` : ""}`),
     metric("IPR", ipr.narrow ? ipr.value : "–", classIpr ? (ipr.narrow ? ipr.range : "few games") : "",
       classIpr ? `Performance rating from the moves of ${side.name}'s ${classIpr.games} analysed ${r.game.timeClass} game${classIpr.games === 1 ? "" : "s"} here: the rating at which they'd be exactly typical (range ${ipr.range}). Shown once the range is narrow enough to mean something.` : "Performance rating from the moves"),
   );

@@ -3,6 +3,7 @@
 // with each rating. Also the house style: square corners, mono numbers, readable greys.
 
 import { CURRENT_GAMES } from "../mock-api.js";
+import { houseStyle } from "../house-style.js";
 
 export default async function analysis({ context, ext, check, until, sleep, shots, path }) {
   const page = await context.newPage();
@@ -45,7 +46,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
     (await page.$$("#moves tbody tr.book")).length === 4, JSON.stringify((await rows()).map((r) => r[8])));
   check("before analysis: pending, not a level", /^Pending\s*not analysed yet$/.test(await level("verdictW")) &&
     /Compared with the rating once all 5 positions are analysed/.test(await page.textContent("#verdictB")), await level("verdictW"));
-  await houseStyle(page, check, "before analysis");
+  await gameStyle(page, check, "before analysis");
   await page.click("#go");
   check("analysis finishes", await until(async () => /^Analysed all 5 positions/.test(await progress()), 30000), await progress());
   const fool = await rows();
@@ -57,7 +58,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   check("the engine is switched off when done", await until(async () => !(await engineOn()), 2000));
   check("all book: too few telling moves for either player",
     (await level("verdictW")) === "Too few telling moves" && (await level("verdictB")) === "Too few telling moves" &&
-    /Only 0 telling moves/.test(await page.textContent("#verdictW")), await page.textContent("#verdictW"));
+    /No telling moves \(/.test(await page.textContent("#verdictW")) && !/Only 0/.test(await page.textContent("#verdictW")), await page.textContent("#verdictW"));
   check("the how-to-read note points to chess.com's Report option", /Report option/.test(await page.textContent("#howto")));
   // A live game while nothing runs: the page hides, and says nothing is running.
   const idleLive = await context.newPage();
@@ -157,11 +158,16 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   // turning points and move-time variety (own numbers; typical only where it's measured).
   const sum = await page.textContent("#verdictB .vsum");
   check("the combined score, and how many ordinary players score that high", /^Combined score [+−]\d+\.\d SD: (about |under )?(1 in [\d,]+|more than half)/.test(sum), sum);
-  const extras = await page.$$eval("#verdictB .signals tbody tr", (trs) => trs.map((tr) => [tr.className, tr.cells[1].textContent, tr.cells[2].textContent]));
+  // The value alone is in .v; words that go with it (very even move times) sit under it in .vnote.
+  const extras = await page.$$eval("#verdictB .signals tbody tr", (trs) => trs.map((tr) => [tr.className, tr.cells[1].querySelector(".v").textContent, tr.cells[2].textContent,
+    tr.cells[1].querySelector(".vnote") ? tr.cells[1].querySelector(".vnote").textContent : "", tr.cells[1].title]));
   const extra = (id) => extras.find(([c]) => c.split(" ").includes(`sig-${id}`));
   check("top-3 share shown", !!extra("top3") && /^\d+%$/.test(extra("top3")[1]), JSON.stringify(extras));
   check("turning points found, of those faced", !!extra("turning") && /^(\d+ of \d+|none faced)$/.test(extra("turning")[1]), JSON.stringify(extra("turning")));
   check("move-time variety in bits", !!extra("clock") && /^-?\d+\.\d\d bits$/.test(extra("clock")[1]), JSON.stringify(extra("clock")));
+  const clockBits = extra("clock") ? parseFloat(extra("clock")[1]) : NaN;
+  check("…below 0.5 bits, plain words and why it can go below zero", clockBits >= 0.5
+    ? extra("clock")[3] === "" : extra("clock")[3] === "very even move times" && /below zero/.test(extra("clock")[4]), JSON.stringify(extra("clock")));
   check("nothing made up: no typical value where none is measured", extras.every(([c, , t]) => !/extra/.test(c) || t === "" || /^typ /.test(t)), JSON.stringify(extras));
   check("the sample size is on the card", /\d+ telling moves/i.test(await page.textContent("#verdictB .headline")) || /Moves \d+–\d+/.test(await page.textContent("#verdictB .headline")),
     await page.textContent("#verdictB .headline"));
@@ -182,7 +188,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
     return !!statusCache && "student" in statusCache && "botf" in statusCache;
   }), 5000));
   check("the link's username still isn't saved", (await savedUser()) === userBefore, `${userBefore} -> ${await savedUser()}`);
-  await houseStyle(page, check, "analysed game");
+  await gameStyle(page, check, "analysed game");
   console.log(`      (bot game: Student ${white}, BotF ${black})`);
   if (shots) await page.screenshot({ path: path.join(shots, "game.png"), fullPage: true });
 
@@ -206,47 +212,10 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   await page.close();
 }
 
-// The house style (ui/house.css), as the Theater and popup suites check theirs: square corners,
-// no shadows or gradients, numbers in JetBrains Mono with tabular figures, no grey too faint to
-// read, the 250px side pane, nothing wider than the window, and no export or share controls.
-async function houseStyle(page, check, when) {
-  const look = await page.evaluate(async () => {
-    await document.fonts.ready;
-    const bad = [];
-    const faint = [];
-    const unreadable = ["rgb(82, 82, 91)", "rgb(113, 113, 122)", "rgb(63, 63, 70)", "rgb(39, 39, 42)"]; // #52525b, the old #71717a, --edge, --rule
-    for (const e of document.querySelectorAll("*")) {
-      const cs = getComputedStyle(e);
-      const name = `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${e.className && typeof e.className === "string" ? `.${e.className.split(" ")[0]}` : ""}`;
-      const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius].map(parseFloat);
-      if (radii.some((r) => r > 2)) bad.push(`${name} radius ${radii.join("/")}`);
-      if (cs.boxShadow !== "none") bad.push(`${name} shadow`);
-      if (/gradient/.test(cs.backgroundImage)) bad.push(`${name} gradient`);
-      const text = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
-      if (text && e.getClientRects().length && unreadable.includes(cs.color)) faint.push(`${name} ${cs.color}`);
-    }
-    const sel = ["#progressText", "#progressCount", "#engineState", "#meta", "#games .tc", "#games .rt", "#moves td.t", "#moves td.num"];
-    const mono = sel.filter((s) => {
-      const node = document.querySelector(s);
-      if (!node) return true;
-      const cs = getComputedStyle(node);
-      return !(cs.fontFamily.includes("JetBrains Mono") && cs.fontVariantNumeric.includes("tabular-nums"));
-    });
-    const sheets = [...document.querySelectorAll("link[rel=stylesheet]")].map((l) => l.getAttribute("href"));
-    const controls = [...document.querySelectorAll("button, a")].map((e) => e.textContent.trim()).filter((t) => /export|download|copy|share|post|report to/i.test(t));
-    return {
-      bad, faint, mono, sheets, controls,
-      font: [...document.fonts].some((f) => f.family.replace(/"/g, "") === "JetBrains Mono" && f.status === "loaded"),
-      faintToken: getComputedStyle(document.documentElement).getPropertyValue("--faint").trim(),
-      side: Math.round(document.querySelector(".side").getBoundingClientRect().width),
-      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    };
+// The house style (test/e2e/house-style.js), on the analysis page.
+function gameStyle(page, check, when) {
+  return houseStyle(page, check, {
+    name: "game page", when, side: 250, sheets: "tokens.css,house.css,game.css",
+    mono: ["#progressText", "#progressCount", "#engineState", "#meta", "#games .tc", "#games .rt", "#moves td.t", "#moves td.num"],
   });
-  const at = when ? ` (${when})` : "";
-  check(`game page: no corner over 2px, no shadows, no gradients${at}`, look.bad.length === 0, look.bad.slice(0, 5).join("; "));
-  check(`game page: numbers in JetBrains Mono with tabular figures${at}`, look.font && look.mono.length === 0, JSON.stringify(look.mono));
-  check(`game page: no text in a grey too faint to read; --faint is #8a8a93${at}`, look.faint.length === 0 && look.faintToken === "#8a8a93", `${look.faintToken} ${look.faint.slice(0, 5).join("; ")}`);
-  check(`game page: the house style only (no old theme)${at}`, look.sheets.join() === "tokens.css,house.css,game.css", look.sheets.join());
-  check(`game page: 250px side pane, nothing wider than the window${at}`, look.side === 250 && look.overflow <= 0, JSON.stringify({ side: look.side, overflow: look.overflow }));
-  check(`game page: no export, copy or share controls${at}`, look.controls.length === 0, JSON.stringify(look.controls));
 }
