@@ -93,8 +93,10 @@ over. Open it from the toolbar popup or from the player overview.
 
 **Killswitch.** Whenever a live game is on screen in any chess.com tab, FishFryer locks:
 nothing runs, scans pause, the engine is switched off mid-search, and the toolbar icon turns
-grey with a small padlock (its tooltip says why; nothing is drawn over the icon). Work
-continues from the same position once the game is over, and the icon is back in full colour.
+grey with a small padlock. Its tooltip says why. Work continues from the same position once
+the game is over, and the icon is back in full colour. A chess.com game page counts as live
+while it loads (the safe choice), so a finished game can show the grey icon until its clocks
+and result have appeared.
 
 **Toolbar popup.** 320 pixels wide, in the Replay Theater's style. The tag at the top right
 reads `IDLE • READY`, or `LOCKED • LIVE GAME` while a live game is on screen in any tab; then
@@ -371,9 +373,9 @@ The engine and chess.js are committed so the extension loads as-is. To update th
 `npm install`, then `npm run vendor` (see `engine/NOTICE.md`).
 
 The toolbar icon's two states, `icons/icon-active.png` (full colour) and
-`icons/icon-locked.png` (dimmed grey with a padlock), each come with a `@2x` copy at 32
-pixels: Chrome shows the 16 px image pixel for pixel on screens at 100%, the 32 px one at
-200%, and shrinks the 32 px one in between. `node scripts/build-icons.js` makes them from
+`icons/icon-locked.png` (dimmed grey with a padlock), each have a 32-pixel version
+(`icon-active@2x.png`, `icon-locked@2x.png`): Chrome shows the 16 px image pixel for pixel
+on screens at 100%, the 32 px one at 200%, and shrinks the 32 px one in between. `node scripts/build-icons.js` makes them from
 `icons/icon16.png` and `icon32.png`; the padlock is drawn pixel by pixel for each size in
 that script.
 

@@ -8,7 +8,7 @@
 // Chrome shows the 16 px images pixel for pixel on screens at 100% and the 32 px ones at
 // 200% (and shrinks the 32 px ones in between), so the padlock is drawn pixel by pixel for
 // each size below rather than scaled. PNGs are read and written here with node:zlib, so
-// this needs nothing installed.
+// this needs nothing installed (Node 20 or later).
 
 import fs from "node:fs";
 import path from "node:path";
@@ -71,8 +71,9 @@ export const LOCKS = {
 
 // ---- PNG -------------------------------------------------------------------------------------
 // 8-bit RGBA or RGB, not interlaced: what the icons are. Returns { w, h, data } (RGBA bytes).
-export function readPng(file) {
-  const buf = fs.readFileSync(file);
+export const readPng = (file) => decodePng(fs.readFileSync(file), file);
+
+export function decodePng(buf, file = "PNG") {
   if (buf.readUInt32BE(0) !== 0x89504e47) throw new Error(`${file}: not a PNG`);
   let off = 8, w = 0, h = 0, depth = 0, type = 0, interlace = 0;
   const idat = [];
@@ -124,12 +125,23 @@ function predict(filter, row, up, i, bpp) {
   return 0;
 }
 
+// PNG's CRC-32 (zlib.crc32 would do, but only from Node 20.15 and 22.2).
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
+  return n >>> 0;
+});
+function crc32(bytes) {
+  let c = ~0;
+  for (const b of bytes) c = CRC_TABLE[(c ^ b) & 255] ^ (c >>> 8);
+  return ~c >>> 0;
+}
+
 function chunk(kind, body) {
   const out = Buffer.alloc(12 + body.length);
   out.writeUInt32BE(body.length, 0);
   out.write(kind, 4, "ascii");
   body.copy(out, 8);
-  out.writeUInt32BE(zlib.crc32(out.subarray(4, 8 + body.length)) >>> 0, 8 + body.length);
+  out.writeUInt32BE(crc32(out.subarray(4, 8 + body.length)), 8 + body.length);
   return out;
 }
 

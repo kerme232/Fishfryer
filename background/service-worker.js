@@ -28,31 +28,37 @@ async function loadTabs() {
 let expiryTimer = null;
 
 async function saveTabs(tabs) {
-  const now = Date.now();
-  const kept = prune(tabs, now);
-  await chrome.storage.session.set({ liveTabs: kept });
+  try {
+    const now = Date.now();
+    const kept = prune(tabs, now);
+    await chrome.storage.session.set({ liveTabs: kept });
 
-  const next = computeLock(kept, now);
-  const { lock: prev } = await chrome.storage.session.get("lock");
-  let lock = prev;
-  if (!sameLock(prev, next)) {
-    lock = { ...next, changedAt: now };
-    await chrome.storage.session.set({ lock });
-    chrome.runtime.sendMessage({ type: "lock", lock }).catch(() => {}); // no page open: nothing to tell
+    const next = computeLock(kept, now);
+    const { lock: prev } = await chrome.storage.session.get("lock");
+    let lock = prev;
+    if (!sameLock(prev, next)) {
+      lock = { ...next, changedAt: now };
+      await chrome.storage.session.set({ lock });
+      chrome.runtime.sendMessage({ type: "lock", lock }).catch(() => {}); // no page open: nothing to tell
+    }
+
+    clearTimeout(expiryTimer);
+    const expiry = nextExpiry(kept, now);
+    if (expiry !== null) expiryTimer = setTimeout(() => serial(async () => saveTabs(await loadTabs())), expiry - now + 50);
+    showOnToolbar(iconFor(lock));
+    return lock;
+  } catch (err) {
+    // The lock couldn't be worked out. Pages treat that as locked, and so does the icon.
+    showOnToolbar("locked");
+    throw err;
   }
-  showOnToolbar(iconFor(lock));
-
-  clearTimeout(expiryTimer);
-  const expiry = nextExpiry(kept, now);
-  if (expiry !== null) expiryTimer = setTimeout(() => serial(async () => saveTabs(await loadTabs())), expiry - now + 50);
-  return lock;
 }
 
 // Full-colour icon, or the grey one with a padlock (background/toolbar-icon.js). Which one
 // Chrome has taken last is noted in storage.session, where the tests read it.
 const showOnToolbar = toolbarSwitcher(chrome.action, {
   onShown: (state) => chrome.storage.session.set({ toolbarIcon: state }),
-  onError: (err, state) => console.warn(`FishFryer: the ${state} toolbar icon could not be set:`, err),
+  onError: (err, state) => console.warn(`FishFryer: the toolbar could not show "${state}":`, err),
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
@@ -76,12 +82,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         delete tabs[tabId];
       }
       return saveTabs(tabs);
-    }).then((lock) => sendResponse({ ok: true, locked: !!(lock && lock.locked) }), () => sendResponse({ ok: false }));
+    }).then((lock) => sendResponse({ ok: true, locked: !!(lock && lock.locked) }), () => {
+      sendResponse({ ok: false });
+      showOnToolbar("locked");
+    });
     return true;
   }
 
   if (msg.type === "get-lock") {
-    serial(async () => saveTabs(await loadTabs())).then(sendResponse, () => sendResponse({ locked: true, tabs: [], error: true }));
+    serial(async () => saveTabs(await loadTabs())).then(sendResponse, () => {
+      sendResponse({ locked: true, tabs: [], error: true }); // fail closed
+      showOnToolbar("locked");
+    });
     return true;
   }
 });

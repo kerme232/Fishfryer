@@ -26,12 +26,20 @@ export const iconFor = (lock) => (lock && lock.locked ? "locked" : "active");
 // show() sends one call at a time and always ends on the state asked for last; a state
 // already showing is not sent again (a restarted worker sends it once more, which is
 // harmless). After a call fails, the next show() tries again. onShown(state) runs each
-// time Chrome has taken a new icon; onError(err, state) when it refused one.
+// time Chrome has taken a new icon; onError(err, state) when something was refused.
+// show() never throws: it runs while the lock is being worked out, and a picture must
+// not get in the way of that.
 export function toolbarSwitcher(action, { onShown = () => {}, onError = () => {} } = {}) {
   let wanted = null;
   let shown = null;
   let titled = null;
   let busy = false;
+
+  const report = (err, state) => {
+    try {
+      onError(err, state);
+    } catch {}
+  };
 
   async function run() {
     busy = true;
@@ -42,13 +50,13 @@ export function toolbarSwitcher(action, { onShown = () => {}, onError = () => {}
           await action.setIcon({ path: ICONS[state] });
         } catch (err) {
           shown = null;
-          onError(err, state);
+          report(err, state);
           if (wanted === state) return; // no retry loop: the next show() tries again
           continue;
         }
         shown = state;
         try {
-          await onShown(state);
+          Promise.resolve(onShown(state)).catch(() => {});
         } catch {}
       }
     } finally {
@@ -57,10 +65,21 @@ export function toolbarSwitcher(action, { onShown = () => {}, onError = () => {}
   }
 
   return function show(state) {
-    if (!ICONS[state]) throw new Error(`unknown toolbar state: ${state}`);
+    if (!Object.hasOwn(ICONS, state)) {
+      report(new Error(`unknown toolbar state: ${state}`), state);
+      return;
+    }
     if (state !== titled) {
       titled = state;
-      Promise.resolve(action.setTitle({ title: TITLES[state] })).catch(() => { if (titled === state) titled = null; });
+      const retitle = () => {
+        if (titled === state) titled = null; // try again next time
+      };
+      try {
+        Promise.resolve(action.setTitle({ title: TITLES[state] })).catch(retitle);
+      } catch (err) {
+        retitle();
+        report(err, state);
+      }
     }
     wanted = state;
     if (!busy) run();

@@ -109,8 +109,9 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   const finished = await context.newPage();
   await finished.goto("https://www.chess.com/game/live/222");
   await sleep(2000);
-  check("a finished game page does not lock", (await lockState()).locked === false, JSON.stringify(await lockState()));
-  check("…and the toolbar icon stays in full colour", await toolbarIs("active"), JSON.stringify(await toolbar()));
+  // A game page counts as live while it loads (fail-safe), so these look once it has.
+  check("a finished game page does not lock once loaded", (await lockState()).locked === false, JSON.stringify(await lockState()));
+  check("…and the toolbar icon is in full colour once it has loaded", await toolbarIs("active"), JSON.stringify(await toolbar()));
   await finished.close();
 
   const lobby = await context.newPage();

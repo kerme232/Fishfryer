@@ -4,7 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ICONS, TITLES, iconFor, toolbarSwitcher } from "../../background/toolbar-icon.js";
-import { buildIcons, readPng, FILES, SOURCES, LOCKS, PALETTE, DIM } from "../../scripts/build-icons.js";
+import crypto from "node:crypto";
+import zlib from "node:zlib";
+import { buildIcons, readPng, decodePng, encodePng, FILES, SOURCES, LOCKS, PALETTE } from "../../scripts/build-icons.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -83,39 +85,95 @@ test("full colour is the extension's own icon, unchanged", () => {
   }
 });
 
-test("locked: the same icon dimmed to grey, with a small padlock in the bottom-right corner", () => {
-  assert.ok(DIM.lighten > 0 || DIM.alpha < 1, "dimmed");
-  const lockBoxes = {};
+// The padlock's cells: every character of the LOCKS rows that isn't ".".
+function padlockCells(size) {
+  const { x, y, rows } = LOCKS[size];
+  const cells = [];
+  rows.forEach((row, dy) => [...row].forEach((ch, dx) => {
+    if (ch !== ".") cells.push({ ch, px: x + dx, py: y + dy });
+  }));
+  return cells;
+}
+
+test("locked: a small padlock in the bottom-right corner, drawn as designed", () => {
+  const share = {};
+  for (const size of [16, 32]) {
+    const locked = readPng(path.join(ROOT, FILES.locked[size]));
+    const cells = padlockCells(size);
+    assert.ok(cells.length > 0, `${size} px: there is a padlock`);
+    let x0 = size, y0 = size, x1 = -1, y1 = -1;
+    for (const { ch, px, py } of cells) {
+      assert.ok(Object.hasOwn(PALETTE, ch), `${size} px: "${ch}" is in the palette`);
+      assert.ok(px >= 0 && py >= 0 && px < size && py < size, `${size} px: the padlock is not cut off (${px},${py})`);
+      x0 = Math.min(x0, px); y0 = Math.min(y0, py); x1 = Math.max(x1, px); y1 = Math.max(y1, py);
+      const i = (py * size + px) * 4;
+      const got = [...locked.data.subarray(i, i + 4)];
+      const want = PALETTE[ch];
+      if (want === "clear") assert.deepEqual(got, [0, 0, 0, 0], `${size} px: cut away at ${px},${py}`);
+      else if ((want[3] ?? 255) === 255) assert.deepEqual(got, [want[0], want[1], want[2], 255], `${size} px: padlock pixel ${px},${py}`);
+    }
+    assert.ok(cells.length <= size * size * 0.3, `${size} px: the padlock is small (${cells.length} of ${size * size} pixels)`);
+    assert.ok(x1 >= size - 2 && y1 >= size - 2, `${size} px: the padlock sits in the bottom-right corner`);
+    assert.ok(x0 >= size * 0.4, `${size} px: the padlock keeps clear of the fish's head and eye (bottom left)`);
+    share[size] = { w: (x1 - x0 + 1) / size, h: (y1 - y0 + 1) / size };
+  }
+  // The same padlock at both sizes: about the same share of the icon.
+  assert.ok(Math.abs(share[16].w - share[32].w) <= 0.13 && Math.abs(share[16].h - share[32].h) <= 0.13, JSON.stringify(share));
+});
+
+test("locked: the rest is the icon in grey, dimmed but still a picture", () => {
+  const luma = (d, i) => 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
   for (const size of [16, 32]) {
     const own = readPng(path.join(ROOT, SOURCES[size]));
     const locked = readPng(path.join(ROOT, FILES.locked[size]));
-    const { x, y, rows } = LOCKS[size];
-    const marked = (px, py) => {
-      const ch = (rows[py - y] || "")[px - x];
-      return ch !== undefined && ch !== "." && PALETTE[ch] !== undefined;
-    };
-    let x0 = size, y0 = size, x1 = -1, y1 = -1;
-    for (let py = 0; py < size; py++) {
-      for (let px = 0; px < size; px++) {
-        const i = (py * size + px) * 4;
-        if (marked(px, py)) {
-          x0 = Math.min(x0, px); y0 = Math.min(y0, py); x1 = Math.max(x1, px); y1 = Math.max(y1, py);
-          continue;
-        }
-        const [r, g, b, a] = locked.data.subarray(i, i + 4);
-        assert.ok(r === g && g === b, `${size} px: grey at ${px},${py}`);
-        assert.ok(a <= own.data[i + 3], `${size} px: no more opaque than the colour icon at ${px},${py}`);
+    const padlock = new Set(padlockCells(size).map(({ px, py }) => py * size + px));
+    const greys = new Set();
+    let weightOwn = 0;
+    let weightLocked = 0;
+    for (let p = 0; p < size * size; p++) {
+      if (padlock.has(p)) continue;
+      const i = p * 4;
+      const [r, g, b, a] = locked.data.subarray(i, i + 4);
+      const a0 = own.data[i + 3];
+      assert.ok(r === g && g === b, `${size} px: grey at pixel ${p}`);
+      assert.ok(a <= a0, `${size} px: no more opaque than the colour icon at pixel ${p}`);
+      if (a0 > 0) {
+        assert.ok(a > 0, `${size} px: still visible at pixel ${p}`);
+        greys.add(r);
       }
+      // How much each pixel stands out on a white toolbar.
+      weightOwn += (a0 / 255) * (255 - luma(own.data, i));
+      weightLocked += (a / 255) * (255 - r);
     }
-    const w = x1 - x0 + 1, h = y1 - y0 + 1;
-    assert.ok(x1 === size - 1 || x1 === size - 2, `${size} px: the padlock reaches the right edge`);
-    assert.ok(y1 === size - 1 || y1 === size - 2, `${size} px: the padlock reaches the bottom edge`);
-    assert.ok(w <= size * 0.6 && h <= size * 0.7, `${size} px: the padlock is small (${w}x${h})`);
-    assert.ok(x0 >= size * 0.4, `${size} px: the padlock keeps clear of the fish's head and eye (bottom left)`);
-    lockBoxes[size] = { w: w / size, h: h / size };
+    assert.ok(greys.size >= size / 2, `${size} px: still a picture, not a flat shape (${greys.size} greys)`);
+    assert.ok(weightLocked <= 0.85 * weightOwn, `${size} px: dimmed (${(weightLocked / weightOwn).toFixed(2)} of the colour icon's weight)`);
   }
-  // The same padlock at both sizes: about the same share of the icon.
-  assert.ok(Math.abs(lockBoxes[16].w - lockBoxes[32].w) <= 0.13 && Math.abs(lockBoxes[16].h - lockBoxes[32].h) <= 0.13, JSON.stringify(lockBoxes));
+});
+
+test("the PNG reader agrees with an independent decoder", () => {
+  // sha256 of the pixels as Pillow decodes them. These two files use all five PNG row filters.
+  const known = {
+    "icons/icon16.png": "018cf54bc03fc8aaa3acf2915381128a110074000029ee7874f086ff4a41e5ba",
+    "icons/icon32.png": "563661e535a90bdb74d60ec4ceeb9fbaf85ed247d9c43f9ed7f8a6c0c746a5d3",
+  };
+  for (const [file, hash] of Object.entries(known)) {
+    assert.equal(crypto.createHash("sha256").update(readPng(path.join(ROOT, file)).data).digest("hex"), hash, file);
+  }
+});
+
+test("the PNG writer gives back the same pixels, with correct checksums", () => {
+  const built = buildIcons();
+  for (const size of [16, 32]) {
+    const img = built.locked[size];
+    const png = encodePng(img);
+    assert.ok(Buffer.from(decodePng(png).data).equals(Buffer.from(img.data)), `${size} px round trip`);
+    if (typeof zlib.crc32 !== "function") continue; // an independent CRC, where Node has one
+    for (let off = 8; off < png.length;) {
+      const len = png.readUInt32BE(off);
+      assert.equal(png.readUInt32BE(off + 8 + len), zlib.crc32(png.subarray(off + 4, off + 8 + len)) >>> 0, `CRC of ${png.toString("ascii", off + 4, off + 8)}`);
+      off += 12 + len;
+    }
+  }
 });
 
 test("no badge anywhere in the extension", () => {
@@ -124,7 +182,7 @@ test("no badge anywhere in the extension", () => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name);
       if (e.isDirectory()) {
-        if (!["node_modules", "test", ".git", "vendor", "engine"].includes(e.name)) walk(p);
+        if (!["node_modules", ".git", "test"].includes(e.name)) walk(p);
       } else if (/\.(js|mjs|html)$/.test(e.name) && /\bsetBadge\w*\s*\(/.test(fs.readFileSync(p, "utf8"))) {
         offenders.push(path.relative(ROOT, p));
       }
@@ -215,7 +273,45 @@ test("a failing onShown does not stop the switcher", async () => {
   assert.equal(action.calls.length, 2);
 });
 
-test("an unknown state is refused", () => {
-  const show = toolbarSwitcher(fakeAction());
-  assert.throws(() => show("LIVE"), /unknown toolbar state/);
+test("an unknown state is reported, never thrown, and changes nothing", () => {
+  const action = fakeAction();
+  const errors = [];
+  const show = toolbarSwitcher(action, { onError: (err, s) => errors.push([err.message, s]) });
+  assert.doesNotThrow(() => show("LIVE"));
+  assert.equal(action.calls.length, 0);
+  assert.deepEqual(action.titles, []);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0][0], /unknown toolbar state/);
+});
+
+test("a tooltip that can't be set doesn't stop the icon, and is tried again", async () => {
+  const action = fakeAction();
+  let fail = true;
+  action.setTitle = ({ title }) => {
+    if (fail) throw new Error("no action");
+    action.titles.push(title);
+    return Promise.resolve();
+  };
+  const errors = [];
+  const show = toolbarSwitcher(action, { onError: (err, s) => errors.push(s) });
+  assert.doesNotThrow(() => show("locked"));
+  assert.equal(action.calls.length, 1, "the icon is still sent");
+  assert.deepEqual(errors, ["locked"]);
+  action.calls[0].resolve();
+  await settle();
+  fail = false;
+  show("locked");
+  assert.deepEqual(action.titles, [TITLES.locked], "the tooltip is tried again");
+  assert.equal(action.calls.length, 1, "the icon, already up, is not");
+});
+
+test("an onError that throws changes nothing", async () => {
+  const action = fakeAction();
+  const show = toolbarSwitcher(action, { onError: () => { throw new Error("console gone"); } });
+  show("locked");
+  action.calls[0].reject(new Error("Failed to fetch"));
+  await settle();
+  assert.doesNotThrow(() => show("nope"));
+  show("locked");
+  assert.equal(action.calls.length, 2);
 });
