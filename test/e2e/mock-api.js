@@ -9,20 +9,38 @@ const PREV = `${prevDate.getUTCFullYear()}/${pad(prevDate.getUTCMonth() + 1)}`;
 const BASE = "https://api.chess.com/pub";
 
 let id = 1000;
-function game(oppName, myResult, oppResult, { white = true, rated = true, timeClass = "blitz", end } = {}) {
+function game(oppName, myResult, oppResult, { white = true, rated = true, timeClass = "blitz", end, pgn, tc = "180+2" } = {}) {
   const me = { username: "Tester", result: myResult, rating: 1200 };
   const opp = { username: oppName, result: oppResult, rating: 1250 };
   id++;
-  return {
+  const g = {
     url: `https://www.chess.com/game/live/${id}`,
     end_time: end || 1_700_000_000 + id,
     rated,
     time_class: timeClass,
+    time_control: tc,
     rules: "chess",
     white: white ? me : opp,
     black: white ? opp : me,
   };
+  if (pgn) g.pgn = pgnText(g, pgn);
+  return g;
 }
+
+// A PGN in chess.com's format. moves: [[san, seconds left on the clock], …]
+const clk = (s) => `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+function pgnText(g, { result, termination, moves }) {
+  const head = {
+    Event: "Live Chess", Site: "Chess.com", White: g.white.username, Black: g.black.username, Result: result,
+    WhiteElo: g.white.rating, BlackElo: g.black.rating, TimeControl: g.time_control, Termination: termination, Link: g.url,
+  };
+  const text = moves.map(([san, left], i) => `${i % 2 ? `${Math.floor(i / 2) + 1}...` : `${i / 2 + 1}.`} ${san} {[%clk ${clk(left)}]}`).join(" ");
+  return `${Object.entries(head).map(([k, v]) => `[${k} "${v}"]`).join("\n")}\n\n${text} ${result}\n`;
+}
+
+// Ten moves of a quiet Italian game, 5 seconds a move on a 10-minute clock.
+const ITALIAN = "e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Ba7 h3 h6 Nbd2 Re8".split(" ")
+  .map((san, i) => [san, 600 - 5 * Math.floor(i / 2)]);
 
 const MONTHS = {
   [PREV]: [
@@ -34,9 +52,17 @@ const MONTHS = {
     game("GhostD", "abandoned", "win"),
   ],
   [CUR]: [
-    game("CheatA", "win", "resigned", { white: false }),
-    game("NewE", "checkmated", "win"),
-    game("GoodC", "timeout", "win"),
+    game("CheatA", "win", "resigned", {
+      white: false, tc: "600", timeClass: "rapid",
+      pgn: { result: "0-1", termination: "Tester won by resignation", moves: ITALIAN },
+    }),
+    game("NewE", "checkmated", "win", {
+      pgn: { result: "0-1", termination: "NewE won by checkmate", moves: [["f3", 182], ["e5", 182], ["g4", 175], ["Qh4#", 178.5]] },
+    }),
+    game("GoodC", "timeout", "win", {
+      tc: "60", timeClass: "bullet",
+      pgn: { result: "0-1", termination: "GoodC won on time", moves: [["e4", 60], ["e5", 60], ["Nf3", 58], ["Nc6", 57]] },
+    }),
   ],
 };
 
@@ -47,6 +73,8 @@ const PLAYERS = {
   goodc: "premium",
   tester: "basic",
 };
+
+export const CURRENT_GAMES = MONTHS[CUR];
 
 export class MockApi {
   constructor() {

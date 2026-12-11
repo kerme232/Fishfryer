@@ -5,8 +5,9 @@
 Post-game fair-play checks for finished chess.com games, as a Chrome extension.
 Open source under GPL-3.0. Not affiliated with chess.com.
 
-> **Status: step 1 of 6.** The killswitch and the ban tracker work. Game forensics
-> (Stockfish analysis of finished games) and the Replay Theater come next.
+> **Status: step 2 of 6.** The killswitch, the ban tracker and per-move Stockfish analysis
+> of finished games work. The forensics (sharpness, time vs complexity, change-points,
+> rating baselines) and the Replay Theater come next.
 
 ## What it does today
 
@@ -15,9 +16,16 @@ every opponent's account status. It lists the ones chess.com has closed for fair
 violations, with your record against each of them. It also shows accounts closed for other
 reasons (which isn't necessarily cheating) and accounts chess.com no longer lists.
 
+**Game analysis.** Pick any player's finished game and FishFryer runs Stockfish 19 (lite,
+WebAssembly, in your browser) over every position with the top 3 lines. For each move it shows
+the time taken (from the game's clock), the evaluation, the engine's best move, where the move
+ranked, the centipawns it lost, and how far the engine's best move was ahead of its second best.
+Both players get the same totals. Results are saved, so a game is only analysed once per depth.
+The ban tracker links each game straight to this page.
+
 **Killswitch.** Whenever a live game is on screen in any chess.com tab, FishFryer locks:
-nothing runs, scans pause, and the toolbar badge reads `LIVE`. Work continues once the game
-is over.
+nothing runs, scans pause, the engine is switched off mid-search, and the toolbar badge reads
+`LIVE`. Work continues from the same position once the game is over.
 
 ## Ground rules
 
@@ -54,7 +62,9 @@ can't lapse while the game tab is open.
 
 The background (`background/service-worker.js`) keeps the reports in session storage and is
 the single source of truth. FishFryer's own pages start out locked, check with the background
-before every request, and stop the moment a lock arrives.
+before every request or engine search, and stop the moment a lock arrives. The analysis page
+terminates the engine's worker outright; the position it was on is searched again from scratch
+after the game.
 
 The killswitch is the second layer. The first is that FishFryer only ever works with finished
 games, so even an unlocked FishFryer has nothing to say about a game in progress.
@@ -71,6 +81,7 @@ Chrome 116 or later.
 ## Privacy
 
 FishFryer talks to one server: `api.chess.com`, one request at a time, as chess.com asks.
+The engine runs inside the extension; positions are never sent anywhere.
 Your username and the statuses it looked up are stored in your browser only. Past months'
 games are cached so repeat scans are fast; the current month is always read fresh.
 
@@ -85,9 +96,12 @@ xvfb-run -a npm run e2e
 ```
 
 `npm test` runs the unit tests (Node 20+). `npm run e2e` loads the extension in Chromium with
-Playwright, serves mock chess.com pages and a mock chess.com API, and checks the killswitch and
-the ban tracker end to end. Extensions need a headed browser; on Linux without a screen, use
+Playwright, serves mock chess.com pages and a mock chess.com API, and checks the killswitch, the
+ban tracker and the analysis (with the real engine) end to end. Extensions need a headed browser; on Linux without a screen, use
 `xvfb-run`. Set `E2E_SHOTS=<folder>` to save screenshots.
+
+The engine and chess.js are committed so the extension loads as-is. To update them:
+`npm install`, then `npm run vendor` (see `engine/NOTICE.md`).
 
 ## Layout
 
@@ -99,17 +113,28 @@ shared/lock-core.js            the lock rule (pure, unit-tested)
 shared/lock-client.js          used by FishFryer pages to wait for / react to the lock
 shared/bans-core.js            ban tracker logic (pure, unit-tested)
 api/chesscom.js                chess.com public API: one request at a time, waits out 429s
+api/cache.js                   IndexedDB store for analyses (partial ones too)
+engine/uci.js                  Stockfish in a Web Worker over UCI; kill() ends it at once
+engine/analyse.js              every position of a game, MultiPV 3, waits out the lock
+engine/stockfish-19-lite-*     the engine (GPL-3.0, see engine/NOTICE.md)
+forensics/pgn.js               finished games only: moves, positions, time per move from clocks
+forensics/evals.js             scores, mates, win chances
+forensics/moves.js             per-move loss, rank, gap between the engine's top two moves
+vendor/chess.js                move rules (BSD-2, see vendor/NOTICE.md)
 ui/bans.html, bans.js          the ban tracker
+ui/game.html, game.js          the analysis page
 ui/theme.css                   shared styles
 popup/                         toolbar popup
 icons/, docs/logo.png
 test/unit/                     node:test
-test/e2e/                      Playwright with mock pages and API
+test/e2e/                      Playwright with mock pages and API (suites/ holds the scenarios)
+scripts/vendor.js              copies the engine and chess.js from node_modules
 ```
 
-Coming next: `engine/` (Stockfish WASM worker), `forensics/` (centipawn loss, move sharpness,
-time vs complexity, CUSUM change-points, rating baselines) and the Replay Theater.
+Coming next: the rest of `forensics/` (opening-book filtering, move sharpness, time vs
+complexity, CUSUM change-points, rating baselines, the anomaly score), then the Replay Theater
+and the 15-game profile scan.
 
 ## License
 
-GPL-3.0. See [LICENSE](LICENSE).
+GPL-3.0. See [LICENSE](LICENSE). Bundles Stockfish (GPL-3.0) and chess.js (BSD-2-Clause).
