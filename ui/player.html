@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FishFryer · Player overview</title>
+  <link rel="icon" href="../icons/icon32.png">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="player.css">
+  <script type="module" src="player.js"></script>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <img src="../icons/icon128.png" alt="" width="48" height="48">
+      <div>
+        <h1>Player overview</h1>
+        <p class="sub">Every game analysed on this computer for one player, compared with their rating.</p>
+      </div>
+    </header>
+
+    <div id="lock" class="lockbar" hidden>
+      <strong>Paused.</strong> <span id="lockText"></span> The overview comes back once the game is over.
+    </div>
+
+    <div id="content" hidden>
+      <form id="pick" class="pick-row">
+        <label class="field">chess.com username
+          <input id="user" autocomplete="off" spellcheck="false" required>
+        </label>
+        <button type="submit">Show</button>
+      </form>
+
+      <p id="status" class="muted" role="status"></p>
+
+      <section id="players" hidden>
+        <h2>Players with analysed games</h2>
+        <ul id="playerList" class="player-list"></ul>
+      </section>
+
+      <section id="overview" hidden>
+        <div class="who">
+          <h2 id="name"></h2>
+          <a id="profile" target="_blank" rel="noopener noreferrer">chess.com profile</a>
+        </div>
+        <p id="account" class="muted"></p>
+
+        <div id="summary" class="verdict summary"></div>
+
+        <h2>Games</h2>
+        <div class="table-scroll">
+          <table id="games" class="rows game-rows">
+            <thead>
+              <tr>
+                <th>Date</th><th>Opponent</th><th>Time control</th><th>Result</th>
+                <th class="num" title="After the opening, with a real choice, before the game was decided">Telling moves</th>
+                <th class="num" title="Centipawns lost per telling move; typical value for the rating in brackets">Average loss</th>
+                <th class="num" title="Share of telling moves where the engine's first choice was played; typical in brackets">Engine's top move</th>
+                <th>Compared with the rating</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <section id="detail" class="detail" hidden>
+          <h2 id="detailTitle"></h2>
+          <p id="detailMeta" class="muted"></p>
+
+          <h3>Centipawns lost, move by move</h3>
+          <ul class="legend" aria-hidden="true">
+            <li><span class="swatch counted"></span>Counted (telling move)</li>
+            <li><span class="swatch context"></span>Not counted: book, forced, or already decided</li>
+          </ul>
+          <div id="lossChart"></div>
+          <details>
+            <summary>Table view</summary>
+            <table id="lossTable" class="rows small-rows"></table>
+          </details>
+
+          <div id="timeBlock">
+            <h3>Time per move, by how hard the move was</h3>
+            <p class="muted small">Each dot is one move; the white bar is the middle (median) time. Moves in time trouble, premoves, book moves and forced moves are left out. Most players slow down when only one move works.</p>
+            <div id="timeChart"></div>
+            <details>
+              <summary>Table view</summary>
+              <table id="timeTable" class="rows small-rows"></table>
+            </details>
+          </div>
+          <p id="noTime" class="muted" hidden>Daily games have no time per move.</p>
+        </section>
+
+        <section id="next" class="next"></section>
+
+        <p id="howto" class="note small"></p>
+      </section>
+    </div>
+
+    <footer class="muted small">
+      Reads only analyses saved on this computer, plus the player's account status from
+      chess.com's public API. Hidden whenever a live game is on screen.
+    </footer>
+  </main>
+</body>
+</html>

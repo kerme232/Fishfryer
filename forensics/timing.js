@@ -22,16 +22,30 @@ export function longThinkLimit(times) {
   return Math.max(30, 4 * (median(times) || 0));
 }
 
-export function timing(stats, color, game) {
+// The calm moves of one player, sorted by how hard they were. null if the game has no
+// live clock. Each group holds the per-move stats (with .spent).
+export function timeGroups(stats, color, game) {
   const tc = game.timeControl;
   if (!tc || tc.kind !== "live") return null;
   const mine = stats.filter((s) => s.color === color && !s.pending && !s.book && !s.first && s.spent !== null);
   const calm = mine.filter((s) => !s.forced && s.clockBefore !== null && s.clockBefore >= Math.max(SCRAMBLE_SECONDS, 0.1 * tc.base) && s.spent >= PREMOVE_SECONDS);
-  const limit = longThinkLimit(mine.map((s) => s.spent));
-
-  const easy = calm.filter((s) => s.contested && !s.sharp);
   const hard = calm.filter((s) => s.contested && s.onlyMove && !s.obvious);
-  const found = hard.filter((s) => s.rank === 1);
+  return {
+    mine,
+    calm,
+    easy: calm.filter((s) => s.contested && !s.sharp),
+    sharp: calm.filter((s) => s.contested && s.sharp && !(s.onlyMove && !s.obvious)),
+    hard,
+    found: hard.filter((s) => s.rank === 1),
+    missed: hard.filter((s) => s.rank !== 1),
+  };
+}
+
+export function timing(stats, color, game) {
+  const g = timeGroups(stats, color, game);
+  if (!g) return null;
+  const { mine, calm, easy, hard, found } = g;
+  const limit = longThinkLimit(mine.map((s) => s.spent));
   const medianEasy = median(easy.map((s) => s.spent));
   const medianFound = median(found.map((s) => s.spent));
   const ratio = medianEasy && medianFound !== null ? medianFound / medianEasy : null;

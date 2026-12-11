@@ -13,9 +13,10 @@ import { parseGame, positionsOf } from "../forensics/pgn.js";
 import { moveStats, sideTotals } from "../forensics/moves.js";
 import { formatEval } from "../forensics/evals.js";
 import { bookInfo, load as loadBook } from "../forensics/book.js";
-import { assessPlayer, LEVELS, MIN_MOVES } from "../forensics/score.js";
+import { assessPlayer, MIN_MOVES } from "../forensics/score.js";
 import { longThinkLimit } from "../forensics/timing.js";
 import { loadSamples, learnFrom } from "../api/baseline-store.js";
+import { el, resultFor, describeTc, dayOf, RESULT_MARK, fmtPct, fmtCp, fmtTime, fmtSecs, rawList, levelBadge, patternText, signalsTable } from "./verdict.js";
 import { Engine, ENGINE_ID } from "../engine/uci.js";
 import { analyseGame, DEPTHS } from "../engine/analyse.js";
 import { analysisKey, getAnalysis, putAnalysis } from "../api/cache.js";
@@ -24,7 +25,7 @@ const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
 const engine = new Engine();
 const NO_BOOK = { plies: 0, opening: "" };
-const state = { user: "", list: [], game: null, book: NO_BOOK, positions: [], key: "", run: null, samples: {} };
+const state = { user: "", list: [], game: null, json: null, book: NO_BOOK, positions: [], key: "", run: null, samples: {} };
 
 // ---- the killswitch -------------------------------------------------------------
 
@@ -46,38 +47,6 @@ setInterval(() => {
 }, 200);
 
 // ---- picking a game -------------------------------------------------------------
-
-function el(tag, props = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (k === "dataset") Object.assign(node.dataset, v);
-    else if (k in node) node[k] = v;
-    else node.setAttribute(k, v);
-  }
-  for (const child of children) node.append(child);
-  return node;
-}
-
-const RESULT_MARK = { win: "W", loss: "L", draw: "½" };
-function resultFor(json, user) {
-  const me = [json.white, json.black].find((s) => s && String(s.username).toLowerCase() === user.toLowerCase());
-  if (!me) return null;
-  if (me.result === "win") return "win";
-  return ["agreed", "repetition", "stalemate", "insufficient", "50move", "timevsinsufficient"].includes(me.result) ? "draw" : "loss";
-}
-
-function describeTc(json) {
-  const tc = String(json.time_control || "");
-  const m = tc.match(/^(\d+)(?:\+(\d+))?$/);
-  if (m) {
-    const base = Number(m[1]);
-    const mins = base >= 60 ? `${base / 60}` : `${base}s`;
-    return m[2] ? `${mins}+${m[2]}` : base >= 60 ? `${mins} min` : mins;
-  }
-  return json.time_class === "daily" ? "daily" : tc;
-}
-
-const dayOf = (sec) => (sec ? new Date(sec * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "");
 
 function showList(user, games, selectedUrl) {
   $("games").replaceChildren(...games.map((g) => {
@@ -168,6 +137,7 @@ async function selectGame(json) {
     return;
   }
   state.game = game;
+  state.json = json;
   state.book = NO_BOOK;
   state.positions = [];
   for (const b of $("games").querySelectorAll("button")) b.setAttribute("aria-current", "false");
@@ -197,6 +167,8 @@ async function loadSaved() {
   const saved = await getAnalysis(state.key).catch(() => null);
   if (state.game !== game) return;
   state.positions = saved ? saved.positions : [];
+  // Analyses saved before the player overview existed carry no game: add it once.
+  if (saved && saved.complete && !saved.game) putAnalysis({ key: state.key, positions: saved.positions, complete: true, game: state.json }).catch(() => {});
   state.samples = await loadSamples().catch(() => ({}));
   if (state.game !== game) return;
   if (isComplete() && !state.samples[`${game.id}|w`] && !state.samples[`${game.id}|b`]) await learn(game);
@@ -232,6 +204,7 @@ async function analyse() {
   if (!game || state.run) return;
   const depth = DEPTHS[$("depth").value];
   const key = state.key;
+  const json = state.json;
   const positions = state.positions;
   const fens = positionsOf(game);
   const run = { controller: new AbortController() };
@@ -248,15 +221,15 @@ async function analyse() {
       onPosition: () => {
         if (++unsaved >= 8) {
           unsaved = 0;
-          putAnalysis({ key, positions, complete: false }).catch(() => {});
+          putAnalysis({ key, positions, complete: false, game: json }).catch(() => {});
         }
         if (state.game === game) render();
       },
     });
-    await putAnalysis({ key, positions, complete: true });
+    await putAnalysis({ key, positions, complete: true, game: json });
     if (state.game === game) await learn(game);
   } catch (err) {
-    putAnalysis({ key, positions, complete: false }).catch(() => {});
+    putAnalysis({ key, positions, complete: false, game: json }).catch(() => {});
     if (!run.controller.signal.aborted) showError(err.message || String(err));
   } finally {
     engine.kill(); // nothing left to search: free the worker
@@ -291,29 +264,14 @@ function showProgress() {
   $("engineState").textContent = engine.running ? "Engine running" : "";
 }
 
-const fmtPct = (x) => (x == null ? "–" : `${Math.round(x * 100)}%`);
-const fmtCp = (x) => (x == null ? "–" : `${Math.round(x)}`);
-const fmtTime = (x) => (x == null ? "–" : `${x.toFixed(1)} s`);
-const fmtSecs = (x) => (x == null ? "–" : x >= 10 ? `${Math.round(x)} s` : `${x.toFixed(1)} s`);
-
-function chance(p) {
-  return p <= 0.001 ? "under 1 in 1,000" : `about 1 in ${Math.round(1 / p)}`;
-}
-
 function cardHead(color, player, level, z) {
-  const badge = el("span", { className: `level ${level || ""}`, textContent: level ? LEVELS[level] : "Not finished" });
-  if (z !== null && z !== undefined) badge.title = `Combined score: ${z.toFixed(1)} standard deviations from typical`;
+  const badge = levelBadge(level, z);
   return el("h3", {},
     el("span", { className: `dot ${color}` }),
     `${player.name}${player.rating ? ` (${player.rating})` : ""}`,
+    el("a", { className: "overview", href: `player.html?${new URLSearchParams({ user: player.name, game: state.game.id })}`, textContent: "overview" }),
     el("a", { href: `https://www.chess.com/member/${encodeURIComponent(player.name)}`, target: "_blank", rel: "noopener noreferrer", textContent: "profile" }),
     badge);
-}
-
-function rawList(rows) {
-  const dl = el("dl", { className: "raw" });
-  for (const [label, value, title] of rows) dl.append(el("dt", { textContent: label, title: title || "" }), el("dd", { textContent: value }));
-  return dl;
 }
 
 // While the engine is still going: the numbers so far, nothing compared.
@@ -328,56 +286,10 @@ function partialCard(target, color, player, totals) {
     el("p", { className: "foot", textContent: "Finish the analysis to compare these with the player's rating." }));
 }
 
-const SIGNALS = {
-  loss: {
-    label: "Average loss",
-    title: "Centipawns lost per telling move, compared with the engine's best move. Lower is more engine-like.",
-    value: (s) => `${Math.round(s.value)} cp`,
-    typical: (s) => `${Math.round(s.expected)} ± ${Math.round(s.sd)}`,
-  },
-  top: {
-    label: "Engine's top move",
-    title: "Share of telling moves where the player chose the engine's first choice.",
-    value: (s) => fmtPct(s.value),
-    typical: (s) => `${fmtPct(s.expected)} ± ${Math.round(s.sd * 100)}`,
-  },
-  only: {
-    label: "Only moves found",
-    title: "Positions where only one move kept the balance, and it wasn't an obvious one (out of check, or a recapture).",
-    value: (s) => `${s.found} of ${s.faced}`,
-    typical: (s) => `${fmtPct(s.expected)} ± ${Math.round(s.sd * 100)}`,
-  },
-};
-
-function patternText(p) {
-  if (p.id === "pause-then-shift" || p.id === "shift") {
-    const lead = p.id === "pause-then-shift"
-      ? `After a ${fmtSecs(p.pause.spent)} think on move ${p.pause.moveNumber}, in a worse position (${Math.round(p.pause.winBefore)}% win chance), the play changed. `
-      : "The play changed partway through. ";
-    return `${lead}From move ${p.fromMove} on: ${Math.round(p.after)} cp lost per move over ${p.movesAfter} telling moves, against ${Math.round(p.before)} before. A change this clear turns up by chance ${chance(p.p)}.`;
-  }
-  if (p.id === "flat-time") {
-    return `Found ${p.found} of ${p.hard} hard only-moves at a steady ${fmtSecs(p.medianFound)} each, no slower than easy moves (${fmtSecs(p.medianEasy)}). Most players slow down for these and miss more of them.`;
-  }
-  return "";
-}
-
 function verdictCard(target, color, a, game) {
   const parts = [cardHead(color, a.player, a.level, a.z)];
   if (a.signals.length) {
-    const typicalHead = `Typical at ${a.player.rating}`;
-    parts.push(el("table", { className: "signals" },
-      el("thead", {}, el("tr", {},
-        el("th", {}), el("th", { textContent: "This game" }), el("th", { textContent: typicalHead, title: `For ${game.timeClass || "this time control"} games at this rating, ± one standard deviation` }),
-        el("th", { textContent: "vs typical", title: "Standard deviations more engine-like than typical (positive) or less (negative)" }))),
-      el("tbody", {}, ...a.signals.map((s) => {
-        const def = SIGNALS[s.id];
-        return el("tr", {},
-          el("td", { textContent: def.label, title: def.title }),
-          el("td", { className: s.z >= 2 ? "hi" : "", textContent: def.value(s) }),
-          el("td", { textContent: def.typical(s) }),
-          el("td", { className: s.z >= 2 ? "hi" : "", textContent: `${s.z >= 0 ? "+" : "−"}${Math.abs(s.z).toFixed(1)} SD` }));
-      }))));
+    parts.push(signalsTable(a.signals, ["This game", `Typical at ${a.player.rating}`, `For ${game.timeClass || "this time control"} games at this rating, ± one standard deviation`]));
     const rows = [["Telling moves", String(a.moves), "After the opening, with a real choice, before the game was decided"]];
     const t = a.timing;
     if (t && t.calmMoves) {
@@ -471,7 +383,7 @@ $("howto").textContent = "How to read this: each player is compared with what's 
   + `(after the opening, with a real choice, before the game was decided; at least ${MIN_MOVES} are needed). `
   + "In FishFryer's simulations of honest players, “unusual” came up in about 1 game in 40 and “very unusual” in about 1 in 1,000, "
   + "but real players vary more than simulations, and the typical values are rough estimates that improve as you analyse more games. "
-  + "One game is never proof. If an account worries you, use the Report button on their chess.com profile: chess.com's Fair Play team can see far more than this page.";
+  + "One game is never proof. If an account worries you, use the Report option on their chess.com profile: chess.com's Fair Play team can see far more than this page.";
 
 loadBook().catch(() => {});
 

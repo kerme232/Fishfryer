@@ -68,17 +68,19 @@ const MONTHS = {
   ],
 };
 
-// A second player with one long game against a steady engine-like opponent.
-const BOT = JSON.parse(readFileSync(new URL("../fixtures/bot-game.json", import.meta.url), "utf8"));
-const botGame = (() => {
-  const g = game("BotF", "checkmated", "win", { tc: BOT.timeControl, timeClass: "rapid", pgn: { result: BOT.result, termination: `BotF won by ${BOT.termination}`, moves: BOT.moves } });
+// A second player, "Student", with two long games against a steady engine-like opponent.
+function botGame(file) {
+  const bot = JSON.parse(readFileSync(new URL(`../fixtures/${file}`, import.meta.url), "utf8"));
+  const g = game("BotF", "checkmated", "win", { tc: bot.timeControl, timeClass: "rapid", pgn: { result: bot.result, termination: `BotF won by ${bot.termination}`, moves: bot.moves } });
   g.white = { ...g.white, username: "Student", rating: 1150 };
   g.black = { ...g.black, rating: 1180 };
   g.pgn = g.pgn.replace('[White "Tester"]', '[White "Student"]').replace('[WhiteElo "1200"]', '[WhiteElo "1150"]').replace('[BlackElo "1250"]', '[BlackElo "1180"]');
   return g;
-})();
-export const BOT_GAME = botGame;
-const ARCHIVES = { tester: MONTHS, student: { [CUR]: [botGame] } };
+}
+const BOT_GAMES = [botGame("bot-game.json"), botGame("bot-game-2.json")];
+BOT_GAMES[1].end_time = BOT_GAMES[0].end_time - 86400; // a day earlier
+export const BOT_GAME = BOT_GAMES[0];
+const ARCHIVES = { tester: MONTHS, student: { [CUR]: BOT_GAMES } };
 
 const PLAYERS = {
   cheata: "closed:fair_play_violations",
@@ -86,6 +88,8 @@ const PLAYERS = {
   closedb: "closed",
   goodc: "premium",
   tester: "basic",
+  student: "basic",
+  botf: "premium",
 };
 
 export const CURRENT_GAMES = MONTHS[CUR];

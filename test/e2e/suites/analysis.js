@@ -39,7 +39,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   check("all book: too few telling moves for either player",
     (await level("verdictW")) === "Too few telling moves" && (await level("verdictB")) === "Too few telling moves" &&
     /Only 0 telling moves/.test(await page.textContent("#verdictW")), await page.textContent("#verdictW"));
-  check("the how-to-read note points to chess.com's Report button", /Report button/.test(await page.textContent("#howto")));
+  check("the how-to-read note points to chess.com's Report option", /Report option/.test(await page.textContent("#howto")));
 
   // ---- saved results come back without the engine ----------------------------------------
   await page.reload();
@@ -84,7 +84,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
 
   // ---- a player against a bot: compared with the rating ----------------------------------------
   await page.goto(ext("ui/game.html?user=student"));
-  check("the bot game is listed", await until(async () => (await page.$$("#games li")).length === 1, 8000));
+  check("the bot games are listed", await until(async () => (await page.$$("#games li")).length === 2, 8000));
   await page.click("#games li:nth-child(1) button");
   check("bot game: Réti opening, 4 book moves", await until(async () => /Réti Opening/.test(await page.textContent("#opening")), 3000) &&
     (await page.$$("#moves tbody tr.book")).length === 4);
@@ -113,7 +113,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   // A closed account drops out of the baseline.
   await page.evaluate(() => chrome.storage.local.set({ statusCache: { botf: { s: "fair_play", t: Date.now() } } }));
   await page.reload();
-  await until(async () => (await page.$$("#games li")).length === 1, 8000);
+  await until(async () => (await page.$$("#games li")).length === 2, 8000);
   await page.click("#games li:nth-child(1) button");
   await until(async () => /^Analysed all/.test(await progress()), 3000);
   const kept = await page.evaluate(async () => {

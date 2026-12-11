@@ -5,10 +5,10 @@
 Post-game fair-play checks for finished chess.com games, as a Chrome extension.
 Open source under GPL-3.0. Not affiliated with chess.com.
 
-> **Status: step 3 of 6.** The killswitch, the ban tracker, Stockfish analysis of finished
-> games and the comparison with each player's rating work. The Replay Theater and the
-> 15-game profile scan come next. Nothing has been tested against real chess.com pages yet,
-> only against mock pages that imitate them.
+> **Status: step 4 of 6.** The killswitch, the ban tracker, Stockfish analysis of finished
+> games, the comparison with each player's rating and the player overview work. The Replay
+> Theater and the 15-game profile scan come next. Nothing has been tested against real
+> chess.com pages yet, only against mock pages that imitate them.
 
 ## What it does today
 
@@ -29,6 +29,14 @@ compared with what's typical at their rating and time control, and the page says
 are *typical*, *unusual* or *very unusual* for that rating. See [How the comparison
 works](#how-the-comparison-works). Both players always get exactly the same treatment.
 
+**Player overview.** Every game analysed on this computer for one player, in one place: each
+game's level, the same numbers pooled across all their games (more games, less chance; see
+[Across several games](#across-several-games)), the account's status on chess.com, and two
+charts for any one game: centipawns lost move by move (with the typical value for the
+rating, and any sudden change marked), and time per move grouped by how hard the move was.
+Each chart has a table view. It ends by pointing to the Report option on the player's
+chess.com profile; FishFryer itself reports nothing and exports nothing.
+
 **Killswitch.** Whenever a live game is on screen in any chess.com tab, FishFryer locks:
 nothing runs, scans pause, the engine is switched off mid-search, and the toolbar badge reads
 `LIVE`. Work continues from the same position once the game is over.
@@ -44,8 +52,9 @@ These are part of the design, not settings:
 4. **Statistics, not verdicts.** Numbers are compared with what's typical for the player's
    rating, with the number of moves behind them shown. The page says how unusual the numbers
    are, never why. One game proves nothing.
-5. **No accusation exports.** chess.com doesn't allow public cheating accusations. If you
-   suspect someone, use chess.com's own Report button.
+5. **No accusation exports.** chess.com doesn't allow public cheating accusations. There is
+   no export, copy or share button anywhere. If you suspect someone, use the Report option on
+   their chess.com profile.
 6. **Same numbers for everyone, and no tips.** Your own games are measured exactly like your
    opponents'. FishFryer never suggests how to make play look less engine-like.
 
@@ -71,7 +80,7 @@ The background (`background/service-worker.js`) keeps the reports in session sto
 the single source of truth. FishFryer's own pages start out locked, check with the background
 before every request or engine search, and stop the moment a lock arrives. The analysis page
 terminates the engine's worker outright; the position it was on is searched again from scratch
-after the game.
+after the game. The player overview hides everything while a live game is on screen.
 
 The killswitch is the second layer. The first is that FishFryer only ever works with finished
 games, so even an unlocked FishFryer has nothing to say about a game in progress.
@@ -143,8 +152,40 @@ These numbers only hold if real players behave like the model and the rating est
 are right, and neither is checked yet. Real players vary more, so expect more false flags
 until a good number of games have been analysed locally. Occasional engine use is mostly
 invisible in a single game. That is why the page never says "cheating", and why the
-right next step is chess.com's Report button: chess.com's Fair Play team sees far more data
-than any extension can.
+right next step is the Report option on the player's chess.com profile: chess.com's Fair Play
+team sees far more data than any extension can.
+
+### Across several games
+
+The player overview pools a player's telling moves from every analysed game (each game
+compared with the typical value for the rating and time control it was played at). More
+games make chance matter less, but one thing doesn't average out: how strong a player
+really is compared with their rating. A fast improver or a new account plays above their
+rating in every game. So the spread FishFryer allows for has three parts: chance from move to
+move, good and bad days, and true strength versus rating (20% of the typical loss,
+roughly 200 to 300 rating points depending on the rating). A single game is judged exactly as before; the third part is what stops
+many games of a strong but honest player from adding up to "very unusual". Across games the
+three signals mostly measure the same thing (true strength), so they are treated as more
+closely related the more games there are.
+
+In simulations with all three parts (2,000 players per row, 12–41 telling moves per game):
+
+| Player | Games | Unusual or more | Very unusual |
+|---|---|---|---|
+| Honest | 1 | 2.0% | 0.0% |
+| Honest | 5 | 2.2% | 0.1% |
+| Honest | 15 | 2.5% | 0.1% |
+| Honest, really 400 points stronger than their rating | 5 | 5.1% | 0.1% |
+| Honest, really 400 points stronger than their rating | 15 | 3.1% | 0.0% |
+| Engine on 20% of moves | 15 | 34% | 5% |
+| Engine on 30% of moves | 15 | 71% | 24% |
+| Engine on 50% of moves | 5 | 95% | 61% |
+| Engine on 50% of moves | 15 | 99.5% | 91% |
+| Engine on every move in 3 of 15 games | 15 | 33% | 6% |
+
+The last row is why the overview also lists each game's own level: an engine used in a few
+games is diluted in the pooled numbers but can stand out game by game. The same caveats apply
+as above: these are the model checking itself, not real players.
 
 ## Install (unpacked)
 
@@ -158,6 +199,7 @@ Chrome 116 or later.
 ## Privacy
 
 FishFryer talks to one server: `api.chess.com`, one request at a time, as chess.com asks.
+The player overview reads only what's saved on this computer, plus one account-status lookup.
 The engine and the opening list run inside the extension; positions are never sent anywhere
 (this is why FishFryer bundles an opening list instead of querying the Lichess Opening
 Explorer). The per-player summaries that refine the rating baselines (counts and sums, plus
@@ -177,7 +219,7 @@ xvfb-run -a npm run e2e
 
 `npm test` runs the unit tests (Node 20+). `npm run e2e` loads the extension in Chromium with
 Playwright, serves mock chess.com pages and a mock chess.com API, and checks the killswitch, the
-ban tracker and the analysis (with the real engine) end to end. Extensions need a headed browser; on Linux without a screen, use
+ban tracker, the analysis (with the real engine) and the player overview end to end. Extensions need a headed browser; on Linux without a screen, use
 `xvfb-run`. Set `E2E_SHOTS=<folder>` to save screenshots.
 
 The engine and chess.js are committed so the extension loads as-is. To update them:
@@ -187,10 +229,12 @@ The opening list is generated from Lichess's chess-openings TSV files:
 `node scripts/build-book.js [folder with a.tsv … e.tsv]` (without a folder it downloads them
 from GitHub) writes `forensics/book-data.js`.
 
-`test/fixtures/bot-game.json` is a game generated with Stockfish in Node: "Student" picks
-among the engine's top three at a low depth, "BotF" always plays the engine's best move at a
-steady 3.5 to 4.5 seconds. The end-to-end tests use it to check that an engine-perfect player
-stands out and a human-like one doesn't.
+`test/fixtures/bot-game.json` and `bot-game-2.json` are games generated with Stockfish in
+Node: "Student" picks among the engine's top three at a low depth, "BotF" always plays the
+engine's best move at a steady 3.5 to 4.5 seconds. The end-to-end tests use them to check that
+an engine-perfect player stands out and a human-like one doesn't. The second game is short
+and analysed at a lower depth, and on its own BotF comes out typical in it; pooled with the
+first, very unusual.
 
 ## Layout
 
@@ -202,7 +246,7 @@ shared/lock-core.js            the lock rule (pure, unit-tested)
 shared/lock-client.js          used by FishFryer pages to wait for / react to the lock
 shared/bans-core.js            ban tracker logic (pure, unit-tested)
 api/chesscom.js                chess.com public API: one request at a time, waits out 429s
-api/cache.js                   IndexedDB store for analyses (partial ones too)
+api/cache.js                   IndexedDB: analyses (partial ones too) and analysed games by player
 engine/uci.js                  Stockfish in a Web Worker over UCI; kill() ends it at once
 engine/analyse.js              every position of a game, MultiPV 3, waits out the lock
 engine/stockfish-19-lite-*     the engine (GPL-3.0, see engine/NOTICE.md)
@@ -213,12 +257,15 @@ forensics/book.js              opening theory from the bundled list (book-data.j
 forensics/baseline.js          typical values per rating: starting estimates + analysed games
 forensics/cusum.js             change-point in per-move losses, with a permutation test
 forensics/timing.js            time vs difficulty from the clocks, long thinks
-forensics/score.js             one player in one game vs their rating: signals, level, patterns
+forensics/score.js             a player vs their rating, in one game or pooled across games
 api/baseline-store.js          keeps analysed games' summaries; drops closed accounts
 vendor/chess.js                move rules (BSD-2, see vendor/NOTICE.md)
 ui/bans.html, bans.js          the ban tracker
 ui/game.html, game.js          the analysis page
-ui/theme.css                   shared styles
+ui/player.html, player.js      the player overview
+ui/charts.js                   SVG charts: loss per move, time by difficulty (hover + keyboard)
+ui/verdict.js, common.css      level badges, signals table, shared page styles
+ui/theme.css                   colours and base styles
 popup/                         toolbar popup
 icons/, docs/logo.png
 test/unit/                     node:test

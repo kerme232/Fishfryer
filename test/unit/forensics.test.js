@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { changePoint, mulberry32, seedOf } from "../../forensics/cusum.js";
 import { prior, bucketOf, sampleOf, expected, addSample, PRIOR_MOVES } from "../../forensics/baseline.js";
-import { assessPlayer, combine, levelOf } from "../../forensics/score.js";
-import { timing, longThinkLimit } from "../../forensics/timing.js";
+import { assessPlayer, assessAcross, combine, levelOf, rhoFor } from "../../forensics/score.js";
+import { timing, timeGroups, longThinkLimit } from "../../forensics/timing.js";
 import { occupied, median, telling } from "../../forensics/moves.js";
 import { bookInfo, positionKey } from "../../forensics/book.js";
 import { parseGame } from "../../forensics/pgn.js";
@@ -164,6 +164,70 @@ test("hard moves found at the same flat pace as easy ones", () => {
   assert.equal(timing(stats, "w", { ...GAME, timeControl: { kind: "daily" } }), null);
   assert.equal(longThinkLimit([2, 3, 4]), 30);
   assert.equal(longThinkLimit([20, 20, 20]), 80);
+});
+
+// ---- several games ---------------------------------------------------------------------------------
+
+// A 30-move game for White at 1200 blitz: losses scaled from the typical ~87 cp, top-move share given.
+function gameOf(g, { lossScale = 1, top = 0.355, onlyFound = 0.42, n = 30 } = {}) {
+  ply = 0;
+  const rnd = mulberry32(100 + g);
+  const typical = 87.5;
+  const stats = [...Array(n)].map((_, i) => {
+    const isTop = rnd() < top;
+    const only = i % 6 === 0;
+    return mv({ rank: isTop || (only && rnd() < onlyFound) ? 1 : 2, loss: isTop ? 0 : (typical * lossScale) / (1 - top) * (0.5 + rnd()), onlyMove: only, sharp: true, spent: 3 + rnd() * 10 });
+  });
+  return assessPlayer({ stats, color: "w", game: { ...GAME, id: `m${g}` }, samples: {}, key: `m${g}|w` });
+}
+
+test("one game pooled is the game itself", () => {
+  const a = gameOf(1, { lossScale: 0.5, top: 0.6 });
+  const across = assessAcross([a]);
+  assert.equal(across.games, 1);
+  assert.equal(rhoFor(1), 0.5);
+  assert.ok(Math.abs(across.z - a.z) < 1e-9, `${across.z} vs ${a.z}`);
+  assert.deepEqual(across.signals.map((s) => Math.round(s.z * 1000)), a.signals.map((s) => Math.round(s.z * 1000)));
+});
+
+test("many games of a strong but honest player don't add up to very unusual", () => {
+  // Plays like someone a few hundred points stronger than their rating, every single game.
+  const games = [...Array(50)].map((_, g) => gameOf(g, { lossScale: 0.7, top: 0.42, onlyFound: 0.5 }));
+  const across = assessAcross(games);
+  assert.equal(across.games, 50);
+  assert.notEqual(across.level, "very-unusual", `z = ${across.z}`);
+  assert.ok(across.z < 3);
+});
+
+test("engine-like play across games is very unusual, and games without a level are skipped", () => {
+  const games = [...Array(5)].map((_, g) => gameOf(g, { lossScale: 0.05, top: 0.9, onlyFound: 1 }));
+  ply = 0;
+  const short = assessPlayer({ stats: [...Array(4)].map(() => mv()), color: "w", game: GAME, samples: {}, key: "s|w" });
+  const across = assessAcross([...games, short]);
+  assert.equal(across.level, "very-unusual");
+  assert.equal(across.games, 5);
+  assert.equal(across.skipped, 1);
+  assert.equal(across.moves, 150);
+  assert.deepEqual(assessAcross([short]).level, "not-enough");
+});
+
+test("time groups sort calm moves by difficulty, the same way the timing check does", () => {
+  ply = 0;
+  const stats = [
+    mv({ sharp: false }), // easy
+    mv({ sharp: true }), // sharp
+    mv({ sharp: true, onlyMove: true, rank: 1 }), // hard, found
+    mv({ sharp: true, onlyMove: true, rank: 2 }), // hard, missed
+    mv({ sharp: true, onlyMove: true, obvious: true }), // obvious: just sharp
+    mv({ clockBefore: 5 }), // time trouble: left out
+    mv({ spent: 0.1 }), // premove: left out
+    mv({ book: true }), // book: left out
+  ];
+  const g = timeGroups(stats, "w", GAME);
+  assert.deepEqual([g.easy, g.sharp, g.found, g.missed].map((x) => x.map((s) => s.ply)), [[1], [2, 5], [3], [4]]);
+  assert.equal(g.calm.length, 5);
+  assert.equal(timing(stats, "w", GAME).hard, 2);
+  assert.equal(timeGroups(stats, "w", { ...GAME, timeControl: { kind: "daily" } }), null);
 });
 
 // ---- helpers, book -----------------------------------------------------------------------------------
