@@ -298,7 +298,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
   const after = await freshTag();
   check("live game during a scan: the page hides and the analysis stops", hidden && before === after && /^\d+\/21$/.test(before), `${before} -> ${after}`);
   await live2.close();
-  const finished = await until(async () => /Latest 3 games: 1 analysed now, 2 already analysed/.test(await page.textContent("#scanStatus")), 120000, 250);
+  const finished = await until(async () => /Latest 3 games: 1 analysed now, 2 already analysed/.test(await page.textContent("#scanStatus")), 400000, 500);
   check("…and finishes once the game is over", finished, await page.textContent("#scanStatus"));
   const freshDone = await page.$eval("#games li:first-child .g", (b) => ({ disabled: b.disabled, tag: b.querySelector(".tag").textContent, opp: b.querySelector(".opp").textContent }));
   check("the new game gets a level and can be replayed", !freshDone.disabled && /^(TYPICAL|UNUSUAL|V\.UNUSUAL|FEW MOVES)$/.test(freshDone.tag) && /Tester/.test(freshDone.opp), JSON.stringify(freshDone));

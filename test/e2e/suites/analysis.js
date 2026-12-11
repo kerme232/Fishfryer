@@ -76,7 +76,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   check("partial results aren't compared with the rating", (await level("verdictW")) === "Not finished");
   await live.close();
   check("game over: engine back on", await until(engineOn, 4000));
-  check("analysis completes", await until(async () => /^Analysed all 21 positions/.test(await progress()), 60000), await progress());
+  check("analysis completes", await until(async () => /^Analysed all 21 positions/.test(await progress()), 300000, 500), await progress());
   const italian = await rows();
   check("every move has a loss figure", italian.every((r) => r[6] !== ""), JSON.stringify(italian.filter((r) => r[6] === "")));
   check("times read from a 10-minute clock", italian.slice(2).every((r) => r[2] === "5.0 s"));
@@ -89,7 +89,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   check("bot game: Réti opening, 4 book moves", await until(async () => /Réti Opening/.test(await page.textContent("#opening")), 3000) &&
     (await page.$$("#moves tbody tr.book")).length === 4);
   await page.click("#go");
-  check("bot game analysed", await until(async () => /^Analysed all \d+ positions/.test(await progress()), 120000), await progress());
+  check("bot game analysed", await until(async () => /^Analysed all \d+ positions/.test(await progress()), 900000, 1000), await progress());
   const white = await level("verdictW");
   const black = await level("verdictB");
   check("both players get a level", ![white, black].some((l) => /Too few|Not finished/.test(l)), `${white} / ${black}`);

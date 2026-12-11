@@ -20,7 +20,7 @@ import { assessAcross, MIN_MOVES, STRONG_RATING } from "../forensics/score.js";
 import { anomalies, stopBefore, stopAfter, KINDS, FREEZE_SECONDS } from "../forensics/moments.js";
 import { Engine } from "../engine/uci.js";
 import { buildRow, assessRow, loadPlayerGames, outcome } from "./player-data.js";
-import { latestGames, findGame, analyseOne, SCAN_GAMES, INSPECT_MONTHS } from "./scan.js";
+import { latestGames, findGame, analyseOne, SCAN_GAMES, INSPECT_MONTHS, INSPECT_DEPTH } from "./scan.js";
 import { levelTag } from "./levels.js";
 import { remember, refreshRecent, gameRefOf, sameGame } from "../shared/recent.js";
 import { Board } from "./board.js";
@@ -638,7 +638,7 @@ function setScanning(on) {
 // Analyses one game of the list (or reads it back) and judges it from `user`'s side.
 // Returns true if it was analysed before, false if just now, null if it failed (the game is
 // then marked as an error). Throws only when stopped.
-async function analyseItem(it, user, titles, signal, label) {
+async function analyseItem(it, user, titles, signal, label, depth = undefined) {
   it.status = "analysing";
   renderItem(it);
   const progress = (done, total) => {
@@ -649,7 +649,7 @@ async function analyseItem(it, user, titles, signal, label) {
   };
   let cached = null;
   try {
-    const res = await analyseOne({ json: it.json, game: it.game }, { engine, lock, signal, onProgress: progress });
+    const res = await analyseOne({ json: it.json, game: it.game }, { engine, lock, signal, onProgress: progress, depth });
     it.row = await buildRow(res, user, await loadSamples().catch(() => ({})), res.game, titles);
     it.status = "done";
     cached = res.cached;
@@ -755,7 +755,7 @@ async function scan(user) {
 async function inspect(user, ref) {
   await openPlayer(user);
   if (state.user !== user) return;
-  const known = state.items.findIndex((it) => it.status === "done" && sameGame(gameRefOf(it.game.url), ref));
+  const known = state.items.findIndex((it) => it.status === "done" && it.row.depth >= INSPECT_DEPTH && sameGame(gameRefOf(it.game.url), ref));
   if (known >= 0) {
     select(known);
     status(`Game #${ref.number}, analysed before. Scan reads ${user}'s latest ${SCAN_GAMES} from chess.com.`);
@@ -790,7 +790,7 @@ async function inspect(user, ref) {
     }
     sortItems();
     renderList();
-    if (it.status !== "done") await analyseItem(it, user, titles, signal, `Analysing game #${ref.number}`);
+    if (it.status !== "done" || it.row.depth < INSPECT_DEPTH) await analyseItem(it, user, titles, signal, `Analysing game #${ref.number} at depth ${INSPECT_DEPTH}`, INSPECT_DEPTH);
     if (it.status === "done") {
       select(state.items.indexOf(it));
       const opp = it.color === "w" ? game.black : game.white;

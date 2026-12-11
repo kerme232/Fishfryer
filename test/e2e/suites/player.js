@@ -12,7 +12,7 @@ export default async function player({ context, ext, check, until, sleep, shots,
   await page.selectOption("#depth", "quick");
   await until(async () => /positions to analyse/.test(await progress()), 5000);
   await page.click("#go");
-  check("second bot game analysed", await until(async () => /^Analysed all \d+ positions/.test(await progress()), 90000), await progress());
+  check("second bot game analysed", await until(async () => /^Analysed all \d+ positions/.test(await progress()), 600000, 1000), await progress());
 
   // ---- from the bot's card to its overview ----------------------------------------------------
   const href = await page.getAttribute("#verdictB a.overview", "href");

@@ -17,8 +17,9 @@ every opponent's account status. It lists the ones chess.com has closed for fair
 violations, with your record against each of them. It also shows accounts closed for other
 reasons (which isn't necessarily cheating) and accounts chess.com no longer lists.
 
-**Game analysis.** Pick any player's finished game and FishFryer runs Stockfish 19 (lite,
-WebAssembly, in your browser) over every position with the top 3 lines. For each move it shows
+**Game analysis.** Pick any player's finished game and FishFryer runs Stockfish 19 (the
+full-size engine with its full neural network, WebAssembly, in your browser) over every position
+with the top 3 lines, at depth 16, 18 (standard) or 20. For each move it shows
 the time taken (from the game's clock), the evaluation, the engine's best move, where the move
 ranked, the centipawns it lost, and how far the engine's best move was ahead of its second best.
 Results are saved, so a game is only analysed once per depth. The ban tracker links each game
@@ -41,7 +42,7 @@ chess.com profile; FishFryer itself reports nothing and exports nothing.
 
 - **Left, archive scanner.** Enter a username and press Scan: FishFryer reads the player's
   latest 15 finished standard games from chess.com's monthly archives and analyses each one
-  that hasn't been analysed yet (Stockfish, depth 12, top 3 lines), one at a time. Each row
+  that hasn't been analysed yet (Stockfish, depth 16, top 3 lines), one at a time. Each row
   shows the opponent, time control, result and the game's level as a square tag
   (`TYPICAL`, `UNUSUAL`, `V.UNUSUAL`, or `FEW MOVES` when there's too little to judge). Above the
   list, the same numbers pooled across every analysed game.
@@ -98,8 +99,8 @@ nothing runs, scans pause, the engine is switched off mid-search, and the toolba
 reads `IDLE • READY`, or `LOCKED • LIVE GAME` while a live game is on screen in any tab; then
 nothing in the popup can be started. When the active tab is a chess.com game page, the popup
 shows its players (read from the tab's title) and *Inspect Game in Replay Theater ↗* opens that
-game: at once if it was analysed before, otherwise after finding it among the player's finished
-games of the last 3 months and analysing it. A game still being played is never in that
+game: at once if it was analysed before at depth 18 or more, otherwise after finding it among
+the player's finished games of the last 3 months and analysing it at depth 18. A game still being played is never in that
 archive. When one of the players is you (the username saved by the other pages), it opens your
 opponent's side; click the other name to switch. The username box opens the theater and scans
 that player's latest games. *Recent* lists the last three games opened in the theater: the
@@ -163,6 +164,31 @@ to `api.chess.com/pub`, sent without cookies.
 
 The killswitch is the second layer. The first is that FishFryer only ever works with finished
 games, so even an unlocked FishFryer has nothing to say about a game in progress.
+
+## The engine
+
+FishFryer bundles Stockfish 19, the strongest chess engine there is, in its full-size browser
+build: the same engine and neural network as desktop Stockfish, compiled to WebAssembly and
+copied unchanged (see `engine/NOTICE.md`). It is not a fork: FishFryer only sends it positions
+from finished games and reads back its top three moves and their scores.
+
+It runs single-threaded so that a given depth always gives the same answer, which keeps
+analyses repeatable. Depths: 16 for the Replay Theater's scans, 18 for a game opened from the
+popup and for the analysis page's standard setting, 20 for its deep setting. In Chromium on
+one core of the test machine (a 2.3 GHz server core), a 71-position game took about 3 minutes
+at depth 16 and 5 at 18, against 10 seconds for the small "lite" build at depth 12 that
+FishFryer used before. A full scan of 15 games therefore takes a while: it runs in the
+background, saves as it goes, and carries on where it stopped. Games analysed by the old
+engine are analysed again, and the rating baselines start afresh.
+
+What this can and can't do: someone cheating with Stockfish on a fast desktop can search
+deeper than a browser can in reasonable time, so FishFryer is not "stronger than the
+cheater's engine". What it measures is how closely a player's moves agree with a strong
+engine's. When a deeper search changes Stockfish's first choice, it is usually between moves
+of nearly equal value, and FishFryer counts centipawns lost and the top three moves, not only
+exact first-choice matches. Still, a player using a different engine, a different depth, or a
+deliberately weakened engine agrees less often with FishFryer's choices and looks more
+ordinary than they are.
 
 ## How the comparison works
 
@@ -376,7 +402,7 @@ api/profiles.js                account status and title from profiles (cached)
 api/cache.js                   IndexedDB: analyses (partial ones too) and analysed games by player
 engine/uci.js                  Stockfish in a Web Worker over UCI; kill() ends it at once
 engine/analyse.js              every position of a game, MultiPV 3, waits out the lock
-engine/stockfish-19-lite-*     the engine (GPL-3.0, see engine/NOTICE.md)
+engine/stockfish-19-single.*   the engine, full size, unmodified (GPL-3.0, see engine/NOTICE.md)
 forensics/pgn.js               finished games only: moves, positions, time per move from clocks
 forensics/evals.js             scores, mates, win chances
 forensics/moves.js             per-move loss, rank, gaps, only moves, obvious moves, telling moves

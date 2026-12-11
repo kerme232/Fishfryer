@@ -7,7 +7,8 @@
 import { Chess } from "../vendor/chess.js";
 import { EngineKilled } from "./uci.js";
 
-export const DEPTHS = { quick: 12, standard: 14, deep: 16 };
+// Full-size Stockfish 19, single-threaded: a 70-position game takes a few minutes at 18.
+export const DEPTHS = { quick: 16, standard: 18, deep: 20 };
 export const MULTIPV = 3;
 
 // Positions that end the game need no engine.

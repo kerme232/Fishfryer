@@ -4,8 +4,11 @@
 // finished games. kill() ends the worker at once; the killswitch calls it the moment a
 // live game appears, and any search in progress rejects with EngineKilled.
 
-export const ENGINE_NAME = "Stockfish 19 lite";
-export const ENGINE_ID = "sf19lite"; // part of cache keys: change it when the engine changes
+export const ENGINE_NAME = "Stockfish 19";
+export const ENGINE_ID = "sf19"; // part of cache keys: change it when the engine changes
+// A search stops at its depth; this only stops a rare position that would take far longer.
+// Such a position keeps the depth it reached, which is saved with it.
+export const MAX_MOVETIME = 60000;
 
 export class EngineKilled extends Error {
   constructor() {
@@ -58,7 +61,7 @@ export function pickLines(byDepth, expect) {
 }
 
 export class Engine {
-  constructor(url = new URL("./stockfish-19-lite-single.js", import.meta.url)) {
+  constructor(url = new URL("./stockfish-19-single.js", import.meta.url)) {
     this.url = url;
     this.worker = null;
     this.waiter = null;
@@ -83,7 +86,7 @@ export class Engine {
     };
     this.ready = (async () => {
       await this.command("uci", /^uciok/);
-      this.send("setoption name Hash value 32");
+      this.send("setoption name Hash value 64");
       await this.command("isready", /^readyok/);
     })();
     this.ready.catch(() => {});
@@ -132,7 +135,7 @@ export class Engine {
   }
 
   // Searches one position. expect = how many lines to return (at most the number of legal moves).
-  async analyse(fen, { depth = 14, multipv = 3, expect = multipv, movetime = 5000 } = {}) {
+  async analyse(fen, { depth = 18, multipv = 3, expect = multipv, movetime = MAX_MOVETIME } = {}) {
     await this.start();
     if (this.multipv !== multipv) {
       this.send(`setoption name MultiPV value ${multipv}`);

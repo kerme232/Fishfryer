@@ -93,7 +93,7 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
   theater = await openFrom(() => pop.click("#inspect"));
   check("Inspect opens the theater on that game", theater.url() === ext(`ui/theater.html?user=TabH&inspect=live-${number}`), theater.url());
   const shown = await until(async () => /^TabH · Black/.test(await theater.textContent("#vSubject").catch(() => "")) &&
-    new RegExp(`Game #${number} against Tester`).test(await theaterStatus(theater)), 60000, 250);
+    new RegExp(`Game #${number} against Tester`).test(await theaterStatus(theater)), 180000, 250);
   check("…which finds it in the archive, analyses it and shows TabH's side", shown, `${await theater.textContent("#vSubject").catch(() => "")} | ${await theaterStatus(theater)}`);
   check("…with an honest level, not a verdict", /^(TYPICAL|UNUSUAL|V\.UNUSUAL|FEW MOVES|NO RATING)$/.test(await theater.textContent("#vTag")), await theater.textContent("#vTag"));
   await theater.close();

@@ -2,9 +2,9 @@
 // monthly archives, each analysed once with the same engine as the analysis page.
 //
 // Monthly archives only ever hold finished games. A game that already has a complete
-// analysis at any depth is reused as it is. Analysis waits out the killswitch like
-// everywhere else (engine/analyse.js) and is saved as it goes, so a scan stopped by a live
-// game, or by closing the page, carries on where it left off.
+// analysis by the current engine, at least as deep as asked, is reused as it is. Analysis
+// waits out the killswitch like everywhere else (engine/analyse.js) and is saved as it goes,
+// so a scan stopped by a live game, or by closing the page, carries on where it left off.
 
 import { parseGame, positionsOf } from "../forensics/pgn.js";
 import { moveStats } from "../forensics/moves.js";
@@ -15,7 +15,8 @@ import { analysisKey, analysedGame, getAnalysis, putAnalysis } from "../api/cach
 import { learnFrom } from "../api/baseline-store.js";
 
 export const SCAN_GAMES = 15;
-export const SCAN_DEPTH = DEPTHS.quick;
+export const SCAN_DEPTH = DEPTHS.quick; // 15 games: the quickest of the full engine's depths
+export const INSPECT_DEPTH = DEPTHS.standard; // one game, opened from the popup
 export const MAX_MONTHS = 24; // never walk back further than this looking for games
 
 const standard = (g) => !!g && typeof g.pgn === "string" && (g.rules || "chess") === "chess";
@@ -59,13 +60,13 @@ export async function findGame(archives, month, ref, months = INSPECT_MONTHS) {
   return null;
 }
 
-// One game, analysed (or read back if it already was). onProgress(done, total) as positions
-// finish. Returns { json, game, positions, depth, cached }.
-export async function analyseOne({ json, game }, { engine, lock, signal, onProgress } = {}) {
+// One game, analysed at `depth` (or read back if it already was, at least that deep).
+// onProgress(done, total) as positions finish. Returns { json, game, positions, depth, cached }.
+export async function analyseOne({ json, game }, { engine, lock, signal, onProgress, depth = SCAN_DEPTH } = {}) {
   const done = await analysedGame(game.id).catch(() => null);
-  if (done) return { json: done.analysis.game, game, positions: done.analysis.positions, depth: done.depth, cached: true };
+  if (done && done.depth >= depth) return { json: done.analysis.game, game, positions: done.analysis.positions, depth: done.depth, cached: true };
 
-  const key = analysisKey(game.id, ENGINE_ID, SCAN_DEPTH);
+  const key = analysisKey(game.id, ENGINE_ID, depth);
   const saved = await getAnalysis(key).catch(() => null);
   const positions = saved ? saved.positions : [];
   const fens = positionsOf(game);
@@ -76,7 +77,7 @@ export async function analyseOne({ json, game }, { engine, lock, signal, onProgr
     await analyseGame(fens, {
       engine,
       lock,
-      depth: SCAN_DEPTH,
+      depth,
       signal,
       results: positions,
       onPosition: () => {
@@ -95,5 +96,5 @@ export async function analyseOne({ json, game }, { engine, lock, signal, onProgr
   // A fully analysed game becomes part of this computer's picture of each rating.
   const book = await bookInfo(game).catch(() => ({ plies: 0 }));
   await learnFrom(game, moveStats(game, positions, { bookPlies: book.plies })).catch(() => {});
-  return { json, game, positions, depth: SCAN_DEPTH, cached: false };
+  return { json, game, positions, depth, cached: false };
 }

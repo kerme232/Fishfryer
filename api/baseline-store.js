@@ -11,7 +11,7 @@ const isClosed = (status) => !!status && (status.s === "fair_play" || status.s =
 
 // Bumped whenever what counts as a telling move changes, so sums from the old rule are
 // dropped instead of mixed in. 2: moves 1–12 never count.
-export const BASELINE_VERSION = 2;
+export const BASELINE_VERSION = 3; // 3: the full-size engine at depth 16 and more
 
 async function stored() {
   const { baseline, statusCache = {} } = await chrome.storage.local.get(["baseline", "statusCache"]);
