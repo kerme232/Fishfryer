@@ -15,8 +15,8 @@ import { formatEval } from "../forensics/evals.js";
 import { bookInfo, load as loadBook } from "../forensics/book.js";
 import { assessPlayer, MIN_MOVES } from "../forensics/score.js";
 import { longThinkLimit } from "../forensics/timing.js";
-import { loadSamples, learnFrom } from "../api/baseline-store.js";
 import { knownTitles } from "../api/profiles.js";
+import { baselineNote, honestRatesText } from "./calibration-notes.js";
 import { el, resultFor, describeTc, dayOf, RESULT_MARK, fmtPct, fmtCp, fmtTime, fmtSecs, rawList, levelBadge, patternText, signalsTable } from "./verdict.js";
 import { Engine, ENGINE_ID } from "../engine/uci.js";
 import { analyseGame, DEPTHS } from "../engine/analyse.js";
@@ -27,7 +27,7 @@ const lock = new LockClient();
 api.useLock(lock); // every chess.com request waits for, and is cancelled by, the live-game lock
 const engine = new Engine();
 const NO_BOOK = { plies: 0, opening: "" };
-const state = { user: "", list: [], game: null, json: null, book: NO_BOOK, positions: [], key: "", run: null, samples: {} };
+const state = { user: "", list: [], game: null, json: null, book: NO_BOOK, positions: [], key: "", run: null };
 
 // ---- the killswitch -------------------------------------------------------------
 
@@ -171,25 +171,13 @@ async function loadSaved() {
   state.positions = saved ? saved.positions : [];
   // Analyses saved before the player overview existed carry no game: add it once.
   if (saved && saved.complete && !saved.game) putAnalysis({ key: state.key, positions: saved.positions, complete: true, game: state.json }).catch(() => {});
-  state.samples = await loadSamples().catch(() => ({}));
   state.titles = await knownTitles().catch(() => ({}));
   if (state.game !== game) return;
-  if (isComplete() && !state.samples[`${game.id}|w`] && !state.samples[`${game.id}|b`]) await learn(game);
   render();
 }
 
 function isComplete() {
   return !!state.game && state.positions.filter(Boolean).length >= state.game.plies.length + 1;
-}
-
-// A fully analysed game becomes part of this computer's picture of each rating.
-async function learn(game) {
-  try {
-    const samples = await learnFrom(game, moveStats(game, state.positions, { bookPlies: state.book.plies }));
-    if (state.game === game) state.samples = samples;
-  } catch {
-    // Storage full or unavailable: the comparison still works with what's there.
-  }
 }
 
 $("depth").addEventListener("change", async () => {
@@ -230,7 +218,7 @@ async function analyse() {
       },
     });
     await putAnalysis({ key, positions, complete: true, game: json });
-    if (state.game === game) await learn(game);
+    if (state.game === game) render();
   } catch (err) {
     putAnalysis({ key, positions, complete: false, game: json }).catch(() => {});
     if (!run.controller.signal.aborted) showError(err.message || String(err));
@@ -307,15 +295,7 @@ function verdictCard(target, color, a, game) {
     ...a.notes.map((n) => el("li", { className: "note", textContent: n })),
   ];
   if (items.length) parts.push(el("ul", {}, ...items));
-  if (a.signals.length) {
-    const g = a.expected.games;
-    parts.push(el("p", {
-      className: "foot",
-      textContent: g
-        ? `Typical values blend FishFryer's starting estimates with ${g} game${g === 1 ? "" : "s"} at this rating analysed on this computer.`
-        : "Typical values are FishFryer's rough starting estimates: no games at this rating have been analysed on this computer yet.",
-    }));
-  }
+  if (a.signals.length) parts.push(el("p", { className: "foot", textContent: baselineNote(game.timeClass) }));
   target.replaceChildren(...parts);
 }
 
@@ -360,7 +340,7 @@ function render() {
   const complete = isComplete();
   for (const [color, id] of [["w", "verdictW"], ["b", "verdictB"]]) {
     const player = color === "w" ? game.white : game.black;
-    if (complete) verdictCard($(id), color, assessPlayer({ stats, color, game, samples: state.samples, key: `${game.id}|${color}`, titles: state.titles || {} }), game);
+    if (complete) verdictCard($(id), color, assessPlayer({ stats, color, game, key: `${game.id}|${color}`, titles: state.titles || {} }), game);
     else partialCard($(id), color, player, sideTotals(stats, color));
   }
 
@@ -383,11 +363,10 @@ function render() {
 
 // ---- start --------------------------------------------------------------------------
 
-$("howto").textContent = "How to read this: each player is compared with what's typical at their rating, using only telling moves "
-  + `(after the opening, with a real choice, before the game was decided; at least ${MIN_MOVES} are needed). `
-  + "In FishFryer's simulations of honest players, “unusual” came up in about 1 game in 40 and “very unusual” in about 1 in 1,000, "
-  + "but real players vary more than simulations, and the typical values are rough estimates that improve as you analyse more games. "
-  + "One game is never proof. If an account worries you, use the Report option on their chess.com profile: chess.com's Fair Play team can see far more than this page.";
+$("howto").textContent = ["How to read this: each player is compared with what's typical at their rating and time control, using only telling moves "
+  + `(after the opening, with a real choice, before the game was decided; at least ${MIN_MOVES} are needed).`,
+honestRatesText(),
+"One game is never proof. If an account worries you, use the Report option on their chess.com profile: chess.com's Fair Play team can see far more than this page."].filter(Boolean).join(" ");
 
 loadBook().catch(() => {});
 

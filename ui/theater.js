@@ -13,13 +13,12 @@ import { lookUp, knownTitles } from "../api/profiles.js";
 import { LockClient } from "../shared/lock-client.js";
 import { describeLock } from "../shared/lock-core.js";
 import { analysedPlayers } from "../api/cache.js";
-import { loadSamples } from "../api/baseline-store.js";
 import { telling, valueOf, median } from "../forensics/moves.js";
 import { winPercent, formatEval } from "../forensics/evals.js";
 import { assessAcross, MIN_MOVES, STRONG_RATING } from "../forensics/score.js";
 import { anomalies, stopBefore, stopAfter, KINDS, FREEZE_SECONDS } from "../forensics/moments.js";
 import { Engine } from "../engine/uci.js";
-import { buildRow, assessRow, loadPlayerGames, outcome } from "./player-data.js";
+import { buildRow, loadPlayerGames, outcome } from "./player-data.js";
 import { latestGames, findGame, analyseOne, SCAN_GAMES, INSPECT_MONTHS, INSPECT_DEPTH } from "./scan.js";
 import { levelTag } from "./levels.js";
 import { remember, refreshRecent, gameRefOf, sameGame } from "../shared/recent.js";
@@ -650,7 +649,7 @@ async function analyseItem(it, user, titles, signal, label, depth = undefined) {
   let cached = null;
   try {
     const res = await analyseOne({ json: it.json, game: it.game }, { engine, lock, signal, onProgress: progress, depth });
-    it.row = await buildRow(res, user, await loadSamples().catch(() => ({})), res.game, titles);
+    it.row = await buildRow(res, user, res.game, titles);
     it.status = "done";
     cached = res.cached;
   } catch (err) {
@@ -728,9 +727,6 @@ async function scan(user) {
       else if (cached === false) fresh++;
       if (state.gi < 0 && it.status === "done") select(state.items.indexOf(it), 0, false);
     }
-    // The new games refined the baselines: judge every game again with them.
-    const samples = await loadSamples().catch(() => ({}));
-    for (const it of state.items) if (it.row) assessRow(it.row, samples, titles);
     renderList();
     if (row()) {
       renderVerdict();

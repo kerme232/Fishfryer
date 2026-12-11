@@ -7,12 +7,9 @@
 // so a scan stopped by a live game, or by closing the page, carries on where it left off.
 
 import { parseGame, positionsOf } from "../forensics/pgn.js";
-import { moveStats } from "../forensics/moves.js";
-import { bookInfo } from "../forensics/book.js";
 import { analyseGame, DEPTHS } from "../engine/analyse.js";
 import { ENGINE_ID } from "../engine/uci.js";
 import { analysisKey, analysedGame, getAnalysis, putAnalysis } from "../api/cache.js";
-import { learnFrom } from "../api/baseline-store.js";
 
 export const SCAN_GAMES = 15;
 export const SCAN_DEPTH = DEPTHS.quick; // 15 games: the quickest of the full engine's depths
@@ -93,8 +90,5 @@ export async function analyseOne({ json, game }, { engine, lock, signal, onProgr
     throw err;
   }
   await putAnalysis({ key, positions, complete: true, game: json });
-  // A fully analysed game becomes part of this computer's picture of each rating.
-  const book = await bookInfo(game).catch(() => ({ plies: 0 }));
-  await learnFrom(game, moveStats(game, positions, { bookPlies: book.plies })).catch(() => {});
   return { json, game, positions, depth, cached: false };
 }

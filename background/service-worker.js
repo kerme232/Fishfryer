@@ -139,7 +139,12 @@ async function sweepOpenTabs() {
     .catch(() => {}))); // a tab that can't take the guard stays locked until CHECK_MS runs out
 }
 
-chrome.runtime.onInstalled.addListener(() => sweepOpenTabs());
+chrome.runtime.onInstalled.addListener(() => {
+  sweepOpenTabs();
+  // Versions before 0.10 kept per-game summaries to adjust the typical values; the values
+  // are measured now (forensics/calibration.js), so the old summaries are just clutter.
+  chrome.storage.local.remove("baseline").catch(() => {});
+});
 chrome.runtime.onStartup.addListener(() => sweepOpenTabs());
 sweepOpenTabs();
 

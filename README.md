@@ -179,7 +179,7 @@ one core of the test machine (a 2.3 GHz server core), a 71-position game took ab
 at depth 16 and 5 at 18, against 10 seconds for the small "lite" build at depth 12 that
 FishFryer used before. A full scan of 15 games therefore takes a while: it runs in the
 background, saves as it goes, and carries on where it stopped. Games analysed by the old
-engine are analysed again, and the rating baselines start afresh.
+engine are analysed again.
 
 What this can and can't do: someone cheating with Stockfish on a fast desktop can search
 deeper than a browser can in reasonable time, so FishFryer is not "stronger than the
@@ -332,8 +332,8 @@ a Replay Theater scan also looks up the profiles of the players in the scanned g
 their titles (cached for 12 hours).
 The engine and the opening list run inside the extension; positions are never sent anywhere
 (this is why FishFryer bundles an opening list instead of querying the Lichess Opening
-Explorer). The per-player summaries that refine the rating baselines (counts and sums, plus
-the username, so closed accounts can be dropped) stay in your browser's extension storage.
+Explorer). Nothing about the games you analyse changes the typical values: those are fixed,
+measured values that ship with the extension (see [docs/calibration.md](docs/calibration.md)).
 Your username and the statuses and titles it looked up are stored in your browser only.
 The popup reads the address and title of the active tab, only when it's a chess.com page,
 to offer that game; nothing about the tab is sent anywhere. The last 20 games opened in the
@@ -407,12 +407,12 @@ forensics/pgn.js               finished games only: moves, positions, time per m
 forensics/evals.js             scores, mates, win chances
 forensics/moves.js             per-move loss, rank, gaps, only moves, obvious moves, telling moves
 forensics/book.js              opening theory from the bundled list (book-data.js, CC0, generated)
-forensics/baseline.js          typical values per rating: starting estimates + analysed games
+forensics/baseline.js          typical values per rating and time class, read off the measured tables
+forensics/calibration.js       the measured tables, spreads and rates (written by tools/calibrate/fit.js)
 forensics/cusum.js             change-point in per-move losses, with a permutation test
 forensics/timing.js            time vs difficulty from the clocks, long thinks
 forensics/score.js             a player vs their rating, in one game or pooled across games
 forensics/moments.js           anomalies (only moves, freezes, shift windows) and 3–8 s runs
-api/baseline-store.js          keeps analysed games' summaries; drops closed accounts
 vendor/chess.js                move rules (BSD-2, see vendor/NOTICE.md)
 ui/bans.html, bans.js          the ban tracker
 ui/game.html, game.js          the analysis page
@@ -421,6 +421,7 @@ ui/player-data.js              loads a player's analysed games (overview and the
 ui/theater.html, .js, .css     the Replay Theater
 ui/scan.js                     the theater's archive scan: latest games, or one game by number
 ui/levels.js                   the square level tags (theater and popup)
+ui/calibration-notes.js        plain-language notes on the measured values and rates
 ui/telemetry.js                the three tracks under the board (SVG, click and drag to scrub)
 ui/fonts/                      JetBrains Mono (OFL-1.1, see ui/fonts/NOTICE.md)
 ui/board.js                    the board: pieces and last-move squares, nothing else
@@ -434,6 +435,8 @@ test/unit/                     node:test
 test/e2e/                      Playwright with mock pages and API (suites/ holds the scenarios)
 scripts/vendor.js              copies the engine and chess.js from node_modules
 scripts/build-book.js          builds forensics/book-data.js from Lichess's opening list
+tools/calibrate/               measuring the typical values on real games (docs/calibration.md):
+                               collect.js, status.js, analyse.js (native Stockfish), fit.js, report.js
 ```
 
 Next: testing against real chess.com pages.

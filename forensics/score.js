@@ -30,7 +30,8 @@
 // so no number of games can make a strong but honest player look like an engine.
 
 import { telling } from "./moves.js";
-import { expected } from "./baseline.js";
+import { typical } from "./baseline.js";
+import { CALIBRATION } from "./calibration.js";
 import { changePoint, seedOf } from "./cusum.js";
 import { timing } from "./timing.js";
 
@@ -47,23 +48,21 @@ export const VETO = {
   giftEval: 400, // …and left the player more than this far ahead
   giftBefore: 15, // …before this move number
 };
-// Spreads, as standard deviations. Per game and per player they split 0.6 : 0.8 of the
-// one-game totals used before (25% of the mean loss, 6 and 8 percentage points), so a
-// single game is judged exactly as before.
-export const SPREAD = {
-  lossMove: 1.6, // per-move losses vary about 1.6× their mean
-  lossGame: 0.15, // good and bad days, as a share of the mean
-  lossPlayer: 0.2, // true strength vs rating, as a share of the mean
-  topGame: 0.036,
-  topPlayer: 0.048,
-  onlyGame: 0.048,
-  onlyPlayer: 0.064,
-};
-const RHO = 0.5;
+// How far an honest player's numbers stray from the typical value, as standard deviations,
+// and how closely the three signals are related: measured, like the typical values
+// (forensics/calibration.js). lossMove: per-move losses vary about that many times their
+// mean. lossGame, lossPlayer: good and bad days, and true strength vs rating, as shares of
+// the mean. topMove, onlyMove: the move-to-move chance part, relative to a coin with the
+// typical odds. topGame/topPlayer, onlyGame/onlyPlayer: shares (0.05 = 5 percentage points).
+export const SPREAD = CALIBRATION.spread;
+const RHO = CALIBRATION.rho;
+
+// Everything a judgement depends on; the calibration scripts pass their own.
+export const MODEL = { curves: CALIBRATION.curves, spread: SPREAD, rho: RHO, rhoGrowth: CALIBRATION.rhoGrowth };
 
 // Across games, the three signals increasingly measure the same thing (how strong the
 // player really is), so they are treated as more closely related the more games there are.
-export const rhoFor = (games) => RHO + 0.3 * (1 - 1 / Math.max(1, games));
+export const rhoFor = (games, model = MODEL) => Math.min(0.95, model.rho + model.rhoGrowth * (1 - 1 / Math.max(1, games)));
 
 export const LEVELS = {
   "no-rating": "No rating to compare with",
@@ -117,20 +116,20 @@ export function combine(zs, rho = RHO) {
 
 // The signals from counts: t = { n, lossSum, top, faced, found } over `games` games, and
 // the typical values exp = { loss, top, only } for the same moves.
-export function signalsOf(t, exp, games = 1) {
+export function signalsOf(t, exp, games = 1, spread = SPREAD) {
   const out = [];
-  const lossShare = SPREAD.lossMove ** 2 / t.n + SPREAD.lossGame ** 2 / games + SPREAD.lossPlayer ** 2;
+  const lossShare = spread.lossMove ** 2 / t.n + spread.lossGame ** 2 / games + spread.lossPlayer ** 2;
   const avgLoss = t.lossSum / t.n;
   const sdLoss = exp.loss * Math.sqrt(lossShare);
   out.push({ id: "loss", value: avgLoss, expected: exp.loss, sd: sdLoss, z: (exp.loss - avgLoss) / sdLoss });
 
   const top = t.top / t.n;
-  const sdTop = Math.sqrt((exp.top * (1 - exp.top)) / t.n + SPREAD.topGame ** 2 / games + SPREAD.topPlayer ** 2);
+  const sdTop = Math.sqrt((spread.topMove ** 2 * exp.top * (1 - exp.top)) / t.n + spread.topGame ** 2 / games + spread.topPlayer ** 2);
   out.push({ id: "top", value: top, expected: exp.top, sd: sdTop, z: (top - exp.top) / sdTop });
 
   if (t.faced >= 3) {
     const rate = t.found / t.faced;
-    const sdOnly = Math.sqrt((exp.only * (1 - exp.only)) / t.faced + SPREAD.onlyGame ** 2 / games + SPREAD.onlyPlayer ** 2);
+    const sdOnly = Math.sqrt((spread.onlyMove ** 2 * exp.only * (1 - exp.only)) / t.faced + spread.onlyGame ** 2 / games + spread.onlyPlayer ** 2);
     out.push({ id: "only", value: rate, found: t.found, faced: t.faced, expected: exp.only, sd: sdOnly, z: (rate - exp.only) / sdOnly });
   }
   return out;
@@ -144,13 +143,12 @@ export function levelOf(z) {
 }
 
 // key: "<game id>|<color>", seeds the change-point test so results don't vary between runs.
-// The game's own players are always left out of the baseline it is judged against.
 // titles: { "<lowercase username>": "GM", … } as far as known.
-export function assessPlayer({ stats, color, game, samples, key, titles = {} }) {
+export function assessPlayer({ stats, color, game, key, titles = {}, model = MODEL }) {
   const side = color === "w" ? game.white : game.black;
   const tell = telling(stats, color);
   const n = tell.length;
-  const exp = expected(samples, game.timeClass, side.rating, game.id);
+  const exp = typical(game.timeClass, side.rating, model.curves);
   const time = timing(stats, color, game);
   const mine = stats.filter((s) => s.color === color && !s.pending && !s.book && !s.forced);
   const faced = tell.filter((s) => s.onlyMove && !s.obvious);
@@ -183,8 +181,8 @@ export function assessPlayer({ stats, color, game, samples, key, titles = {} }) 
     return out;
   }
 
-  out.signals = signalsOf(totals, exp, 1);
-  out.z = combine(out.signals.map((s) => s.z));
+  out.signals = signalsOf(totals, exp, 1, model.spread);
+  out.z = combine(out.signals.map((s) => s.z), model.rho);
   out.level = levelOf(out.z);
 
   // Sudden lasting improvement.
@@ -225,7 +223,7 @@ export function assessPlayer({ stats, color, game, samples, key, titles = {} }) 
 // One player across several games: the per-game results of assessPlayer, pooled.
 // Games without a level (too few telling moves, no rating) are counted but not used.
 // If any game is "titled" or "strong", so is the whole: those players aren't judged.
-export function assessAcross(assessments) {
+export function assessAcross(assessments, model = MODEL) {
   const na = assessments.find((a) => a.level === "titled") || assessments.find((a) => a.level === "strong");
   const used = na ? [] : assessments.filter((a) => a.signals.length);
   const out = {
@@ -260,8 +258,8 @@ export function assessAcross(assessments) {
   const exp = { loss: w.loss / t.n, top: w.top / t.n, only: t.faced ? w.only / t.faced : used[0].expected.only };
   out.moves = t.n;
   out.expected = exp;
-  out.signals = signalsOf(t, exp, used.length);
-  out.z = combine(out.signals.map((s) => s.z), rhoFor(used.length));
+  out.signals = signalsOf(t, exp, used.length, model.spread);
+  out.z = combine(out.signals.map((s) => s.z), rhoFor(used.length, model));
   out.level = levelOf(out.z);
   return out;
 }

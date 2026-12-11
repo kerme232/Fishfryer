@@ -97,7 +97,8 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   const signalRows = await page.$$eval("#verdictB .signals tbody tr", (trs) => trs.map((tr) => tr.cells[0].textContent));
   check("the bot's card compares loss and top moves", signalRows[0] === "Average loss" && signalRows[1] === "Engine's top move", JSON.stringify(signalRows));
   check("the comparison is against the 1180 rating", /Typical at 1180/.test(await page.textContent("#verdictB .signals thead")));
-  check("first analysis: baseline is the starting estimate", /rough starting estimates/.test(await page.textContent("#verdictB .foot")));
+  const foot = await page.textContent("#verdictB .foot");
+  check("the typical values are the measured ones", /^Typical values measured on [\d,]+ \w+ games of randomly chosen chess\.com players/.test(foot), foot);
   // 14. fxe3 was the only good move (a big gap to the second best), but it takes back a
   // piece, so it isn't counted or tagged as a hard only-move.
   const botRows = await rows();
@@ -105,23 +106,10 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   const recapture = botRows.findIndex((r) => r[0] === "14." && r[1] === "fxe3");
   check("an obvious recapture isn't tagged as an only move", recapture >= 0 && Number(botRows[recapture][7]) >= 200 && botTags[recapture] === "",
     JSON.stringify([botRows[recapture], botTags[recapture]]));
-  const learned = await page.evaluate(async () => Object.values(((await chrome.storage.local.get("baseline")).baseline || {}).samples || {}).map((x) => x.u).sort().join());
-  check("both players are learned into this computer's baseline", learned === "botf,student", learned);
+  const stored = await page.evaluate(async () => Object.keys(await chrome.storage.local.get(null)).join());
+  check("nothing is stored to adjust the typical values", !/baseline/.test(stored), stored);
   console.log(`      (bot game: Student ${white}, BotF ${black})`);
   if (shots) await page.screenshot({ path: path.join(shots, "game.png"), fullPage: true });
-
-  // A closed account drops out of the baseline.
-  await page.evaluate(() => chrome.storage.local.set({ statusCache: { botf: { s: "fair_play", t: Date.now() } } }));
-  await page.reload();
-  await until(async () => (await page.$$("#games li")).length === 2, 8000);
-  await page.click("#games li:nth-child(1) button");
-  await until(async () => /^Analysed all/.test(await progress()), 3000);
-  const kept = await page.evaluate(async () => {
-    const { loadSamples } = await import("../api/baseline-store.js");
-    return Object.values(await loadSamples()).map((x) => x.u).join();
-  });
-  check("a closed account's games are dropped from the baseline", kept === "student", kept);
-  await page.evaluate(() => chrome.storage.local.remove("statusCache"));
 
   // ---- opened from the ban tracker's link ---------------------------------------------------
   const target = CURRENT_GAMES[0];
