@@ -23,3 +23,4 @@ async function open(page, withUser = true) {
 $("bans").addEventListener("click", () => open("ui/bans.html"));
 $("analyse").addEventListener("click", () => open("ui/game.html"));
 $("player").addEventListener("click", () => open("ui/player.html", false));
+$("theater").addEventListener("click", () => open("ui/theater.html", false));

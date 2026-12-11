@@ -5,10 +5,10 @@
 Post-game fair-play checks for finished chess.com games, as a Chrome extension.
 Open source under GPL-3.0. Not affiliated with chess.com.
 
-> **Status: step 4 of 6.** The killswitch, the ban tracker, Stockfish analysis of finished
-> games, the comparison with each player's rating and the player overview work. The Replay
-> Theater and the 15-game profile scan come next. Nothing has been tested against real
-> chess.com pages yet, only against mock pages that imitate them.
+> **Status: step 5 of 6.** The killswitch, the ban tracker, Stockfish analysis of finished
+> games, the comparison with each player's rating, the player overview and the Replay Theater
+> work. The 15-game profile scan comes next. Nothing has been tested against real chess.com
+> pages yet, only against mock pages that imitate them.
 
 ## What it does today
 
@@ -36,6 +36,31 @@ charts for any one game: centipawns lost move by move (with the typical value fo
 rating, and any sudden change marked), and time per move grouped by how hard the move was.
 Each chart has a table view. It ends by pointing to the Report option on the player's
 chess.com profile; FishFryer itself reports nothing and exports nothing.
+
+**Replay Theater.** Plays back a player's analysed games on a small board, one after another,
+newest first. Ordinary moves go by at a steady pace (normal or fast). At a *key moment* playback
+stops and the player's clock runs down for as long as they actually thought, up to 15 seconds,
+with a note saying what happened. You can choose to pause for 2 seconds instead, or not to
+stop at all. Key moments are the player's own moves only, never book or forced moves:
+
+- **Only move found / missed**: one move kept the balance, the next best was at least 15
+  win-chance points worse, and it wasn't an obvious one (a recapture, one of only two legal
+  moves, or a way out of check with three choices or fewer). Missed ones are shown too.
+- **Long think**: at least 30 seconds and at least 4 times the player's usual time (games with
+  clocks only).
+- **The play changes here**: the first move of a sudden, lasting drop in centipawn loss, when
+  the game has one.
+
+Beside the board, a panel shows the move just played (time, engine's best move as text, rank,
+loss, gap to the second best, win chance, whether it counts), the player's numbers so far in
+the game against what's typical for their rating, and the whole game's level. A timeline
+marks every key moment; click one to jump there. The keyboard works too: Space plays and
+pauses, ← and → step, Home and End go to either end, `[` and `]` change game.
+
+The board only ever shows moves that were played: the from and to squares of the last move are
+shaded, and there are no arrows, no suggested moves, nothing drawn on it. It is hidden
+whenever a live game is on screen, playback stops, and it stays paused afterwards until you
+press Play. Open it from the toolbar popup or from the player overview.
 
 **Killswitch.** Whenever a live game is on screen in any chess.com tab, FishFryer locks:
 nothing runs, scans pause, the engine is switched off mid-search, and the toolbar badge reads
@@ -219,7 +244,8 @@ xvfb-run -a npm run e2e
 
 `npm test` runs the unit tests (Node 20+). `npm run e2e` loads the extension in Chromium with
 Playwright, serves mock chess.com pages and a mock chess.com API, and checks the killswitch, the
-ban tracker, the analysis (with the real engine) and the player overview end to end. Extensions need a headed browser; on Linux without a screen, use
+ban tracker, the analysis (with the real engine), the player overview and the Replay
+Theater end to end. Extensions need a headed browser; on Linux without a screen, use
 `xvfb-run`. Set `E2E_SHOTS=<folder>` to save screenshots.
 
 The engine and chess.js are committed so the extension loads as-is. To update them:
@@ -235,6 +261,11 @@ engine's best move at a steady 3.5 to 4.5 seconds. The end-to-end tests use them
 an engine-perfect player stands out and a human-like one doesn't. The second game is short
 and analysed at a lower depth, and on its own BotF comes out typical in it; pooled with the
 first, very unusual.
+
+The Replay Theater's tests use a game built in the browser (`test/e2e/synthetic.js`): random
+quiet moves with made-up engine lines, arranged so it has exactly one long think, one only
+move found and one only move missed. It's saved straight into the extension's database, so
+the test needs no engine run.
 
 ## Layout
 
@@ -258,11 +289,16 @@ forensics/baseline.js          typical values per rating: starting estimates + a
 forensics/cusum.js             change-point in per-move losses, with a permutation test
 forensics/timing.js            time vs difficulty from the clocks, long thinks
 forensics/score.js             a player vs their rating, in one game or pooled across games
+forensics/moments.js           key moments for the Replay Theater
 api/baseline-store.js          keeps analysed games' summaries; drops closed accounts
 vendor/chess.js                move rules (BSD-2, see vendor/NOTICE.md)
 ui/bans.html, bans.js          the ban tracker
 ui/game.html, game.js          the analysis page
 ui/player.html, player.js      the player overview
+ui/player-data.js              loads a player's analysed games (overview and theater)
+ui/theater.html, .js, .css     the Replay Theater
+ui/board.js                    the board: pieces and last-move squares, nothing else
+ui/pieces/                     piece images (cburnett, GPL-2.0+, see ui/pieces/NOTICE.md)
 ui/charts.js                   SVG charts: loss per move, time by difficulty (hover + keyboard)
 ui/verdict.js, common.css      level badges, signals table, shared page styles
 ui/theme.css                   colours and base styles
@@ -274,10 +310,11 @@ scripts/vendor.js              copies the engine and chess.js from node_modules
 scripts/build-book.js          builds forensics/book-data.js from Lichess's opening list
 ```
 
-Coming next: the Replay Theater, then the 15-game profile scan.
+Coming next: the 15-game profile scan.
 
 ## License
 
-GPL-3.0. See [LICENSE](LICENSE). Bundles Stockfish (GPL-3.0), chess.js (BSD-2-Clause) and
+GPL-3.0. See [LICENSE](LICENSE). Bundles Stockfish (GPL-3.0), chess.js (BSD-2-Clause),
 opening names and positions from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)
-(CC0 1.0).
+(CC0 1.0) and the cburnett chess pieces by Colin M.L. Burnett as used by Lichess (GPL-2.0 or
+later).

@@ -8,12 +8,10 @@ import * as api from "../api/chesscom.js";
 import { LockClient } from "../shared/lock-client.js";
 import { describeLock } from "../shared/lock-core.js";
 import { classifyStatus, statusFresh, pruneStatusCache } from "../shared/bans-core.js";
-import { analysesFor, analysedPlayers } from "../api/cache.js";
-import { loadSamples } from "../api/baseline-store.js";
-import { parseGame } from "../forensics/pgn.js";
-import { moveStats, telling } from "../forensics/moves.js";
-import { bookInfo } from "../forensics/book.js";
-import { assessPlayer, assessAcross, MIN_MOVES } from "../forensics/score.js";
+import { analysedPlayers } from "../api/cache.js";
+import { telling } from "../forensics/moves.js";
+import { assessAcross, MIN_MOVES } from "../forensics/score.js";
+import { loadPlayerGames, outcome, OUTCOME_TEXT } from "./player-data.js";
 import { timeGroups } from "../forensics/timing.js";
 import { lossChart, timeChart } from "./charts.js";
 import { el, describeTc, dayOf, fmtPct, rawList, levelBadge, patternText, signalsTable } from "./verdict.js";
@@ -49,34 +47,12 @@ async function showPlayers() {
 
 // ---- one player ---------------------------------------------------------------------------------
 
-const outcome = (game, color) => (game.result === "1/2-1/2" ? "draw" : (game.result === "1-0") === (color === "w") ? "win" : "loss");
-const OUTCOME_TEXT = { win: "Won", loss: "Lost", draw: "Draw" };
-
 async function showPlayer(user, focusId) {
   $("status").textContent = "Loading…";
-  const entries = await analysesFor(user).catch(() => []);
-  if (!entries.length) {
+  const rows = await loadPlayerGames(user).catch(() => []);
+  if (!rows.length) {
     $("status").replaceChildren(`No fully analysed games for “${user}” on this computer yet. `,
       el("a", { href: `game.html?${new URLSearchParams({ user })}`, textContent: "Analyse one of their games" }), ".");
-    return;
-  }
-  const samples = await loadSamples().catch(() => ({}));
-  const rows = [];
-  for (const entry of entries) {
-    let game;
-    try {
-      game = parseGame(entry.analysis.game);
-    } catch {
-      continue;
-    }
-    const color = String(game.white.name).toLowerCase() === user.toLowerCase() ? "w" : "b";
-    const book = await bookInfo(game).catch(() => ({ plies: 0, opening: "" }));
-    const stats = moveStats(game, entry.analysis.positions, { bookPlies: book.plies });
-    const a = assessPlayer({ stats, color, game, samples, key: `${game.id}|${color}` });
-    rows.push({ json: entry.analysis.game, game, color, book, stats, a, depth: entry.depth });
-  }
-  if (!rows.length) {
-    $("status").textContent = "The saved games couldn't be read.";
     return;
   }
   state.rows = rows;
@@ -86,6 +62,7 @@ async function showPlayer(user, focusId) {
   $("overview").hidden = false;
   $("name").textContent = name;
   $("profile").href = `https://www.chess.com/member/${encodeURIComponent(name)}`;
+  $("replayAll").href = `theater.html?${new URLSearchParams({ user: name })}`;
   document.title = `FishFryer · ${name}`;
 
   summaryCard(assessAcross(rows.map((r) => r.a)), rows);
@@ -184,6 +161,8 @@ function showDetail(row) {
     `analysed at depth ${row.depth}`,
   ].join(" · "), " · ",
   el("a", { href: `game.html?${new URLSearchParams({ user: me.name, game: game.url || "", end: String(game.end || "") })}`, textContent: "move-by-move analysis" }),
+  " · ",
+  el("a", { className: "replay", href: `theater.html?${new URLSearchParams({ user: me.name, game: game.id })}`, textContent: "replay" }),
   ...(game.url ? [" · ", el("a", { href: game.url, target: "_blank", rel: "noopener noreferrer", textContent: "the game on chess.com" })] : []));
 
   // Centipawns lost.

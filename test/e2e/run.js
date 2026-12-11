@@ -13,8 +13,9 @@ import { MockApi } from "./mock-api.js";
 import killswitchAndBans from "./suites/killswitch-bans.js";
 import analysis from "./suites/analysis.js";
 import player from "./suites/player.js";
+import theater from "./suites/theater.js";
 
-const suites = [killswitchAndBans, analysis, player];
+const suites = [killswitchAndBans, analysis, player, theater];
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
