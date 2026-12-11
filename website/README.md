@@ -8,7 +8,7 @@ in this folder.
 ## Deploy on Cloudflare Pages
 
 1. Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git, pick this repository.
-2. Production branch: `claude/website` (switch it to `main` once the website is merged there).
+2. Production branch: `website` (switch it to `main` once the website is merged there).
    Framework preset: None. Build command: *(none)*. Build output directory: `website`.
 3. Add the custom domain `fishfryer.org` under the project's Custom domains.
 
