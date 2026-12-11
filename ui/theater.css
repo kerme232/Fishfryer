@@ -60,7 +60,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 
 /* ---- left: archive scanner ------------------------------------------------------------- */
 
-.search { display: flex; border-bottom: 1px solid var(--rule); }
+.search { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--rule); }
 .search input {
   flex: 1; min-width: 0; background: var(--canvas); border: 0; border-right: 1px solid var(--rule); border-radius: 0;
   padding: 0 10px; height: 34px; font-family: var(--mono); font-size: 12px;
@@ -69,7 +69,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .search button { border: 0; border-radius: 0; height: 34px; padding: 0 14px; font-weight: 600; }
 .search #stopScan { border-left: 1px solid var(--rule); }
 .search select {
-  width: 92px; flex: none; height: 34px; border: 0; border-right: 1px solid var(--rule); border-radius: 0; padding: 0 6px;
+  order: 3; flex: 1 0 100%; height: 28px; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 0 6px;
   background: var(--canvas); color: var(--dim); font-family: var(--mono); font-size: 11px;
 }
 .search select:focus-visible { outline: 1px solid var(--edge); outline-offset: -1px; }
@@ -80,8 +80,9 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
   display: flex; flex-direction: column; gap: 3px; padding: 6px 10px; border-bottom: 1px solid var(--rule);
   font-family: var(--mono); font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums;
 }
-.pooled .prow { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
-.pooled .prow > span:not(.tag) { overflow: hidden; text-overflow: ellipsis; }
+.pooled .prow { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+.pooled .prow > span { white-space: nowrap; }
+.pooled .prow:first-child { color: var(--text); justify-content: space-between; }
 .pooled .prow.dim { color: var(--faint); font-size: 10px; }
 
 .games, .players ol { list-style: none; margin: 0; padding: 0; flex: 1; }

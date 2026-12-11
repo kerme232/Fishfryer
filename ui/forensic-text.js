@@ -31,6 +31,13 @@ export function rarityText(n) {
   return `1 in ${v.toLocaleString("en-US")}`;
 }
 
+// The same, short enough for a metric tile: "1 in 7,100", "1 in 32k", "1 in 1M+".
+export function rarityShort(n) {
+  if (n === Infinity || (Number.isFinite(n) && n >= 1e6)) return "1 in 1M+";
+  if (Number.isFinite(n) && n >= 1e4) return `1 in ${Math.round(round2(n) / 1000)}k`;
+  return rarityText(n);
+}
+
 // { value, range, narrow }: "1650" with "1400–1900", or "2400+" / "<200" at the ends;
 // narrow is false when the range is too wide to mean much (IPR_SHOW_WIDTH).
 export function iprText(ipr) {

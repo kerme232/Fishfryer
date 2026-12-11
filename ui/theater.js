@@ -26,7 +26,7 @@ import { Board, SLIDE_MS, JUMP_MS } from "./board.js";
 import { Sounds, soundOf } from "./sounds.js";
 import { Telemetry } from "./telemetry.js";
 import { basisText, honestRatesText, byPosition } from "./calibration-notes.js";
-import { zText, rarityText, iprText, bits, bitsText } from "./forensic-text.js";
+import { zText, rarityText, rarityShort, iprText, bits, bitsText } from "./forensic-text.js";
 
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
@@ -498,13 +498,13 @@ function renderVerdict() {
     metric("TOP-1", t.n ? pct(t.top / t.n) : "–", exp ? `typ ${pct(exp.top)}` : "", "How often the engine's first choice was played, on telling moves"),
     metric("TOP-3", t.n ? pct(t.top3 / t.n) : "–", exp && t.pTop3 !== undefined ? `typ ${pct(t.pTop3 / t.n)}` : "", "How often one of the engine's first three choices was played, on telling moves"),
     metric("ONLY-MOVES", t.faced ? `${t.found}/${t.faced}` : "0/0", exp && t.faced ? `typ ${pct(exp.only)}` : "", "Only moves found, of those faced (not obvious ones)"),
-    metric("Z-SCORE", judged ? zText(a.z) : "–", judged ? rarityText(a.rarity) : "",
+    metric("Z-SCORE", judged ? zText(a.z) : "–", judged ? rarityShort(a.rarity) : "",
       judged ? `All the signals together: ${zText(a.z)} standard deviations from what's typical for this rating. About ${rarityText(a.rarity)} ordinary players of this rating score this high or higher in a game.` : "Not judged"),
     metric("TURNING", `${turn.found}/${turn.faced}`, turn.faced && turn.expected !== null ? `typ ${turn.expected.toFixed(1)}` : turn.faced ? "" : "none",
       "Turning points: the player was worse or level and one move was more than 2 pawns better than the rest. Found of faced, and how many a typical player of this rating finds in those positions. One game says almost nothing; across many games it does."),
-    metric("CLK ENTROPY", vBits === null ? "–" : bitsText(vBits), vTyp !== null ? `typ ${bitsText(vTyp)}` : v ? "bits" : r.game.timeControl && r.game.timeControl.kind === "live" ? "few timed moves" : "no clock",
+    metric("CLK ENTROPY", vBits === null ? "–" : bitsText(vBits), vTyp !== null ? `typ ${bitsText(vTyp)}` : v ? "bits" : r.game.timeControl && r.game.timeControl.kind === "live" ? "few moves" : "no clock",
       "How varied the move times were, in bits: quick replies mixed with long thinks score high, evenly spaced moves low. Moves after the opening with time in hand."),
-    metric("IPR", ipr.narrow ? ipr.value : "–", classIpr ? (ipr.narrow ? `${ipr.range} · ${classIpr.games} g` : "needs more games") : "",
+    metric("IPR", ipr.narrow ? ipr.value : "–", classIpr ? (ipr.narrow ? ipr.range : "few games") : "",
       classIpr ? `Performance rating from the moves of ${side.name}'s ${classIpr.games} analysed ${r.game.timeClass} game${classIpr.games === 1 ? "" : "s"} here: the rating at which they'd be exactly typical (range ${ipr.range}). Shown once the range is narrow enough to mean something.` : "Performance rating from the moves"),
   );
   $("reportGuide").disabled = false;
@@ -659,12 +659,12 @@ function renderPooled() {
   const judged = p.z !== null && p.z !== undefined;
   const head = el("div", { className: "prow" },
     el("span", { textContent: `ACROSS ${p.games} ${tc.toUpperCase()} GAME${p.games === 1 ? "" : "S"}` }),
-    levelTag(p.level, p.z),
-    el("span", { className: "dim", textContent: p.notJudged ? "not judged" : [
-      judged ? `z ${zText(p.z)} · ${rarityText(p.rarity)}` : "",
-      p.skipped ? `+${p.skipped} too short` : "",
-    ].filter(Boolean).join(" · ") || `${p.moves} moves` }));
-  if (judged) head.lastChild.title = `All the signals over these games together: ${zText(p.z)} standard deviations from typical for the rating. About ${rarityText(p.rarity)} ordinary players of this rating score this high or higher over this many games.`;
+    levelTag(p.level, p.z));
+  const summary = el("div", { className: "prow" }, ...(p.notJudged ? ["not judged"] : [
+    judged ? `z ${zText(p.z)} · ${rarityText(p.rarity)}` : "",
+    p.skipped ? `+${p.skipped} too short` : "",
+  ].filter(Boolean).concat(judged || p.skipped ? [] : [`${p.moves} moves`])).map((t) => el("span", { textContent: t })));
+  if (judged) summary.firstChild.title = `All the signals over these games together: ${zText(p.z)} standard deviations from typical for the rating. About ${rarityText(p.rarity)} ordinary players of this rating score this high or higher over this many games.`;
   const parts = [];
   const ipr = iprFor(rows);
   if (ipr && !p.notJudged) {
@@ -682,7 +682,7 @@ function renderPooled() {
   if (p.patterns["turning-points"]) {
     parts.push(el("span", { className: "tag lvl-unusual", textContent: "TURNING PTS", title: "Far more turning points found than is typical for this rating, across these games" }));
   }
-  box.replaceChildren(head, ...(parts.length ? [el("div", { className: "prow dim" }, ...parts)] : []));
+  box.replaceChildren(head, summary, ...(parts.length ? [el("div", { className: "prow dim" }, ...parts)] : []));
 }
 
 function status(text) {
