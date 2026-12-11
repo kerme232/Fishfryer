@@ -1,0 +1,44 @@
+main { max-width: 920px; margin: 0 auto; padding: 28px 24px 48px; }
+.top { display: flex; gap: 14px; align-items: center; margin-bottom: 20px; }
+.top img { border-radius: 10px; }
+.top .sub { margin: 4px 0 0; }
+
+.lockbar { margin-bottom: 16px; }
+
+.form {
+  display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: end;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px;
+}
+.field { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+.field input, .field select { color: var(--text); font-size: 14px; }
+.field input { width: 220px; }
+.check { display: flex; gap: 7px; align-items: center; padding-bottom: 8px; }
+.buttons { display: flex; gap: 8px; margin-left: auto; }
+
+.progress { min-height: 1.45em; margin: 14px 2px 0; }
+.error { margin: 8px 2px 0; }
+
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.stat span { display: block; font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.stat small { color: var(--muted); }
+.stat.hot span { color: var(--hot); }
+
+.rows { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.rows th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.rows td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.rows tbody tr:hover { background: var(--panel); }
+.rows .loss { color: var(--hot); }
+.rows:has(tbody:empty) { display: none; }
+
+details { margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+details summary { cursor: pointer; }
+details .note { margin: 8px 0; }
+.empty { margin: 6px 2px; }
+
+footer { margin-top: 36px; font-size: 12px; }
+
+@media (max-width: 640px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .buttons { margin-left: 0; }
+}
