@@ -311,11 +311,6 @@ export default async function theater({ context, ext, check, until, sleep, shots
   await until(async () => (await page.$$("#games tbody tr")).length >= 2, 8000);
   check("the overview links to the theater", (await page.getAttribute("#replayAll", "href")) === "theater.html?user=BotF" &&
     /^theater\.html\?user=BotF&game=/.test(await page.getAttribute("#detailMeta a.replay", "href")));
-  const popup = await context.newPage();
-  await popup.goto(ext("popup/popup.html"));
-  const [opened] = await Promise.all([context.waitForEvent("page"), popup.click("#theater")]);
-  check("popup opens the theater", opened.url() === ext("ui/theater.html"), opened.url());
-  await opened.close();
-  await popup.close().catch(() => {});
+  // (the popup's ways in are tested in the popup suite)
   await page.close();
 }

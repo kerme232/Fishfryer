@@ -86,7 +86,13 @@ export const FRESH_GAME = game("BotF", "win", "resigned", {
   end: BOT_GAMES[0].end_time + 3600, tc: "600", timeClass: "rapid",
   pgn: { result: "1-0", termination: "Tester won by resignation", moves: ITALIAN },
 });
-const ARCHIVES = { tester: MONTHS, student: { [CUR]: BOT_GAMES }, botf: { [CUR]: [...BOT_GAMES, FRESH_GAME] } };
+// A game only TabH's archive has, for the popup's "Inspect": open on a chess.com tab, it is
+// looked up in TabH's archive and analysed. Tester (White) resigns after four moves.
+export const TAB_GAME = game("TabH", "resigned", "win", {
+  tc: "60", timeClass: "bullet",
+  pgn: { result: "0-1", termination: "TabH won by resignation", moves: [["e4", 60], ["e5", 60], ["Nf3", 58], ["Nc6", 57]] },
+});
+const ARCHIVES = { tester: MONTHS, student: { [CUR]: BOT_GAMES }, botf: { [CUR]: [...BOT_GAMES, FRESH_GAME] }, tabh: { [CUR]: [TAB_GAME] } };
 
 const PLAYERS = {
   cheata: "closed:fair_play_violations",
@@ -96,6 +102,7 @@ const PLAYERS = {
   tester: "basic",
   student: "basic",
   botf: "premium",
+  tabh: "basic",
 };
 
 export const CURRENT_GAMES = MONTHS[CUR];

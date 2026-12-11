@@ -14,9 +14,10 @@ import killswitchAndBans from "./suites/killswitch-bans.js";
 import analysis from "./suites/analysis.js";
 import player from "./suites/player.js";
 import theater from "./suites/theater.js";
+import popup from "./suites/popup.js";
 import existingTabs from "./suites/existing-tabs.js";
 
-const suites = [killswitchAndBans, analysis, player, theater, existingTabs]; // existingTabs reloads the extension: keep it last
+const suites = [killswitchAndBans, analysis, player, theater, popup, existingTabs]; // existingTabs reloads the extension: keep it last
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");

@@ -94,6 +94,19 @@ over. Open it from the toolbar popup or from the player overview.
 nothing runs, scans pause, the engine is switched off mid-search, and the toolbar badge reads
 `LIVE`. Work continues from the same position once the game is over.
 
+**Toolbar popup.** 320 pixels wide, in the Replay Theater's style. The tag at the top right
+reads `IDLE • READY`, or `LOCKED • LIVE GAME` while a live game is on screen in any tab; then
+nothing in the popup can be started. When the active tab is a chess.com game page, the popup
+shows its players (read from the tab's title) and *Inspect Game in Replay Theater ↗* opens that
+game: at once if it was analysed before, otherwise after finding it among the player's finished
+games of the last 3 months and analysing it. A game still being played is never in that
+archive. When one of the players is you (the username saved by the other pages), it opens your
+opponent's side; click the other name to switch. The username box opens the theater and scans
+that player's latest games. *Recent* lists the last three games opened in the theater: the
+player looked at, their opponent and rating, and the same level tag the theater shows
+(`TYPICAL`, `UNUSUAL`, `V.UNUSUAL`, `FEW MOVES`, `NO RATING`, `N/A 2100+`, `N/A TITLED`); click
+one to open it again. The ban tracker, the analysis page and the overview are in the bottom row.
+
 ## Ground rules
 
 These are part of the design, not settings:
@@ -278,7 +291,8 @@ as above: these are the model checking itself, not real players.
 1. Download or clone this repository.
 2. Open `chrome://extensions`, turn on **Developer mode**.
 3. Click **Load unpacked** and choose the repository folder.
-4. Click the FishFryer icon, enter your chess.com username, and open the ban tracker.
+4. Click the FishFryer icon. On a finished chess.com game, *Inspect Game in Replay Theater*
+   opens it; or type a username and press *Scan*. The ban tracker is in the bottom row.
 
 Chrome 116 or later.
 
@@ -295,6 +309,9 @@ The engine and the opening list run inside the extension; positions are never se
 Explorer). The per-player summaries that refine the rating baselines (counts and sums, plus
 the username, so closed accounts can be dropped) stay in your browser's extension storage.
 Your username and the statuses and titles it looked up are stored in your browser only.
+The popup reads the address and title of the active tab, only when it's a chess.com page,
+to offer that game; nothing about the tab is sent anywhere. The last 20 games opened in the
+Replay Theater (players, rating and level) are kept in extension storage for its *Recent* list.
 
 Permissions: `storage`; `scripting`, only to add the live-game guard to chess.com tabs that
 were open before FishFryer started; and host access to `chess.com` (the guard) and
@@ -317,8 +334,9 @@ xvfb-run -a npm run e2e
 `npm test` runs the unit tests (Node 20+). `npm run e2e` loads the extension in Chromium with
 Playwright, serves mock chess.com pages and a mock chess.com API, and checks the killswitch, the
 ban tracker, the analysis (with the real engine), the player overview and the Replay
-Theater (including its layout rules and a scan with the real engine) end to end, and last,
-a restart with a live game already open. Extensions need a headed browser; on Linux without a
+Theater (including its layout rules and a scan with the real engine), the toolbar popup
+(its layout rules, a game opened from a chess.com tab, the lookup and recent games) end to
+end, and last, a restart with a live game already open. Extensions need a headed browser; on Linux without a
 screen, use `xvfb-run`. Set `E2E_SHOTS=<folder>` to save screenshots, and
 `E2E_ONLY=theater,player` (suite names) to run only some suites.
 
@@ -351,6 +369,7 @@ content/live-guard.js          reports live games from chess.com tabs
 shared/lock-core.js            the lock rule (pure, unit-tested)
 shared/lock-client.js          used by FishFryer pages to wait for / react to the lock
 shared/bans-core.js            ban tracker logic (pure, unit-tested)
+shared/recent.js               the popup's recent games; reading chess.com game addresses and titles
 api/chesscom.js                chess.com public API: GET only, one request at a time, 300 ms apart,
                                exponential backoff on 429/5xx, gated and cancelled by the lock
 api/profiles.js                account status and title from profiles (cached)
@@ -374,7 +393,8 @@ ui/game.html, game.js          the analysis page
 ui/player.html, player.js      the player overview
 ui/player-data.js              loads a player's analysed games (overview and theater)
 ui/theater.html, .js, .css     the Replay Theater
-ui/scan.js                     the theater's archive scan: latest games, analysed once each
+ui/scan.js                     the theater's archive scan: latest games, or one game by number
+ui/levels.js                   the square level tags (theater and popup)
 ui/telemetry.js                the three tracks under the board (SVG, click and drag to scrub)
 ui/fonts/                      JetBrains Mono (OFL-1.1, see ui/fonts/NOTICE.md)
 ui/board.js                    the board: pieces and last-move squares, nothing else
@@ -382,7 +402,7 @@ ui/pieces/                     piece images (cburnett, GPL-2.0+, see ui/pieces/N
 ui/charts.js                   SVG charts: loss per move, time by difficulty (hover + keyboard)
 ui/verdict.js, common.css      level badges, signals table, shared page styles
 ui/theme.css                   colours and base styles
-popup/                         toolbar popup
+popup/                         toolbar popup: status, the game in the active tab, lookup, recent games
 icons/, docs/logo.png
 test/unit/                     node:test
 test/e2e/                      Playwright with mock pages and API (suites/ holds the scenarios)

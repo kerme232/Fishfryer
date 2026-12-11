@@ -132,14 +132,11 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   // ---- popup ------------------------------------------------------------------------------------
   const popup = await context.newPage();
   await popup.goto(ext("popup/popup.html"));
-  check("popup says locked during a live game", await until(async () => /^Locked: a game clock is running/.test(await popup.textContent("#statusText")), 3000), await popup.textContent("#statusText"));
-  if (shots) {
-    await popup.setViewportSize({ width: 300, height: 300 });
-    await popup.screenshot({ path: path.join(shots, "popup-locked.png"), clip: { x: 0, y: 0, width: 300, height: (await popup.evaluate(() => document.body.scrollHeight)) } });
-  }
+  check("popup says locked during a live game", await until(async () => (await popup.textContent("#status")) === "LOCKED • LIVE GAME" &&
+    /^Locked: a game clock is running/.test(await popup.textContent("#lockText")), 3000), `${await popup.textContent("#status")} | ${await popup.textContent("#lockText")}`);
   check("popup remembers the username", (await popup.inputValue("#user")) === "tester");
   await live.close();
-  check("popup turns ready when the game tab closes", await until(async () => /^Ready/.test(await popup.textContent("#statusText")), 4000), await popup.textContent("#statusText"));
+  check("popup turns ready when the game tab closes", await until(async () => (await popup.textContent("#status")) === "IDLE • READY" && (await popup.isHidden("#lockText")), 4000), await popup.textContent("#status"));
   await popup.close();
 
   // ---- unknown player ------------------------------------------------------------------------

@@ -3,30 +3,41 @@
 <head>
   <meta charset="utf-8">
   <title>FishFryer</title>
-  <link rel="stylesheet" href="../ui/theme.css">
   <link rel="stylesheet" href="popup.css">
   <script type="module" src="popup.js"></script>
 </head>
 <body>
-  <header>
-    <img src="../icons/icon48.png" alt="" width="32" height="32">
-    <h1>FishFryer</h1>
+  <header class="top">
+    <img src="../icons/icon32.png" alt="" width="18" height="18">
+    <span class="brand">FishFryer</span>
+    <span id="status" class="stag pending" role="status">CHECKING…</span>
   </header>
 
-  <div id="status" class="status pending">
-    <span class="dot"></span>
-    <span id="statusText">Checking…</span>
-  </div>
+  <p id="lockText" class="lockline" hidden></p>
 
-  <label class="field">Your chess.com username
-    <input id="user" autocomplete="off" spellcheck="false" placeholder="username">
-  </label>
+  <!-- The chess.com game in the active tab, when there is one and nothing is locked. -->
+  <section id="tabBox" class="tabbox" aria-label="Game in this tab" hidden>
+    <div class="sec"><span>THIS TAB</span><span id="tabMeta" class="meta"></span></div>
+    <div id="tabPlayers" class="match"></div>
+    <button id="inspect" class="primary" type="button">Inspect Game in Replay Theater ↗</button>
+  </section>
 
-  <button id="bans" class="primary">Open the ban tracker</button>
-  <button id="analyse">Analyse a finished game</button>
-  <button id="player">Player overview</button>
-  <button id="theater">Replay Theater</button>
+  <form id="lookup" class="lookup" aria-label="Archive lookup" novalidate>
+    <input id="user" name="user" placeholder="chess.com username" autocomplete="off" spellcheck="false" aria-label="chess.com username">
+    <button id="scan" type="submit" title="Scan this player's latest games in the Replay Theater">Scan</button>
+  </form>
+  <p id="lookupError" class="err" role="alert" hidden></p>
 
-  <p class="foot muted">Finished games only. FishFryer locks itself while a live game is on screen.</p>
+  <section class="recent" aria-label="Recent games">
+    <div class="sec"><span>RECENT</span><span class="meta">VS · RATING · LEVEL</span></div>
+    <ol id="recent"></ol>
+    <p id="recentEmpty" class="empty" hidden>Games you open in the Replay Theater appear here.</p>
+  </section>
+
+  <nav class="tools" aria-label="Other pages">
+    <button id="bans" type="button" title="Which of your opponents were banned">Ban tracker</button>
+    <button id="analyse" type="button" title="Analyse one finished game">Analysis</button>
+    <button id="player" type="button" title="Players analysed on this computer">Overview</button>
+  </nav>
 </body>
 </html>

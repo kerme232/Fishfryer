@@ -20,7 +20,9 @@ import { assessAcross, MIN_MOVES, STRONG_RATING } from "../forensics/score.js";
 import { anomalies, stopBefore, stopAfter, KINDS, FREEZE_SECONDS } from "../forensics/moments.js";
 import { Engine } from "../engine/uci.js";
 import { buildRow, assessRow, loadPlayerGames, outcome } from "./player-data.js";
-import { latestGames, analyseOne, SCAN_GAMES } from "./scan.js";
+import { latestGames, findGame, analyseOne, SCAN_GAMES, INSPECT_MONTHS } from "./scan.js";
+import { levelTag } from "./levels.js";
+import { remember, refreshRecent, gameRefOf, sameGame } from "../shared/recent.js";
 import { Board } from "./board.js";
 import { Telemetry } from "./telemetry.js";
 
@@ -96,29 +98,6 @@ function tcText(game) {
 }
 
 const shortDay = (sec) => (sec ? new Date(sec * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit" }) : "");
-
-const LEVEL_TAG = {
-  typical: ["TYPICAL", "lvl-typical"],
-  unusual: ["UNUSUAL", "lvl-unusual"],
-  "very-unusual": ["V.UNUSUAL", "lvl-very-unusual"],
-  "not-enough": ["FEW MOVES", "lvl-none"],
-  "no-rating": ["NO RATING", "lvl-none"],
-  strong: ["N/A 2100+", "lvl-none"],
-  titled: ["N/A TITLED", "lvl-none"],
-};
-const LEVEL_TITLE = {
-  typical: "Typical for this rating",
-  unusual: "Unusual for this rating: 2 or more standard deviations from typical",
-  "very-unusual": "Very unusual for this rating: 3 or more standard deviations from typical",
-  "not-enough": `Fewer than ${MIN_MOVES} telling moves: nothing to say`,
-  "no-rating": "No rating to compare with",
-  strong: `Not judged: players rated ${STRONG_RATING} or more legitimately play engine-like chess`,
-  titled: "Not judged: titled players legitimately play engine-like chess",
-};
-function levelTag(level, z = null) {
-  const [text, cls] = LEVEL_TAG[level] || ["–", "lvl-none"];
-  return el("span", { className: `tag ${cls}`, textContent: text, title: `${LEVEL_TITLE[level] || ""}${z !== null && z !== undefined ? ` (z ${z.toFixed(1)})` : ""}` });
-}
 
 const item = () => state.items[state.gi] || null;
 const row = () => (item() ? item().row : null);
@@ -281,7 +260,8 @@ function spentToOf(game) {
   return out;
 }
 
-function select(i, ply = 0) {
+// record: list the game among the popup's recent games (not for automatic first picks).
+function select(i, ply = 0, record = true) {
   const it = state.items[i];
   if (!it || it.status !== "done") return;
   state.gi = i;
@@ -298,6 +278,7 @@ function select(i, ply = 0) {
   url.searchParams.set("user", state.user);
   url.searchParams.set("game", r.game.id);
   history.replaceState(null, "", url);
+  if (record) remember([recentOf(r)]).catch(() => {});
 
   markList();
   renderVerdict();
@@ -616,8 +597,8 @@ async function openPlayer(user, focusId = null) {
   sortItems();
   renderList();
   status(rows.length ? `${rows.length} analysed game${rows.length === 1 ? "" : "s"} on this computer. Scan reads the latest ${SCAN_GAMES} from chess.com.` : `Nothing analysed for ${user} yet. Scan reads their latest ${SCAN_GAMES} games from chess.com.`);
-  const i = Math.max(0, state.items.findIndex((it) => it.id === focusId));
-  if (state.items.length) select(i);
+  const focus = state.items.findIndex((it) => it.id === focusId);
+  if (state.items.length) select(Math.max(0, focus), 0, focus >= 0);
   else clearGame();
 }
 
@@ -635,6 +616,13 @@ function clearGame() {
   for (const id of ["first", "prev", "next", "last"]) $(id).disabled = true;
 }
 
+// What the popup lists for a game shown here: who was judged, against whom, and how it came out.
+function recentOf(r) {
+  const side = r.color === "w" ? r.game.white : r.game.black;
+  const opp = r.color === "w" ? r.game.black : r.game.white;
+  return { id: r.game.id, url: r.game.url || "", subject: side.name, opponent: opp.name, rating: side.rating || null, level: r.a.level, title: r.a.title || "", at: Date.now() };
+}
+
 function stopScan() {
   if (state.scan) state.scan.controller.abort(new DOMException("Stopped", "AbortError"));
   state.scan = null;
@@ -645,6 +633,51 @@ function setScanning(on) {
   $("scan").hidden = on;
   $("stopScan").hidden = !on;
   $("user").disabled = on;
+}
+
+// Analyses one game of the list (or reads it back) and judges it from `user`'s side.
+// Returns true if it was analysed before, false if just now, null if it failed (the game is
+// then marked as an error). Throws only when stopped.
+async function analyseItem(it, user, titles, signal, label) {
+  it.status = "analysing";
+  renderItem(it);
+  const progress = (done, total) => {
+    it.done = done;
+    it.total = total;
+    renderItem(it);
+    status(`${label} · position ${Math.min(done + 1, total)}/${total}`);
+  };
+  let cached = null;
+  try {
+    const res = await analyseOne({ json: it.json, game: it.game }, { engine, lock, signal, onProgress: progress });
+    it.row = await buildRow(res, user, await loadSamples().catch(() => ({})), res.game, titles);
+    it.status = "done";
+    cached = res.cached;
+  } catch (err) {
+    if (signal.aborted) throw err;
+    it.status = "error";
+    it.error = err.message || String(err);
+  }
+  renderItem(it);
+  renderPooled();
+  return cached;
+}
+
+// A stopped run: games it was analysing go back to the queue.
+function requeue() {
+  for (const it of state.items) if (it.status === "analysing") {
+    it.status = "queued";
+    renderItem(it);
+  }
+}
+
+// Titles (GM, IM, FM…): titled players are never judged. A failed look-up doesn't stop
+// anything; players rated 2100+ aren't judged either way.
+function titlesOf(names, signal) {
+  return lookUp(names, { signal }).catch((err) => {
+    if (signal.aborted) throw err;
+    return knownTitles().catch(() => ({}));
+  });
 }
 
 async function scan(user) {
@@ -674,14 +707,8 @@ async function scan(user) {
       status("No finished standard games in their archive.");
       return;
     }
-    // Titles (GM, IM, FM…): titled players are never judged. A failed look-up doesn't stop
-    // the scan; players rated 2100+ aren't judged either way.
     status("Checking the players' profiles for titles…");
-    const titles = await lookUp([user, ...latest.flatMap(({ game }) => [game.white.name, game.black.name])], { signal })
-      .catch((err) => {
-        if (signal.aborted) throw err;
-        return knownTitles().catch(() => ({}));
-      });
+    const titles = await titlesOf([user, ...latest.flatMap(({ game }) => [game.white.name, game.black.name])], signal);
     const queue = [];
     for (const { json, game } of latest) {
       let it = state.items.find((x) => x.id === game.id);
@@ -696,44 +723,85 @@ async function scan(user) {
     renderList();
     for (const [k, it] of queue.entries()) {
       signal.throwIfAborted();
-      it.status = "analysing";
-      renderItem(it);
-      const progress = (done, total) => {
-        it.done = done;
-        it.total = total;
-        renderItem(it);
-        status(`Analysing game ${k + 1} of ${queue.length} · position ${Math.min(done + 1, total)}/${total}`);
-      };
-      try {
-        const res = await analyseOne({ json: it.json, game: it.game }, { engine, lock, signal, onProgress: progress });
-        if (res.cached) reused++;
-        else fresh++;
-        it.row = await buildRow(res, user, await loadSamples().catch(() => ({})), res.game, titles);
-        it.status = "done";
-      } catch (err) {
-        if (signal.aborted) throw err;
-        it.status = "error";
-        it.error = err.message || String(err);
-      }
-      renderItem(it);
-      renderPooled();
-      if (state.gi < 0 && it.status === "done") select(state.items.indexOf(it));
+      const cached = await analyseItem(it, user, titles, signal, `Analysing game ${k + 1} of ${queue.length}`);
+      if (cached === true) reused++;
+      else if (cached === false) fresh++;
+      if (state.gi < 0 && it.status === "done") select(state.items.indexOf(it), 0, false);
     }
     // The new games refined the baselines: judge every game again with them.
     const samples = await loadSamples().catch(() => ({}));
     for (const it of state.items) if (it.row) assessRow(it.row, samples, titles);
     renderList();
-    if (row()) renderVerdict();
+    if (row()) {
+      renderVerdict();
+      remember([recentOf(row())]).catch(() => {});
+    }
+    refreshRecent(state.items.filter((it) => it.row).map((it) => recentOf(it.row))).catch(() => {});
     status(`Latest ${latest.length} games: ${fresh} analysed now, ${reused} already analysed.`);
   } catch (err) {
     if (signal.aborted) status("Scan stopped. Analysed positions are kept.");
     else status(err.message || String(err));
-    for (const it of state.items) if (it.status === "analysing") {
-      it.status = "queued";
-      renderItem(it);
-    }
+    requeue();
   } finally {
     engine.kill(); // nothing left to search: free the worker
+    if (state.scan === run) state.scan = null;
+    setScanning(false);
+  }
+}
+
+// One game, from a chess.com game page (the popup's "Inspect"): shown at once if it was
+// analysed before, else looked for in the player's latest archives (which only hold finished
+// games), analysed and shown. ref: { kind, number } (shared/recent.js gameRefOf).
+async function inspect(user, ref) {
+  await openPlayer(user);
+  if (state.user !== user) return;
+  const known = state.items.findIndex((it) => it.status === "done" && sameGame(gameRefOf(it.game.url), ref));
+  if (known >= 0) {
+    select(known);
+    status(`Game #${ref.number}, analysed before. Scan reads ${user}'s latest ${SCAN_GAMES} from chess.com.`);
+    return;
+  }
+  stopScan();
+  const run = { controller: new AbortController() };
+  const signal = run.controller.signal;
+  state.scan = run;
+  setScanning(true);
+  try {
+    status(lock.locked ? "Waiting for the live game to end…" : `Looking for game #${ref.number}…`);
+    await lock.waitUnlocked(signal);
+    status(`Looking for game #${ref.number} in ${user}'s archive…`);
+    const archives = await api.archives(user, { signal });
+    if (archives === null) {
+      status(`chess.com has no player named “${user}”.`);
+      return;
+    }
+    const found = await findGame(archives, (u) => api.monthGames(u, { signal }), ref);
+    if (!found) {
+      status(`Game #${ref.number} isn't among ${user}'s finished standard games of the last ${INSPECT_MONTHS} months.`);
+      return;
+    }
+    const { json, game } = found;
+    status("Checking the players' profiles for titles…");
+    const titles = await titlesOf([game.white.name, game.black.name], signal);
+    let it = state.items.find((x) => x.id === game.id);
+    if (!it) {
+      it = { id: game.id, end: game.end, json, game, color: colorIn(game, user), status: "queued", done: 0, total: 0, row: null };
+      state.items.push(it);
+    }
+    sortItems();
+    renderList();
+    if (it.status !== "done") await analyseItem(it, user, titles, signal, `Analysing game #${ref.number}`);
+    if (it.status === "done") {
+      select(state.items.indexOf(it));
+      const opp = it.color === "w" ? game.black : game.white;
+      status(`Game #${ref.number} against ${opp.name}. Scan reads ${user}'s latest ${SCAN_GAMES} from chess.com.`);
+    } else status(it.error || "That game couldn't be analysed.");
+  } catch (err) {
+    if (signal.aborted) status("Stopped. Analysed positions are kept.");
+    else status(err.message || String(err));
+    requeue();
+  } finally {
+    engine.kill();
     if (state.scan === run) state.scan = null;
     setScanning(false);
   }
@@ -863,6 +931,10 @@ addEventListener("keydown", (e) => {
   clearGame();
   const params = new URLSearchParams(location.search);
   const user = (params.get("user") || "").trim();
-  if (user && api.validUsername(user)) openPlayer(user, params.get("game"));
-  else showPlayers();
+  // From the popup: ?user=X&scan=1 scans X; ?user=X&inspect=live-123 shows that one game.
+  const ref = (params.get("inspect") || "").match(/^(?:(live|daily)-)?(\d{4,20})$/);
+  if (!user || !api.validUsername(user)) showPlayers();
+  else if (ref) inspect(user, { kind: ref[1] || null, number: ref[2] });
+  else if (params.get("scan") === "1") openPlayer(user).then(() => scan(user));
+  else openPlayer(user, params.get("game"));
 })();

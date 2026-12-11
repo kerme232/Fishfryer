@@ -39,6 +39,26 @@ export async function latestGames(archives, month, count = SCAN_GAMES) {
   return out;
 }
 
+// One particular game, found in a player's archive by its chess.com number (see
+// shared/recent.js gameRefOf), newest months first, at most `months` of them. Returns
+// { json, game } or null; null also when it's there but isn't a finished standard game.
+export const INSPECT_MONTHS = 3;
+export async function findGame(archives, month, ref, months = INSPECT_MONTHS) {
+  for (const url of [...archives].reverse().slice(0, months)) {
+    for (const json of await month(url)) {
+      const m = String((json && json.url) || "").match(/\/game\/(live|daily)\/(\d+)/);
+      if (!m || m[2] !== ref.number || (ref.kind && ref.kind !== m[1])) continue;
+      if (!standard(json)) return null;
+      try {
+        return { json, game: parseGame(json) };
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
 // One game, analysed (or read back if it already was). onProgress(done, total) as positions
 // finish. Returns { json, game, positions, depth, cached }.
 export async function analyseOne({ json, game }, { engine, lock, signal, onProgress } = {}) {
