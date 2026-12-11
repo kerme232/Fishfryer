@@ -107,7 +107,7 @@ test("temporary 5xx is retried; other errors are not", async () => {
   serve((url, init, n) => (n === 1 ? json(503, {}) : json(200, { username: "x" })));
   assert.deepEqual(await api.player("x"), { username: "x" });
   serve(() => json(403, {}));
-  await assert.rejects(api.player("x"), (e) => e.status === 403);
+  await assert.rejects(api.player("x"), (e) => e.status === 403 && /VPN/.test(e.message));
   assert.equal(calls.length, 1);
 });
 

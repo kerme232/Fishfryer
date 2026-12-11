@@ -150,6 +150,10 @@ async function fetchJSON(url, { signal } = {}) {
       continue;
     }
     if (r.status === 404 || r.status === 410) return null;
+    if (r.status === 403) {
+      // chess.com refuses many VPN and proxy addresses outright.
+      throw new ApiError("chess.com refused the request (403). This often happens with a VPN or proxy on: turn it off and try again.", 403);
+    }
     if (r.status < 200 || r.status >= 300) throw new ApiError(`chess.com answered ${r.status}`, r.status);
     return r.body;
   }
