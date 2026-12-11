@@ -12,6 +12,12 @@ export const SHARP_GAP = 8; // best move is clearly better than the second best
 export const ONLY_GAP = 15; // only one move keeps the position: an "only move"
 export const DECIDED = 90; // at or above 90% (or at or below 10%) the game is already decided
 
+// Moves 1–12 never count, even past the named lines of the opening book: prepared
+// players often know 10–15 moves of theory and the standard traps, and memorised moves
+// look exactly like engine moves. Only games from the normal starting position.
+export const OPENING_MOVES = 12;
+const START_BOARD = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
+
 // Engine moves -> SAN, for showing.
 export function sanOf(fen, uci) {
   if (!uci) return "";
@@ -48,15 +54,19 @@ export function valueOf(position) {
   return position.lines.length ? cpOf(position.lines[0].score) : null;
 }
 
-// options.bookPlies: how many plies from the start were opening theory.
-export function moveStats(game, positions, { bookPlies = 0 } = {}) {
+// options.bookPlies: how many plies from the start were opening theory (shown as "book").
+// options.openingMoves: moves that never count (OPENING_MOVES); `opening` is true for those
+// and for book moves.
+export function moveStats(game, positions, { bookPlies = 0, openingMoves = OPENING_MOVES } = {}) {
+  const standard = String(game.startFen || "").startsWith(START_BOARD);
   return game.plies.map((ply, i) => {
     const before = positions[i];
     const after = positions[i + 1];
+    const book = i < bookPlies;
     const base = {
       ply: ply.ply, moveNumber: ply.moveNumber, color: ply.color, san: ply.san, uci: ply.uci,
       spent: ply.spent, clock: ply.clock, clockBefore: ply.clockBefore, first: ply.first,
-      forced: ply.legal === 1, book: i < bookPlies,
+      forced: ply.legal === 1, book, opening: book || (standard && ply.moveNumber <= openingMoves),
     };
     if (!before || !after) return { ...base, pending: true };
 
@@ -86,6 +96,10 @@ export function moveStats(game, positions, { bookPlies = 0 } = {}) {
     const recapture = !!(best && prev && prev.capture && best.uci.slice(2, 4) === prev.uci.slice(2, 4) && occupied(ply.fenBefore, best.uci.slice(2, 4)));
     const obvious = (ply.inCheck && ply.legal <= 3) || ply.legal === 2 || recapture;
 
+    // Mate in one was on the board (in any of the engine's lines) and wasn't played.
+    const mateInOne = before.lines.some((l) => l.score && l.score.mate === sign);
+    const missedMate = mateInOne && after.terminal !== "checkmate";
+
     return {
       ...base,
       depth: before.depth,
@@ -102,14 +116,16 @@ export function moveStats(game, positions, { bookPlies = 0 } = {}) {
       obvious,
       contested: winBefore !== null && winBefore > 100 - DECIDED && winBefore < DECIDED,
       evalAfter: after.terminal ? { terminal: after.terminal, value: valueOf(after) } : after.lines[0] ? after.lines[0].score : null,
+      valueAfter: played === null ? null : clamp(played), // the mover's view, cp, after the move
+      missedMate,
     };
   });
 }
 
-// The moves that say something about a player: after the book, with a real choice,
-// in a position that isn't already decided.
+// The moves that say something about a player: after the opening (book and moves 1–12),
+// with a real choice, in a position that isn't already decided.
 export function telling(stats, color) {
-  return stats.filter((s) => s.color === color && !s.pending && !s.book && !s.forced && s.contested && s.loss !== null);
+  return stats.filter((s) => s.color === color && !s.pending && !s.opening && !s.forced && s.contested && s.loss !== null);
 }
 
 export function median(xs) {

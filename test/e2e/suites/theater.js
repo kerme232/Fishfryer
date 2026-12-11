@@ -22,7 +22,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
   const bottomSquare = () => page.$eval("#board .sq:last-child", (e) => e.dataset.sq);
 
   await page.goto(ext("ui/theater.html?user=Mover"));
-  check("theater: the game loads", await until(async () => (await page.$$("#games .g")).length === 1 && (await page.$$("#pgn .mv[data-ply]")).length === 30, 8000));
+  check("theater: the game loads", await until(async () => (await page.$$("#games .g")).length === 1 && (await page.$$("#pgn .mv[data-ply]")).length === 60, 8000));
 
   // ---- layout rules ----
   const layout = await page.evaluate(() => {
@@ -88,7 +88,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
   check("three tracks: eval, CPL, clock", tracks.tracks.join() === "eval,cpl,clock" && tracks.evalArea >= 2, JSON.stringify(tracks));
   check("each track's key sits beside it", tracks.keys.join() === "ONLY,SHIFT,FREEZE,3–8s RUN", tracks.keys.join());
   check("CPL track marks the two only moves", tracks.onlyMarks.length === 2, JSON.stringify(tracks.onlyMarks));
-  check("clock track marks the freeze and both 3–8 s runs", tracks.freezeBars.length === 1 && tracks.plateaus === 2, JSON.stringify(tracks));
+  check("clock track marks the freeze and the 3–8 s runs (the freeze splits White's)", tracks.freezeBars.length === 1 && tracks.plateaus === 3, JSON.stringify(tracks));
   const [x13, x17] = tracks.onlyMarks;
   const [x9] = tracks.freezeBars;
   check("all tracks share one ply axis", Math.abs((x13 - x9) - (x17 - x13)) < 0.5, `${x9} ${x13} ${x17}`);
@@ -116,14 +116,19 @@ export default async function theater({ context, ext, check, until, sleep, shots
 
   // ---- move table ----
   const marks = await page.$$eval("#pgn .mv[data-ply]", (els) => els.filter((e) => /\bk-/.test(e.className)).map((e) => `${e.dataset.ply}:${e.className.match(/\bk-(\w+)/)[1]}`));
-  check("move table: anomalies marked", marks.join() === "9:freeze,13:only,17:only", marks.join());
-  const cell = await page.$eval('#pgn .mv[data-ply="13"]', (b) => {
+  check("move table: anomalies marked", marks.join() === `${ANOMALY_PLIES.freeze}:freeze,${ANOMALY_PLIES.onlyFound}:only,${ANOMALY_PLIES.onlyMissed}:only`, marks.join());
+  const cell = await page.$eval(`#pgn .mv[data-ply="${ANOMALY_PLIES.onlyFound}"]`, (b) => {
     const cs = getComputedStyle(b);
     return { parts: [...b.children].map((c) => c.textContent), bar: `${cs.borderLeftWidth} ${cs.borderLeftColor}`, cur: b.classList.contains("cur") };
   });
   check("…with a 2px accent bar", cell.bar === "2px rgb(231, 102, 36)", cell.bar);
   check("each move shows SAN, CPL and time", cell.parts.length === 3 && cell.parts[1] === "0" && cell.parts[2] === "4.0s", JSON.stringify(cell.parts));
   check("the current move is highlighted", cell.cur);
+  const curStyle = await page.$eval("#pgn .mv.cur", (b) => {
+    const cs = getComputedStyle(b);
+    return { bg: cs.backgroundColor, outline: `${cs.outlineStyle} ${cs.outlineWidth}`, san: getComputedStyle(b.querySelector(".san")).color };
+  });
+  check("…strongly: brighter fill, an outline and white text", curStyle.bg === "rgb(52, 52, 59)" && curStyle.outline === "solid 1px" && curStyle.san === "rgb(255, 255, 255)", JSON.stringify(curStyle));
   await page.click('#pgn .mv[data-ply="5"]');
   check("clicking a move goes there", (await ply()) === 5);
 
@@ -132,7 +137,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
     const r = s.getBoundingClientRect();
     return { x: r.x, y: r.y, w: r.width, h: r.height };
   });
-  const xOf = (p) => box.x + 68 + (p / 30) * (box.w - 102);
+  const xOf = (p) => box.x + 68 + (p / 60) * (box.w - 102);
   await page.mouse.click(xOf(20), box.y + 20);
   check("clicking a track scrubs the board", (await ply()) === 20, String(await ply()));
   await page.mouse.move(xOf(4), box.y + box.h - 10);
@@ -144,7 +149,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
   }
   await page.mouse.up();
   check("dragging scrubs in real time", seen.join() === "6,8,10,12", seen.join());
-  await page.mouse.move(xOf(9), box.y + 30);
+  await page.mouse.move(xOf(ANOMALY_PLIES.freeze), box.y + 30);
   check("hovering reads out the move under the pointer", /FREEZE/.test(await readout()) && (await page.$eval("#readout", (e) => e.classList.contains("hovering"))));
   await page.mouse.move(box.x + box.w / 2, box.y - 200);
   check("…and goes back when the pointer leaves", !(await page.$eval("#readout", (e) => e.classList.contains("hovering"))));
@@ -163,7 +168,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
     labels: [...document.querySelectorAll("#metrics dt")].map((d) => d.textContent),
     values: [...document.querySelectorAll("#metrics dd")].map((d) => d.textContent),
   }));
-  check("verdict strip: level and headline", /Mover/.test(v.subject) && v.tag === "V.UNUSUAL" && v.text === "WHOLE GAME · 14 TELLING MOVES", JSON.stringify(v));
+  check("verdict strip: level and headline", /Mover/.test(v.subject) && v.tag === "V.UNUSUAL" && v.text === "WHOLE GAME · 18 TELLING MOVES", JSON.stringify(v));
   check("…four raw metrics", v.labels.join() === "CPL,TOP-1,ONLY-MOVES,CLK SD" && v.values[2] === "1/2", JSON.stringify(v));
   const words = await page.$eval("#app", (e) => e.textContent);
   check("no verdict words: nothing says cheat, engine use or clean", !/cheat|toggl|clean|engine user|engine correlation/i.test(words));
@@ -226,8 +231,32 @@ export default async function theater({ context, ext, check, until, sleep, shots
   const ended = await until(async () => {
     if (await page.$(".pclock.thinking")) thinking = true;
     return /END OF LIST/.test(await readout());
-  }, 40000, 100);
-  check("with slowing off it plays straight through to the end of the list", ended && !thinking && (await ply()) === 30 && (await page.textContent("#playText")) === "Play");
+  }, 70000, 100);
+  check("with slowing off it plays straight through to the end of the list", ended && !thinking && (await ply()) === 60 && (await page.textContent("#playText")) === "Play");
+
+  // ---- a titled player is never judged ----
+  const setTitle = (title) => page.evaluate(async (t) => {
+    const { statusCache = {} } = await chrome.storage.local.get("statusCache");
+    if (t) statusCache.mover = { s: "active", t: Date.now(), title: t };
+    else delete statusCache.mover;
+    await chrome.storage.local.set({ statusCache });
+  }, title);
+  const reloadMover = async () => {
+    await page.goto(ext("ui/theater.html?user=Mover"));
+    await until(async () => (await page.$$("#pgn .mv[data-ply]")).length === 60, 8000);
+  };
+  await setTitle("FM");
+  await reloadMover();
+  const na = await page.evaluate(() => ({
+    tag: document.getElementById("vTag").textContent,
+    text: document.getElementById("vText").textContent,
+    list: document.querySelector("#games .g .tag").textContent,
+    pooled: document.getElementById("pooled").textContent,
+  }));
+  check("a titled player gets N/A, not a level", na.tag === "N/A TITLED" && na.text === "N/A · TITLED (FM) · NOT JUDGED" && na.list === "N/A TITLED" && /not judged/.test(na.pooled), JSON.stringify(na));
+  await setTitle(null);
+  await reloadMover();
+  check("…and a level again without the title", (await page.textContent("#vTag")) === "V.UNUSUAL");
 
   // ---- killswitch ----
   await page.keyboard.press("Home");

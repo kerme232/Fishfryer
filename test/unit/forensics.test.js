@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { changePoint, mulberry32, seedOf } from "../../forensics/cusum.js";
 import { prior, bucketOf, sampleOf, expected, addSample, PRIOR_MOVES } from "../../forensics/baseline.js";
-import { assessPlayer, assessAcross, combine, levelOf, rhoFor } from "../../forensics/score.js";
+import { assessPlayer, assessAcross, combine, levelOf, rhoFor, vetoesFor, cleanTitle, VETO, STRONG_RATING } from "../../forensics/score.js";
 import { timing, timeGroups, longThinkLimit } from "../../forensics/timing.js";
 import { occupied, median, telling } from "../../forensics/moves.js";
 import { bookInfo, positionKey } from "../../forensics/book.js";
@@ -82,10 +82,12 @@ test("combining signals and levels", () => {
 
 const GAME = { id: "g1", timeClass: "blitz", timeControl: { kind: "live", base: 300, inc: 0 }, white: { name: "W", rating: 1200 }, black: { name: "B", rating: 1200 } };
 let ply = 0;
+// One move's stats. Moves are numbered from 13, past the opening that never counts,
+// unless o says otherwise; book moves are opening moves.
 const mv = (o = {}) => ({
-  ply: ++ply, moveNumber: Math.ceil(ply / 2), color: "w", pending: false, book: false, forced: false, first: false,
+  ply: ++ply, moveNumber: 12 + Math.ceil(ply / 2), color: "w", pending: false, book: false, forced: false, first: false,
   contested: true, loss: 0, rank: 1, onlyMove: false, obvious: false, sharp: false,
-  spent: 5, clockBefore: 250, winBefore: 50, ...o,
+  spent: 5, clockBefore: 250, winBefore: 50, valueAfter: 0, missedMate: false, ...o, opening: o.opening ?? !!o.book,
 });
 
 test("engine-like play at 1200 is very unusual", () => {
@@ -241,7 +243,7 @@ test("small helpers", () => {
   assert.equal(median([3, 1, 2]), 2);
   assert.equal(median([4, 1, 2, 3]), 2.5);
   assert.equal(median([]), null);
-  assert.equal(telling([mv({ book: true }), mv({ forced: true }), mv({ contested: false }), mv({ pending: true }), mv()], "w").length, 1);
+  assert.equal(telling([mv({ book: true }), mv({ opening: true }), mv({ forced: true }), mv({ contested: false }), mv({ pending: true }), mv()], "w").length, 1);
 });
 
 test("the opening book knows the Italian and Fool's Mate", async () => {
@@ -251,4 +253,100 @@ test("the opening book knows the Italian and Fool's Mate", async () => {
   assert.equal(positionKey("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"), positionKey("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"));
   const setUp = { ...italian, startFen: "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1" };
   assert.deepEqual(await bookInfo(setUp), { plies: 0, opening: "" });
+});
+
+// ---- precision: vetoes and players who aren't judged ------------------------------------------------
+
+// White: 7 poor moves (13–19), then 30 near-perfect ones (20–49), every 5 s. Black's moves are
+// added only where a test needs them. Moves are numbered exactly, so windows can be checked.
+function shiftStats(edit = () => {}) {
+  const rnd = mulberry32(11);
+  const out = [];
+  for (let i = 0; i < 37; i++) {
+    const moveNumber = 13 + i;
+    const poor = i < 7;
+    out.push(mv({ ply: 2 * moveNumber - 1, moveNumber, loss: poor ? 90 + rnd() * 120 : rnd() * 6, rank: poor ? 2 : 1, spent: 5, winBefore: 50 }));
+  }
+  edit(out);
+  return out.sort((a, b) => a.ply - b.ply);
+}
+const judge = (stats, game = GAME, titles) => assessPlayer({ stats, color: "w", game, samples: {}, key: "veto|w", titles });
+const at = (stats, moveNumber) => stats.find((s) => s.color === "w" && s.moveNumber === moveNumber);
+
+test("the shift used by the veto tests is found, starting at move 20", () => {
+  const a = judge(shiftStats());
+  const p = a.patterns.find((x) => x.id === "shift");
+  assert.ok(p, JSON.stringify(a.patterns));
+  assert.equal(p.fromMove, 20);
+  assert.deepEqual(a.setAside, []);
+});
+
+test("veto: a >250 cp unforced mistake within ten moves of the shift's start sets it aside", () => {
+  // (A mistake right at the start just moves the change point past it; this one is the
+  // window's 8th move.)
+  const a = judge(shiftStats((st) => Object.assign(at(st, 27), { loss: 260, rank: null })));
+  assert.equal(a.patterns.length, 0, JSON.stringify(a.patterns));
+  assert.equal(a.setAside.length, 1);
+  assert.equal(a.setAside[0].fromMove, 20);
+  assert.deepEqual(a.setAside[0].vetoes.map((v) => [v.id, v.moveNumber]), [["blunder", 27]]);
+  assert.match(a.notes.join(" "), /set aside because of a 260 cp mistake at move 27/);
+  // the level (whole game) is not touched by a veto
+  assert.ok(["typical", "unusual", "very-unusual"].includes(a.level));
+});
+
+test("veto is scoped to its window: mistakes before the shift or ten+ moves into it don't count", () => {
+  assert.equal(VETO.span, 10);
+  // move 19 (before the window) and move 30 (the 11th move of the window): not vetoed
+  for (const m of [19, 30]) {
+    const a = judge(shiftStats((st) => Object.assign(at(st, m), { loss: 280, rank: null })));
+    assert.equal(a.setAside.length, 0, `move ${m}: ${JSON.stringify(a.setAside)}`);
+  }
+  // a forced move that loses a lot is no veto either
+  assert.deepEqual(vetoesFor(shiftStats((st) => Object.assign(at(st, 22), { loss: 400, forced: true })), "w", 20), []);
+  // 250 exactly is not "more than 250"
+  assert.deepEqual(vetoesFor(shiftStats((st) => Object.assign(at(st, 22), { loss: 250 })), "w", 20), []);
+});
+
+test("veto: a missed mate in one, or a premove under 0.4 s, inside the window", () => {
+  const mate = judge(shiftStats((st) => Object.assign(at(st, 21), { missedMate: true })));
+  assert.deepEqual(mate.setAside[0].vetoes.map((v) => v.id), ["missed-mate"]);
+  const pre = judge(shiftStats((st) => Object.assign(at(st, 26), { spent: 0.3 })));
+  assert.deepEqual(pre.setAside[0].vetoes.map((v) => [v.id, v.moveNumber]), [["premove", 26]]);
+  assert.equal(judge(shiftStats((st) => Object.assign(at(st, 26), { spent: 0.5 }))).setAside.length, 0);
+});
+
+test("veto: the opponent gave away material before move 15, within ten moves of the shift", () => {
+  const gift = (moveNumber, extra = {}) => (st) => st.push(mv({ ply: 2 * moveNumber, moveNumber, color: "b", loss: 350, valueAfter: -500, rank: null, ...extra }));
+  const a = judge(shiftStats(gift(14)));
+  assert.deepEqual(a.setAside[0].vetoes.map((v) => [v.id, v.moveNumber]), [["gift", 14]]);
+  assert.equal(judge(shiftStats(gift(9))).setAside.length, 0, "more than ten moves before the window");
+  assert.equal(judge(shiftStats(gift(16))).setAside.length, 0, "not early (move 15 or later)");
+  assert.equal(judge(shiftStats(gift(14, { valueAfter: -350 }))).setAside.length, 0, "left White less than 4 pawns up");
+  assert.equal(judge(shiftStats(gift(14, { loss: 200 }))).setAside.length, 0, "not a piece");
+});
+
+test("players rated 2100+ and titled players get N/A: no level, no shift", () => {
+  assert.equal(STRONG_RATING, 2100);
+  const strong = judge(shiftStats(), { ...GAME, white: { name: "W", rating: 2100 } });
+  assert.equal(strong.level, "strong");
+  assert.equal(strong.z, null);
+  assert.deepEqual([strong.signals, strong.patterns], [[], []]);
+  assert.match(strong.notes[0], /2100 or more aren't judged/);
+  const below = judge(shiftStats(), { ...GAME, white: { name: "W", rating: 2099 } });
+  assert.notEqual(below.level, "strong");
+
+  const titled = judge(shiftStats(), { ...GAME, white: { name: "SomeFM", rating: 1500 } }, { somefm: "fm" });
+  assert.equal(titled.level, "titled");
+  assert.equal(titled.title, "FM");
+  assert.deepEqual(titled.patterns, []);
+
+  assert.equal(cleanTitle("wgm"), "WGM");
+  assert.equal(cleanTitle("<b>"), "");
+  assert.equal(cleanTitle(null), "");
+
+  // One N/A game makes the whole pool N/A.
+  const normal = judge(shiftStats(), { ...GAME, white: { name: "W", rating: 1500 } });
+  assert.equal(assessAcross([normal, strong]).level, "strong");
+  assert.equal(assessAcross([normal, titled, strong]).level, "titled");
+  assert.deepEqual(assessAcross([normal, strong]).signals, []);
 });

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parseInfo, pickLines } from "../../engine/uci.js";
 import { terminalOf } from "../../engine/analyse.js";
 import { cpOf, clamp, winPercent, formatEval, MATE } from "../../forensics/evals.js";
-import { moveStats, sideTotals, sanOf, valueOf } from "../../forensics/moves.js";
+import { moveStats, sideTotals, sanOf, valueOf, OPENING_MOVES } from "../../forensics/moves.js";
 import { parseGame } from "../../forensics/pgn.js";
 
 test("parseInfo reads UCI info lines", () => {
@@ -64,7 +64,7 @@ test("moveStats: losses, ranks, gaps, forced moves and mates", () => {
     { depth: 12, legal: 30, terminal: null, sideToMove: "b", lines: [{ uci: "d8h4", score: { mate: -1 } }, { uci: "a7a6", score: { cp: 300 } }] },
     { depth: 12, legal: 0, terminal: "checkmate", sideToMove: "w", lines: [] },
   ];
-  const s = moveStats(game, positions);
+  const s = moveStats(game, positions, { openingMoves: 0 }); // a 2-move game: count the opening here
 
   // 1. f3: not in the top 3, so judged by the position after it: best +30, played -10.
   assert.equal(s[0].rank, null);
@@ -99,8 +99,21 @@ test("moveStats: losses, ranks, gaps, forced moves and mates", () => {
   assert.deepEqual([black.moves, black.topMove, black.top3, black.avgLoss], [1, 1, 1, 0]);
 
   // Book moves are left out of everything, times included.
-  const booked = moveStats(game, positions, { bookPlies: 2 });
+  const booked = moveStats(game, positions, { bookPlies: 2, openingMoves: 0 });
   assert.deepEqual(booked.map((x) => x.book), [true, true, false, false]);
+  assert.deepEqual(booked.map((x) => x.opening), [true, true, false, false]);
+
+  // Moves 1–12 never count, book or not.
+  assert.equal(OPENING_MOVES, 12);
+  const early = moveStats(game, positions);
+  assert.ok(early.every((x) => x.opening && !x.book));
+  assert.equal(sideTotals(early, "w").moves, 0);
+
+  // A missed mate in one is noted (2. g4?? had none; here Black's 2... a6 would miss Qh4#).
+  assert.equal(s[3].missedMate, false);
+  const missed = moveStats(game, [...positions.slice(0, 4), { depth: 12, legal: 20, terminal: null, sideToMove: "w", lines: [{ uci: "a2a3", score: { cp: 0 } }] }], { openingMoves: 0 });
+  assert.equal(missed[3].missedMate, true);
+  assert.equal(s[2].valueAfter, -1000); // White's view after g4??: mated, clamped
   assert.deepEqual([sideTotals(booked, "w").moves, sideTotals(booked, "w").medianTime], [1, 9]);
   assert.equal(sideTotals(booked, "b").moves, 0);
 });

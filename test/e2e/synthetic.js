@@ -1,10 +1,11 @@
 // A made-up analysed game with known anomalies, for testing the Replay Theater without
-// running the engine. "Mover" (White) plays 15 moves against "Sparring":
-//   move 5   a 50-second think (everything else takes 5 s)  -> freeze
-//   move 7   the only move that holds, found in 4 s          -> only move found
-//   move 9   the only move that holds, missed                -> only move missed
-// Both players otherwise take 5 s a move, so both have a 3–8 s run on the clock track.
-// The engine lines are invented: the played move is usually best by a little.
+// running the engine. "Mover" (White) plays 30 moves against "Sparring":
+//   move 15  a 50-second think (everything else takes 5 s)  -> freeze
+//   move 17  the only move that holds, found in 4 s          -> only move found
+//   move 19  the only move that holds, missed                -> only move missed
+// (all after move 12: moves 1–12 never count). Both players otherwise take 5 s a move, so
+// both have a 3–8 s run on the clock track. The engine lines are invented: the played move
+// is usually best by a little.
 
 import { Chess } from "../../vendor/chess.js";
 import { parseGame } from "../../forensics/pgn.js";
@@ -15,7 +16,7 @@ const pad = (n) => String(n).padStart(2, "0");
 const clk = (s) => `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 const DEPTH = 14;
 
-export const ANOMALY_PLIES = { freeze: 9, onlyFound: 13, onlyMissed: 17 };
+export const ANOMALY_PLIES = { freeze: 29, onlyFound: 33, onlyMissed: 37 };
 
 export function syntheticGame() {
   // Deterministic "random" moves that avoid captures, checks and mates, so no move is
@@ -24,8 +25,9 @@ export function syntheticGame() {
   const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
   const chess = new Chess();
   const moves = [];
-  while (moves.length < 30) {
-    const options = chess.moves({ verbose: true }).filter((m) => !m.captured && !m.san.includes("+") && !m.san.includes("#") && m.piece !== "k");
+  while (moves.length < 60) {
+    const quiet = chess.moves({ verbose: true }).filter((m) => !m.captured && !m.san.includes("+") && !m.san.includes("#"));
+    const options = quiet.filter((m) => m.piece !== "k").length ? quiet.filter((m) => m.piece !== "k") : quiet;
     const m = options[Math.floor(rnd() * options.length)];
     chess.move(m.san);
     moves.push(m);

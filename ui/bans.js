@@ -3,14 +3,16 @@
 
 import * as api from "../api/chesscom.js";
 import { LockClient } from "../shared/lock-client.js";
+import { entryOf } from "../api/profiles.js";
 import { describeLock } from "../shared/lock-core.js";
 import {
   gamesForUser, pickArchives, isCurrentMonth, monthLabel,
-  classifyStatus, statusFresh, pruneStatusCache, summarize,
+  statusFresh, pruneStatusCache, summarize,
 } from "../shared/bans-core.js";
 
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
+api.useLock(lock); // every chess.com request waits for, and is cancelled by, the live-game lock
 let current = null; // the scan in progress: { controller }
 let shownUser = ""; // whose games the tables show
 
@@ -130,9 +132,9 @@ async function scan(user, months, ratedOnly, signal) {
       statuses[opp.key] = hit.s;
     } else {
       const profile = await step(signal, `Checking opponents: ${i + 1} of ${opponents.length}…`, () => api.player(opp.name, { signal }));
-      const s = classifyStatus(profile);
-      statuses[opp.key] = s;
-      cache[opp.key] = { s, t: Date.now() };
+      const entry = entryOf(profile);
+      statuses[opp.key] = entry.s;
+      cache[opp.key] = entry;
       if (++unsaved >= 20) {
         await chrome.storage.local.set({ statusCache: cache });
         unsaved = 0;

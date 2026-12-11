@@ -7,10 +7,11 @@
 import * as api from "../api/chesscom.js";
 import { LockClient } from "../shared/lock-client.js";
 import { describeLock } from "../shared/lock-core.js";
-import { classifyStatus, statusFresh, pruneStatusCache } from "../shared/bans-core.js";
+import { statusFresh, pruneStatusCache } from "../shared/bans-core.js";
+import { entryOf } from "../api/profiles.js";
 import { analysedPlayers } from "../api/cache.js";
 import { telling } from "../forensics/moves.js";
-import { assessAcross, MIN_MOVES } from "../forensics/score.js";
+import { assessAcross, MIN_MOVES, STRONG_RATING } from "../forensics/score.js";
 import { loadPlayerGames, outcome, OUTCOME_TEXT } from "./player-data.js";
 import { timeGroups } from "../forensics/timing.js";
 import { lossChart, timeChart } from "./charts.js";
@@ -18,6 +19,7 @@ import { el, describeTc, dayOf, fmtPct, rawList, levelBadge, patternText, signal
 
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
+api.useLock(lock); // every chess.com request waits for, and is cancelled by, the live-game lock
 const state = { user: "", self: "", rows: [], selected: null };
 
 // ---- the killswitch: nothing is shown while a live game is on screen -------------------------
@@ -87,6 +89,11 @@ function summaryCard(across, rows) {
       "Typical",
       "Each game's typical value for the player's rating and time control at the time, weighted by its moves, ± one standard deviation",
     ]));
+  }
+  if (across.notJudged) {
+    parts.push(el("p", { className: "muted", textContent: across.level === "titled"
+      ? `${across.title || "Titled"} player: FishFryer doesn't judge titled players. Strong players legitimately play engine-like chess.`
+      : `Rated ${STRONG_RATING} or more in at least one of these games: FishFryer doesn't judge players that strong. They legitimately play engine-like chess, and the typical values up there rest on very few games.` }));
   }
   const flagged = rows.filter((r) => r.a.level === "unusual" || r.a.level === "very-unusual").length;
   parts.push(rawList([
@@ -174,7 +181,7 @@ function showDetail(row) {
     san: s.san,
     loss: s.pending ? null : s.loss,
     counted: counted.has(s),
-    why: s.book ? "book move" : s.forced ? "only legal move" : !s.contested ? "position already decided" : "no score",
+    why: s.book ? "book move" : s.opening ? "opening (moves 1–12)" : s.forced ? "only legal move" : !s.contested ? "position already decided" : "no score",
     best: s.bestSan,
     spent: s.spent,
   }));
@@ -235,11 +242,11 @@ async function accountStatus(name) {
   const cached = ((await chrome.storage.local.get("statusCache")).statusCache || {})[key];
   if (statusFresh(cached)) return cached.s;
   await lock.waitUnlocked();
-  const s = classifyStatus(await api.player(name));
+  const entry = entryOf(await api.player(name));
   const cache = pruneStatusCache((await chrome.storage.local.get("statusCache")).statusCache);
-  cache[key] = { s, t: Date.now() };
+  cache[key] = entry;
   await chrome.storage.local.set({ statusCache: cache });
-  return s;
+  return entry.s;
 }
 
 function showNext(name, status) {

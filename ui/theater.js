@@ -9,13 +9,14 @@
 // The board only ever shows moves that were played: the engine's choice is text.
 
 import * as api from "../api/chesscom.js";
+import { lookUp, knownTitles } from "../api/profiles.js";
 import { LockClient } from "../shared/lock-client.js";
 import { describeLock } from "../shared/lock-core.js";
 import { analysedPlayers } from "../api/cache.js";
 import { loadSamples } from "../api/baseline-store.js";
 import { telling, valueOf, median } from "../forensics/moves.js";
 import { winPercent, formatEval } from "../forensics/evals.js";
-import { assessAcross, MIN_MOVES } from "../forensics/score.js";
+import { assessAcross, MIN_MOVES, STRONG_RATING } from "../forensics/score.js";
 import { anomalies, stopBefore, stopAfter, KINDS, FREEZE_SECONDS } from "../forensics/moments.js";
 import { Engine } from "../engine/uci.js";
 import { buildRow, assessRow, loadPlayerGames, outcome } from "./player-data.js";
@@ -25,6 +26,7 @@ import { Telemetry } from "./telemetry.js";
 
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
+api.useLock(lock); // every chess.com request waits for, and is cancelled by, the live-game lock
 const engine = new Engine();
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -101,6 +103,8 @@ const LEVEL_TAG = {
   "very-unusual": ["V.UNUSUAL", "lvl-very-unusual"],
   "not-enough": ["FEW MOVES", "lvl-none"],
   "no-rating": ["NO RATING", "lvl-none"],
+  strong: ["N/A 2100+", "lvl-none"],
+  titled: ["N/A TITLED", "lvl-none"],
 };
 const LEVEL_TITLE = {
   typical: "Typical for this rating",
@@ -108,6 +112,8 @@ const LEVEL_TITLE = {
   "very-unusual": "Very unusual for this rating: 3 or more standard deviations from typical",
   "not-enough": `Fewer than ${MIN_MOVES} telling moves: nothing to say`,
   "no-rating": "No rating to compare with",
+  strong: `Not judged: players rated ${STRONG_RATING} or more legitimately play engine-like chess`,
+  titled: "Not judged: titled players legitimately play engine-like chess",
 };
 function levelTag(level, z = null) {
   const [text, cls] = LEVEL_TAG[level] || ["–", "lvl-none"];
@@ -399,7 +405,7 @@ function renderReadout(ply, hovering) {
   if (!s.first && s.spent !== null) parts.push(k("TIME", spentText(s.spent)));
   const kinds = state.anom.byPly.get(s.ply) || [];
   for (const kind of kinds) parts.push(el("span", { className: `k flag ${kind}`, textContent: kind === "only" ? `ONLY ${s.rank === 1 ? "FOUND" : "MISSED"}` : KINDS[kind] }));
-  const why = s.book ? "BOOK" : s.forced ? "FORCED" : s.pending ? "PENDING" : !s.contested ? "DECIDED" : "";
+  const why = s.book ? "BOOK" : s.opening ? "MOVES 1–12" : s.forced ? "FORCED" : s.pending ? "PENDING" : !s.contested ? "DECIDED" : "";
   if (why) parts.push(el("span", { className: "k", textContent: why }));
   out.replaceChildren(...parts);
 }
@@ -438,6 +444,12 @@ function renderVerdict() {
     text.title = `A sudden lasting improvement from move ${win.fromMove}: ${cp(win.before)} → ${cp(win.after)} cp lost per telling move over ${win.n} moves (permutation test p = ${win.p.toFixed(3)})${win.pause ? ", right after a long think in a worse position" : ""}.`;
   } else if (a.level === "not-enough") text.textContent = `${a.moves} TELLING MOVES · NEEDS ${MIN_MOVES}`;
   else if (a.level === "no-rating") text.textContent = "NO RATING TO COMPARE WITH";
+  else if (a.level === "strong") text.textContent = `N/A · RATED ${STRONG_RATING}+ · NOT JUDGED`;
+  else if (a.level === "titled") text.textContent = `N/A · TITLED (${a.title}) · NOT JUDGED`;
+  else if (a.setAside && a.setAside.length) {
+    text.textContent = `WHOLE GAME · ${a.moves} TELLING MOVES · SHIFT SET ASIDE`;
+    text.title = a.notes.filter((n) => /set aside/.test(n)).join(" ");
+  }
   else text.textContent = `WHOLE GAME · ${a.moves} TELLING MOVES`;
 
   const t = a.totals;
@@ -490,7 +502,7 @@ function moveButton(s) {
     el("span", { className: `cpl${counted ? "" : " off"}${counted && s.loss >= 100 ? " big" : ""}`, textContent: cpl }),
     el("span", { className: "t", textContent: s.first ? "" : spentText(s.spent) }));
   const notes = kinds.map((k) => (k === "only" ? `ONLY move ${s.rank === 1 ? "found" : "missed"} (Δ1→2 ${cp(s.gap)} cp)` : k === "freeze" ? `FREEZE: ${spentText(s.spent)}` : "SHIFT window"));
-  if (!counted && !s.pending) notes.push(s.book ? "book move: not counted" : s.forced ? "forced: not counted" : "decided position: not counted");
+  if (!counted && !s.pending) notes.push(s.book ? "book move: not counted" : s.opening ? "moves 1–12: not counted" : s.forced ? "forced: not counted" : "decided position: not counted");
   b.title = notes.join("\n");
   return b;
 }
@@ -569,7 +581,7 @@ function renderPooled() {
   box.replaceChildren(
     el("span", { textContent: `ACROSS ${p.games} GAME${p.games === 1 ? "" : "S"}` }),
     levelTag(p.level, p.z),
-    el("span", { className: "dim", textContent: p.skipped ? `+${p.skipped} too short` : `${p.moves} moves` }));
+    el("span", { className: "dim", textContent: p.notJudged ? "not judged" : p.skipped ? `+${p.skipped} too short` : `${p.moves} moves` }));
 }
 
 function status(text) {
@@ -662,6 +674,14 @@ async function scan(user) {
       status("No finished standard games in their archive.");
       return;
     }
+    // Titles (GM, IM, FM…): titled players are never judged. A failed look-up doesn't stop
+    // the scan; players rated 2100+ aren't judged either way.
+    status("Checking the players' profiles for titles…");
+    const titles = await lookUp([user, ...latest.flatMap(({ game }) => [game.white.name, game.black.name])], { signal })
+      .catch((err) => {
+        if (signal.aborted) throw err;
+        return knownTitles().catch(() => ({}));
+      });
     const queue = [];
     for (const { json, game } of latest) {
       let it = state.items.find((x) => x.id === game.id);
@@ -688,7 +708,7 @@ async function scan(user) {
         const res = await analyseOne({ json: it.json, game: it.game }, { engine, lock, signal, onProgress: progress });
         if (res.cached) reused++;
         else fresh++;
-        it.row = await buildRow(res, user, await loadSamples().catch(() => ({})), res.game);
+        it.row = await buildRow(res, user, await loadSamples().catch(() => ({})), res.game, titles);
         it.status = "done";
       } catch (err) {
         if (signal.aborted) throw err;
@@ -701,7 +721,7 @@ async function scan(user) {
     }
     // The new games refined the baselines: judge every game again with them.
     const samples = await loadSamples().catch(() => ({}));
-    for (const it of state.items) if (it.row) assessRow(it.row, samples);
+    for (const it of state.items) if (it.row) assessRow(it.row, samples, titles);
     renderList();
     if (row()) renderVerdict();
     status(`Latest ${latest.length} games: ${fresh} analysed now, ${reused} already analysed.`);

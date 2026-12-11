@@ -11,8 +11,15 @@
 (() => {
   "use strict";
   if (window.top !== window) return;
-  if (window.__fishfryerGuard) return;
-  window.__fishfryerGuard = true;
+  // The background also injects this file into chess.com tabs that were open before
+  // FishFryer started. If a working copy is already here, ask it to report again now;
+  // if the copy is left over from before a reload (cut off from the extension), replace it.
+  const prev = window.__fishfryerGuard;
+  if (prev && typeof prev.alive === "function" && prev.alive()) {
+    prev.poke();
+    return;
+  }
+  if (prev && typeof prev.stop === "function") prev.stop();
 
   const TICK_WINDOW_MS = 4000; // a clock that changed this recently counts as running
   const BOOT_MS = 8000; // play pages render their clocks after load; stay locked meanwhile
@@ -141,6 +148,25 @@
     }
     report(reason, now);
   }
+
+  const connected = () => {
+    try {
+      return !!(chrome.runtime && chrome.runtime.id);
+    } catch {
+      return false;
+    }
+  };
+  window.__fishfryerGuard = {
+    alive: () => alive && connected(),
+    poke: () => {
+      sentKey = null; // forget what was sent: the next tick reports afresh
+      tick();
+    },
+    stop: () => {
+      alive = false;
+      clearInterval(timer);
+    },
+  };
 
   const timer = setInterval(tick, EVERY_MS);
   tick();

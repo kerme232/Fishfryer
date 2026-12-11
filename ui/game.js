@@ -16,6 +16,7 @@ import { bookInfo, load as loadBook } from "../forensics/book.js";
 import { assessPlayer, MIN_MOVES } from "../forensics/score.js";
 import { longThinkLimit } from "../forensics/timing.js";
 import { loadSamples, learnFrom } from "../api/baseline-store.js";
+import { knownTitles } from "../api/profiles.js";
 import { el, resultFor, describeTc, dayOf, RESULT_MARK, fmtPct, fmtCp, fmtTime, fmtSecs, rawList, levelBadge, patternText, signalsTable } from "./verdict.js";
 import { Engine, ENGINE_ID } from "../engine/uci.js";
 import { analyseGame, DEPTHS } from "../engine/analyse.js";
@@ -23,6 +24,7 @@ import { analysisKey, getAnalysis, putAnalysis } from "../api/cache.js";
 
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
+api.useLock(lock); // every chess.com request waits for, and is cancelled by, the live-game lock
 const engine = new Engine();
 const NO_BOOK = { plies: 0, opening: "" };
 const state = { user: "", list: [], game: null, json: null, book: NO_BOOK, positions: [], key: "", run: null, samples: {} };
@@ -170,6 +172,7 @@ async function loadSaved() {
   // Analyses saved before the player overview existed carry no game: add it once.
   if (saved && saved.complete && !saved.game) putAnalysis({ key: state.key, positions: saved.positions, complete: true, game: state.json }).catch(() => {});
   state.samples = await loadSamples().catch(() => ({}));
+  state.titles = await knownTitles().catch(() => ({}));
   if (state.game !== game) return;
   if (isComplete() && !state.samples[`${game.id}|w`] && !state.samples[`${game.id}|b`]) await learn(game);
   render();
@@ -338,6 +341,7 @@ function longThinkPlies(game, stats) {
 function moveCell(s, long) {
   const td = el("td", { className: "mv" }, s.san);
   if (s.book) td.append(el("span", { className: "tag book", textContent: "book", title: "Known opening theory: left out of every number" }));
+  else if (s.opening) td.append(el("span", { className: "tag book", textContent: "1–12", title: "Moves 1–12 are left out of every number: memorised theory looks like engine play" }));
   else if (!s.pending && s.onlyMove && !s.obvious && !s.forced) {
     td.append(el("span", {
       className: `tag only${s.rank === 1 ? " found" : ""}`,
@@ -356,7 +360,7 @@ function render() {
   const complete = isComplete();
   for (const [color, id] of [["w", "verdictW"], ["b", "verdictB"]]) {
     const player = color === "w" ? game.white : game.black;
-    if (complete) verdictCard($(id), color, assessPlayer({ stats, color, game, samples: state.samples, key: `${game.id}|${color}` }), game);
+    if (complete) verdictCard($(id), color, assessPlayer({ stats, color, game, samples: state.samples, key: `${game.id}|${color}`, titles: state.titles || {} }), game);
     else partialCard($(id), color, player, sideTotals(stats, color));
   }
 

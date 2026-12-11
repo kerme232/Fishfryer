@@ -2,6 +2,8 @@
 // background confirms that no live game is on screen. Hears about changes three ways:
 // a push message, a storage change, and its own check every few seconds.
 
+const ANSWER_MS = 4000;
+
 export class LockClient {
   constructor({ pollMs = 3000 } = {}) {
     this.lock = { locked: true, tabs: [], pending: true };
@@ -17,13 +19,20 @@ export class LockClient {
     this.timer = setInterval(() => this.refresh(), pollMs);
   }
 
+  // Asks the background. No answer, a broken answer or a slow one (> ANSWER_MS) locks:
+  // FishFryer only runs while the background positively says no live game is on screen.
   async refresh() {
+    let lock = null;
     try {
-      const lock = await chrome.runtime.sendMessage({ type: "get-lock" });
-      if (lock && typeof lock.locked === "boolean") this.set(lock);
+      lock = await Promise.race([
+        chrome.runtime.sendMessage({ type: "get-lock" }),
+        new Promise((resolve) => setTimeout(() => resolve(null), ANSWER_MS)),
+      ]);
     } catch {
-      // The background did not answer: stay as we are (locked at start).
+      lock = null;
     }
+    if (lock && typeof lock.locked === "boolean" && Array.isArray(lock.tabs)) this.set(lock);
+    else this.set({ locked: true, tabs: [], error: true });
     return this.lock;
   }
 
