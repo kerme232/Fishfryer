@@ -49,6 +49,8 @@ export default async function theater({ context, ext, check, until, sleep, shots
     return bad;
   });
   check("no corner over 3px, no shadows, no gradients", offences.length === 0, offences.slice(0, 5).join("; "));
+  const faint = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--faint").trim());
+  check("labels in a grey that passes 4.5:1 (--faint #8a8a93, shared with every screen)", faint === "#8a8a93", faint);
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;
     const loaded = [...document.fonts].some((f) => f.family.replace(/"/g, "") === "JetBrains Mono" && f.status === "loaded");
@@ -267,6 +269,9 @@ export default async function theater({ context, ext, check, until, sleep, shots
   await live.goto("https://www.chess.com/game/live/333");
   await page.bringToFront();
   check("live game: the theater hides", await until(() => page.evaluate(() => document.getElementById("app").hidden && !document.getElementById("lock").hidden), 4000));
+  const lockLook = await page.$eval("#lock .lockbox", (e) => ({ edge: getComputedStyle(e).borderLeftColor, head: getComputedStyle(e.querySelector(".lockhead")).color }));
+  check("…behind an amber lock box, as on every screen", lockLook.edge === "rgb(251, 179, 21)" && lockLook.head === "rgb(251, 179, 21)", JSON.stringify(lockLook));
+  check("…saying that nothing is running (no scan was)", /^Nothing is running/.test(await page.textContent("#lockMore")), await page.textContent("#lockMore"));
   const frozen = await ply();
   await sleep(1500);
   check("…and playback stops", (await ply()) === frozen, `${frozen} -> ${await ply()}`);

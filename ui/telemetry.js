@@ -20,7 +20,7 @@ export const COLORS = {
   evalLine: "#a1a1aa",
   rule: "#27272a",
   axis: "#3f3f46",
-  text: "#71717a",
+  text: "#8a8a93", // --faint (ui/tokens.css): track names, keys and scales are read
   cursor: "#e4e4e7",
   hover: "#71717a",
 };

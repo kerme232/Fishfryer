@@ -3,29 +3,8 @@
    dividers instead of boxes; corners of 3px at most; no shadows, no gradients, no pills;
    every number in a monospaced font with tabular figures. */
 
-@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/JetBrainsMono-400.woff2) format("woff2"); }
-@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/JetBrainsMono-600.woff2) format("woff2"); }
-
-:root {
-  color-scheme: dark;
-  --canvas: #121214;
-  --side: #18181b;
-  --row: #222226;
-  --rule: #27272a;
-  --edge: #3f3f46;
-  --text: #e4e4e7;
-  --dim: #a1a1aa;
-  --faint: #71717a;
-  --only: #e76624;
-  --freeze: #338ced;
-  --shift: #00a888;
-  --plateau: #a1a1aa;
-  --warn: #fbb315;
-  --crit: #dc3c3d;
-  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font: 13px/1.35 var(--sans);
-}
+/* Colours and fonts: ui/tokens.css (shared with the popup and the analysis pages). */
+:root { font: 13px/1.35 var(--sans); }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: var(--canvas); color: var(--text); }
@@ -250,7 +229,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .mv:hover { background: var(--row); }
 .mv .san { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mv .cpl, .mv .t { text-align: right; color: var(--dim); }
-.mv .cpl.off { color: #52525b; }
+.mv .cpl.off { color: var(--faint); } /* not counted: fainter, still readable */
 .mv .cpl.big { color: var(--text); }
 .mv.cur { background: #34343b; outline: 1px solid #71717a; outline-offset: -1px; border-left-color: #fafafa; }
 .mv.cur .san { color: #ffffff; font-weight: 600; }
@@ -282,9 +261,10 @@ dialog::backdrop { background: rgba(9, 9, 11, .72); }
 
 /* ---- lock -------------------------------------------------------------------------------- */
 
+/* Amber, as on every screen: a live game pauses FishFryer; it is not an error. */
 .lock { position: fixed; inset: 0; display: grid; place-items: center; background: var(--canvas); z-index: 10; }
-.lockbox { width: min(460px, calc(100vw - 40px)); border: 1px solid var(--crit); border-left-width: 2px; background: var(--side); padding: 12px 16px; }
-.lockhead { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .08em; color: #f1a3a3; }
+.lockbox { width: min(460px, calc(100vw - 40px)); border: 1px solid var(--warn-edge); border-left: 2px solid var(--warn); background: var(--side); padding: 12px 16px; }
+.lockhead { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--warn); }
 .lockbox p { margin: 8px 0 0; }
 
 @media (prefers-reduced-motion: reduce) {

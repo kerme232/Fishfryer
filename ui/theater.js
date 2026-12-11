@@ -119,6 +119,10 @@ lock.onChange((l) => {
   $("app").hidden = l.locked;
   $("lock").hidden = !l.locked || !!l.pending;
   $("lockText").textContent = describeLock(l);
+  // Say what will really happen once the game is over: only a running scan carries on.
+  $("lockMore").textContent = state.scan
+    ? "The engine is off and playback is stopped. The scan carries on by itself once the game is over; playback stays paused."
+    : "Nothing is running: the engine is off and playback is stopped. Once the game is over, everything is as you left it.";
 });
 addEventListener("pagehide", () => {
   pause();

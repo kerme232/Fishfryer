@@ -61,12 +61,14 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
       footer: !!document.querySelector("p.foot, footer"),
       theme: !!document.querySelector('link[href*="theme.css"]'),
       ready: getComputedStyle(document.getElementById("status")).color,
+      faint: getComputedStyle(document.documentElement).getPropertyValue("--faint").trim(),
     };
   });
   check("popup: 320px on #121214, no footer, no old theme", look.width === 320 && look.bg === "rgb(18, 18, 20)" && !look.footer && !look.theme, JSON.stringify(look));
   check("popup: no corner over 2px, no shadows, no gradients", look.bad.length === 0, look.bad.slice(0, 5).join("; "));
   check("popup: status and numbers in JetBrains Mono with tabular figures", look.font && look.mono.length === 0, JSON.stringify(look.mono));
   check("popup: ready is muted emerald", look.ready === "rgb(79, 184, 138)", look.ready);
+  check("popup: labels in a grey that passes 4.5:1 (--faint #8a8a93)", look.faint === "#8a8a93", look.faint);
 
   // ---- the game in the active tab --------------------------------------------------------------------
   check("popup: reads the finished game in this tab", await until(() => pop.isVisible("#tabBox"), 3000) &&
