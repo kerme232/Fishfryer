@@ -136,7 +136,7 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
   await pop.fill("#user", "Student");
   theater = await openFrom(() => pop.click("#scan"));
   check("Scan opens the theater and scans that player", theater.url() === ext("ui/theater.html?user=Student&scan=1"), theater.url());
-  check("…reading their archive", await until(async () => /^Latest 2 games:/.test(await theaterStatus(theater)), 30000, 250), await theaterStatus(theater));
+  check("…reading their archive", await until(async () => /^Latest 2 (\w+ )?games:/.test(await theaterStatus(theater)), 30000, 250), await theaterStatus(theater));
   await theater.close();
   check("popup: no script errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 
