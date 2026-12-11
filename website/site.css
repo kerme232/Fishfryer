@@ -37,9 +37,18 @@ body {
   margin: 0; background: var(--bg); color: var(--body);
   font: 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
 }
+body { position: relative; }
 body::before {
   content: ""; position: absolute; inset: 0 0 auto 0; height: 760px; pointer-events: none; z-index: 0;
   background: radial-gradient(ellipse 60% 70% at 50% 0%, rgba(16, 185, 129, 0.08), transparent 70%);
+}
+/* Dot grid behind everything: brightest under the top spotlight, then steady and faint. */
+body::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.11) 1px, transparent 1.4px);
+  background-size: 22px 22px; background-position: 50% 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, 0.5) 900px, rgba(0, 0, 0, 0.5) 100%);
+  mask-image: linear-gradient(to bottom, #000 0, rgba(0, 0, 0, 0.5) 900px, rgba(0, 0, 0, 0.5) 100%);
 }
 a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 3px; }
 a:hover { text-decoration-color: var(--text); }
