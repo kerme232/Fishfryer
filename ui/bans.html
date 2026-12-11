@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FishFryer · Ban tracker</title>
+  <link rel="icon" href="../icons/icon32.png">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="bans.css">
+  <script type="module" src="bans.js"></script>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <img src="../icons/icon128.png" alt="" width="48" height="48">
+      <div>
+        <h1>Ban tracker</h1>
+        <p class="sub">Which of your past opponents chess.com has closed for fair-play violations.</p>
+      </div>
+    </header>
+
+    <div id="lock" class="lockbar" hidden>
+      <strong>Paused.</strong> <span id="lockText"></span> FishFryer carries on once the game is over.
+    </div>
+
+    <form id="form" class="form">
+      <label class="field">chess.com username
+        <input id="user" autocomplete="off" spellcheck="false" required>
+      </label>
+      <label class="field">Period
+        <select id="months">
+          <option value="1">This month</option>
+          <option value="3" selected>Last 3 months</option>
+          <option value="6">Last 6 months</option>
+          <option value="12">Last 12 months</option>
+          <option value="0">All time</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="rated" checked> Rated games only</label>
+      <div class="buttons">
+        <button id="scan" type="submit" class="primary">Scan</button>
+        <button id="stop" type="button" hidden>Stop</button>
+      </div>
+    </form>
+
+    <p id="progress" class="progress muted" aria-live="polite"></p>
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <section id="results" hidden>
+      <div class="stats">
+        <div class="stat"><span id="sGames">0</span><small>games</small></div>
+        <div class="stat"><span id="sOpps">0</span><small>opponents checked</small></div>
+        <div class="stat hot"><span id="sFair">0</span><small>closed for fair play</small></div>
+        <div class="stat"><span id="sRecord">–</span><small>your record against them (W–L–D)</small></div>
+      </div>
+
+      <h2>Closed for fair-play violations</h2>
+      <p class="note">chess.com closed these accounts. FishFryer only reads the account status chess.com publishes.</p>
+      <table id="fairTable" class="rows">
+        <thead><tr><th>Opponent</th><th>Games</th><th>You (W–L–D)</th><th>Time controls</th><th>Last game</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="fairEmpty" class="empty muted" hidden>None of the opponents checked so far.</p>
+
+      <details id="closedBox">
+        <summary>Closed for other reasons (<span id="closedCount">0</span>)</summary>
+        <p class="note">Not necessarily cheating: people close their own accounts, and chess.com closes accounts for other rule breaks.</p>
+        <table id="closedTable" class="rows">
+          <thead><tr><th>Opponent</th><th>Games</th><th>You (W–L–D)</th><th>Time controls</th><th>Last game</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </details>
+
+      <details id="missingBox">
+        <summary>Accounts chess.com no longer lists (<span id="missingCount">0</span>)</summary>
+        <table id="missingTable" class="rows">
+          <thead><tr><th>Opponent</th><th>Games</th><th>You (W–L–D)</th><th>Time controls</th><th>Last game</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </details>
+    </section>
+
+    <footer class="muted">
+      Data comes from chess.com's public API, one request at a time. Nothing else leaves your browser.
+      Finished games only; FishFryer locks itself while a live game is on screen.
+    </footer>
+  </main>
+</body>
+</html>

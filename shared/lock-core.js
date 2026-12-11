@@ -1,0 +1,68 @@
+// The killswitch rule, shared by the background service worker and the unit tests.
+//
+// Every chess.com tab runs content/live-guard.js, which reports whether a live game is
+// on screen. FishFryer is locked while any tab reports one. A report lasts LIVE_TTL_MS;
+// the guard repeats it well inside that time, so a lock only lapses on its own when the
+// tab has stopped talking to us (closed, crashed, or navigated away from chess.com).
+
+export const LIVE_TTL_MS = 180_000; // a live report is trusted for 3 minutes
+export const NAV_GRACE_MS = 10_000; // after a tab starts loading a new page, 10 s for it to report again
+
+// tabs: { [tabId]: { live: true, reason, path, at, ttl? } }
+export function isCurrent(entry, now) {
+  return !!entry && entry.live === true && now - entry.at < (entry.ttl ?? LIVE_TTL_MS);
+}
+
+export function computeLock(tabs, now = Date.now()) {
+  const live = [];
+  for (const [id, entry] of Object.entries(tabs || {})) {
+    if (isCurrent(entry, now)) live.push({ tabId: Number(id), reason: entry.reason || "live", path: entry.path || "" });
+  }
+  live.sort((a, b) => a.tabId - b.tabId);
+  return { locked: live.length > 0, tabs: live };
+}
+
+// Drops reports that have lapsed. Returns a new object.
+export function prune(tabs, now = Date.now()) {
+  const out = {};
+  for (const [id, entry] of Object.entries(tabs || {})) if (isCurrent(entry, now)) out[id] = entry;
+  return out;
+}
+
+// When the next report lapses, or null if none will.
+export function nextExpiry(tabs, now = Date.now()) {
+  let next = null;
+  for (const entry of Object.values(tabs || {})) {
+    if (!isCurrent(entry, now)) continue;
+    const t = entry.at + (entry.ttl ?? LIVE_TTL_MS);
+    if (next === null || t < next) next = t;
+  }
+  return next;
+}
+
+// A tab started loading a page: keep its lock only briefly unless the new page reports again.
+export function markNavigating(tabs, tabId, now = Date.now()) {
+  const entry = tabs[tabId];
+  if (!entry) return tabs;
+  return { ...tabs, [tabId]: { ...entry, at: now, ttl: NAV_GRACE_MS } };
+}
+
+export function sameLock(a, b) {
+  return !!a && !!b && a.locked === b.locked && JSON.stringify(a.tabs) === JSON.stringify(b.tabs);
+}
+
+// Words for the popup and the pages.
+export const REASON_TEXT = {
+  "clock-ticking": "a game clock is running",
+  "clock-running": "a game clock is running",
+  "play-page": "a chess.com play page with clocks is open",
+  "page-loading": "a chess.com play page is loading",
+};
+
+export function describeLock(lock) {
+  if (!lock) return "Checking…";
+  if (!lock.locked) return "No live game on screen.";
+  const reasons = [...new Set(lock.tabs.map((t) => REASON_TEXT[t.reason] || "a live game is on screen"))];
+  const tabs = lock.tabs.length === 1 ? "a chess.com tab" : `${lock.tabs.length} chess.com tabs`;
+  return `Locked: ${reasons.join("; ")} in ${tabs}.`;
+}
