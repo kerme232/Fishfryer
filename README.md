@@ -329,6 +329,20 @@ as above: these are the model checking itself, not real players.
 
 Chrome 116 or later.
 
+### Updating
+
+Copies downloaded from GitHub can't update themselves, so each release works for about two
+months (the date is in `shared/release.js`). In the last two weeks the popup shows the date;
+after it, FishFryer's pages show where to get the newest version instead of running. To update:
+
+1. Download the newest zip from [Releases](https://github.com/kerme232/Fishfryer/releases).
+2. Unzip it and copy everything inside into your FishFryer folder, replacing the old files.
+3. Open `chrome://extensions` and click ↻ (Reload) on FishFryer.
+
+Use the same folder: Chrome keeps your saved analyses and settings with the extension, and a
+copy loaded from another folder counts as a different extension. The live-game guard doesn't
+look at the date and keeps working either way.
+
 ## Privacy
 
 FishFryer talks to one server: `api.chess.com`, one request at a time with at least 300 ms
@@ -342,6 +356,8 @@ The engine and the opening list run inside the extension; positions are never se
 Explorer). Nothing about the games you analyse changes the typical values: those are fixed,
 measured values that ship with the extension (see [docs/calibration.md](docs/calibration.md)).
 Your username and the statuses and titles it looked up are stored in your browser only.
+Each release's end date (see *Updating*) is compared with this computer's clock; nothing is
+sent anywhere to check it.
 The popup reads the address and title of the active tab, only when it's a chess.com page,
 to offer that game; nothing about the tab is sent anywhere. The last 20 games opened in the
 Replay Theater (players, rating and level) are kept in extension storage for its *Recent* list.
@@ -372,6 +388,11 @@ Theater (including its layout rules and a scan with the real engine), the toolba
 end, and last, a restart with a live game already open. Extensions need a headed browser; on Linux without a
 screen, use `xvfb-run`. Set `E2E_SHOTS=<folder>` to save screenshots, and
 `E2E_ONLY=theater,player` (suite names) to run only some suites.
+
+To make a release: `node tools/release.mjs 1.0.0` sets the version, sets the end date to 60
+days from today (`--days` to change it) and writes `dist/fishfryer-1.0.0.zip` for the GitHub
+release (the extension without tests and tools). The browser tests refuse to run once the
+date in `shared/release.js` has passed, since every page would show only the notice.
 
 The engine and chess.js are committed so the extension loads as-is. To update them:
 `npm install`, then `npm run vendor` (see `engine/NOTICE.md`).
