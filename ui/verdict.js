@@ -280,22 +280,3 @@ export function patternText(p) {
   }
   return "";
 }
-
-// The old player overview's helpers, until it moves to kvList, levelPhrase and statRows.
-export function rawList(rows) {
-  const dl = el("dl", { className: "raw" });
-  for (const [label, value, title] of rows) dl.append(el("dt", { textContent: label, title: title || "" }), el("dd", { textContent: value }));
-  return dl;
-}
-
-// The old pages' pill (theme.css / common.css). The house pages use levelPhrase.
-export function levelBadge(level, z) {
-  const badge = el("span", { className: `level ${level || ""}`, textContent: level ? LEVELS[level] : "Pending" });
-  if (z !== null && z !== undefined) badge.title = `Combined score: ${z.toFixed(1)} standard deviations from typical`;
-  return badge;
-}
-
-// The old form, for the signals alone.
-export function signalsTable(signals, heads) {
-  return statsTable(statRows({ signals }), heads);
-}

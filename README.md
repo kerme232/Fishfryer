@@ -7,7 +7,7 @@ Open source under GPL-3.0. Not affiliated with chess.com.
 
 > **Status: all six steps built, pre-flight audit done (0.7.0).** The killswitch, the ban
 > tracker, Stockfish analysis of finished games, the comparison with each player's rating,
-> the player overview, and the Replay Theater with its 15-game archive scan work. Nothing has
+> the player overview, and the Replay Theater with its 30-game archive scan work. Nothing has
 > been tested against real chess.com pages yet, only against mock pages that imitate them.
 
 ## What it does today
@@ -31,7 +31,8 @@ are *typical*, *unusual* or *very unusual* for that rating. See [How the compari
 works](#how-the-comparison-works). Both players always get exactly the same treatment.
 
 **Player overview.** Every game analysed on this computer for one player, in one place: each
-game's level, the same numbers pooled across all their games (more games, less chance; see
+game's level, the same numbers pooled across their latest 30 games of one time control, as
+the Replay Theater pools them (more games, less chance; see
 [Across several games](#across-several-games)), the account's status on chess.com, and two
 charts for any one game: centipawns lost move by move (with the typical value for the
 rating, and any sudden change marked), and time per move grouped by how hard the move was.
@@ -41,11 +42,11 @@ chess.com profile; FishFryer itself reports nothing and exports nothing.
 **Replay Theater.** A one-screen workstation for a player's finished games, in three panes.
 
 - **Left, archive scanner.** Enter a username and press Scan: FishFryer reads the player's
-  latest 15 finished standard games from chess.com's monthly archives and analyses each one
-  that hasn't been analysed yet (Stockfish, depth 16, top 3 lines), one at a time. Each row
-  shows the opponent, time control, result and the game's level as a square tag
-  (`TYPICAL`, `UNUSUAL`, `V.UNUSUAL`, or `FEW MOVES` when there's too little to judge). Above the
-  list, the same numbers pooled across every analysed game.
+  latest 30 finished standard games of one time control from chess.com's monthly archives
+  and analyses each one that hasn't been analysed yet (Stockfish, depth 16, top 3 lines),
+  one at a time. Each row shows the opponent, time control, result and the game's level as
+  a square tag (`TYPICAL`, `UNUSUAL`, `V.UNUSUAL`, or `FEW MOVES` when there's too little to
+  judge). Above the list, the same numbers pooled across every analysed game.
 - **Center, board and telemetry.** Player bars above and below the board (name, rating, time
   left, time on the latest move), transport controls, and three tracks on one shared ply axis:
   the evaluation, the centipawns lost on each move, and the seconds spent on each move. Click
@@ -180,7 +181,7 @@ analyses repeatable. Depths: 16 for the Replay Theater's scans, 18 for a game op
 popup and for the analysis page's standard setting, 20 for its deep setting. In Chromium on
 one core of the test machine (a 2.3 GHz server core), a 71-position game took about 3 minutes
 at depth 16 and 5 at 18, against 10 seconds for the small "lite" build at depth 12 that
-FishFryer used before. A full scan of 15 games therefore takes a while: it runs in the
+FishFryer used before. A full scan of 30 games therefore takes a while: it runs in the
 background, saves as it goes, and carries on where it stopped. Games analysed by the old
 engine are analysed again.
 
@@ -283,7 +284,8 @@ team sees far more data than any extension can.
 
 ### Across several games
 
-The player overview pools a player's telling moves from every analysed game (each game
+The player overview pools a player's telling moves from their latest 30 analysed games of
+one time control, the most played first, the same games the Replay Theater pools (each game
 compared with the typical value for the rating and time control it was played at). More
 games make chance matter less, but one thing doesn't average out: how strong a player
 really is compared with their rating. A fast improver or a new account plays above their
@@ -427,7 +429,7 @@ forensics/moments.js           anomalies (only moves, freezes, shift windows) an
 vendor/chess.js                move rules (BSD-2, see vendor/NOTICE.md)
 ui/bans.html, bans.js          the ban tracker
 ui/game.html, game.js          the analysis page
-ui/player.html, player.js      the player overview
+ui/player.html, .js, .css      the player overview
 ui/player-data.js              loads a player's analysed games (overview and theater)
 ui/theater.html, .js, .css     the Replay Theater
 ui/scan.js                     the theater's archive scan: latest games, or one game by number
