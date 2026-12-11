@@ -17,8 +17,16 @@ import theater from "./suites/theater.js";
 import board from "./suites/board.js";
 import popup from "./suites/popup.js";
 import existingTabs from "./suites/existing-tabs.js";
+import expiry from "./suites/expiry.js";
+import { releaseStatus, EXPIRES } from "../../shared/release.js";
 
-const suites = [killswitchAndBans, analysis, player, theater, board, popup, existingTabs]; // existingTabs reloads the extension: keep it last
+const suites = [killswitchAndBans, analysis, player, theater, board, popup, expiry, existingTabs]; // existingTabs reloads the extension: keep it last
+
+if (releaseStatus().state === "expired") {
+  console.error(`This copy expired on ${EXPIRES} (shared/release.js), so every page would only show the out-of-date notice.`);
+  console.error("Set a later date there (tools/release.mjs does it on every release) and run again.");
+  process.exit(1);
+}
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");

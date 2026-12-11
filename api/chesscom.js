@@ -8,7 +8,9 @@
 //   - backs off exponentially on 429 and on chess.com's temporary 5xx answers,
 //     never sooner than its Retry-After header says.
 // A page must hand its LockClient to useLock() before the first request; without one,
-// every request is refused.
+// every request is refused. An out-of-date copy (shared/release.js) refuses every request too.
+
+import { isExpired, EXPIRED_MESSAGE } from "../shared/release.js";
 
 export const API_BASE = "https://api.chess.com/pub";
 const USERNAME = /^[A-Za-z0-9_-]{2,30}$/;
@@ -81,6 +83,7 @@ export const stats = { requests: 0, retries: 0, cancelledByLock: 0 };
 
 // One HTTP request with the lock watching it. Returns { status, retryAfter, body }.
 async function attempt(url, signal) {
+  if (isExpired()) throw new ApiError(EXPIRED_MESSAGE, 0);
   if (!gate) throw new ApiError("FishFryer refuses to call chess.com before the live-game lock is connected.", 0);
   for (;;) {
     await gate.waitUnlocked(signal);
