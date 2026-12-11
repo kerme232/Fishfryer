@@ -425,7 +425,7 @@ ui/calibration-notes.js        plain-language notes on the measured values and r
 ui/telemetry.js                the three tracks under the board (SVG, click and drag to scrub)
 ui/fonts/                      JetBrains Mono (OFL-1.1, see ui/fonts/NOTICE.md)
 ui/board.js                    the board: pieces and last-move squares, nothing else
-ui/pieces/                     piece images (cburnett, GPL-2.0+, see ui/pieces/NOTICE.md)
+ui/pieces/                     piece images (mpchess, GPL-3.0, see ui/pieces/NOTICE.md)
 ui/charts.js                   SVG charts: loss per move, time by difficulty (hover + keyboard)
 ui/verdict.js, common.css      level badges, signals table, shared page styles
 ui/theme.css                   colours and base styles
@@ -445,5 +445,5 @@ Next: testing against real chess.com pages.
 
 GPL-3.0. See [LICENSE](LICENSE). Bundles Stockfish (GPL-3.0), chess.js (BSD-2-Clause),
 opening names and positions from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)
-(CC0 1.0), the cburnett chess pieces by Colin M.L. Burnett as used by Lichess (GPL-2.0 or
-later), and the JetBrains Mono font (SIL Open Font License 1.1).
+(CC0 1.0), the mpchess chess pieces by Maxime Chupin (GPL-3.0), and the JetBrains Mono font
+(SIL Open Font License 1.1).

@@ -118,9 +118,10 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .board { position: relative; width: 100%; aspect-ratio: 1; }
 .board-grid { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: 100%; height: 100%; user-select: none; }
 .sq { position: relative; }
-.sq.light { background: #dee3e6; }
-.sq.dark { background: #8ca2ad; }
-.sq.last::before { content: ""; position: absolute; inset: 0; background: rgba(205, 210, 106, .55); animation: sq-in .16s ease-out; }
+/* The familiar green-and-cream board, with the move just played in yellow. */
+.sq.light { background: #eeeed2; }
+.sq.dark { background: #769656; }
+.sq.last::before { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 51, .5); animation: sq-in .16s ease-out; }
 /* A king in check: a red square under it that flashes as the check lands; deeper red for mate. */
 .sq.check::after { content: ""; position: absolute; inset: 0; background: rgba(220, 60, 61, .55); animation: check-in .5s ease-out; }
 .sq.mate::after { background: rgba(220, 60, 61, .85); }
@@ -128,7 +129,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .sq img { position: relative; z-index: 1; display: block; width: 100%; height: 100%; pointer-events: none; will-change: transform; }
 .sq img.ghost { position: absolute; inset: 0; }
 .sq img.moving { z-index: 3; }
-.coord { position: absolute; font-family: var(--mono); font-size: 9px; font-weight: 600; line-height: 1; pointer-events: none; z-index: 2; }
+.coord { position: absolute; font-family: var(--sans); font-size: clamp(9px, 1.55cqmin, 14px); font-weight: 700; line-height: 1; pointer-events: none; z-index: 2; }
 .mark { position: absolute; top: 2px; right: 2px; z-index: 4; min-width: 15px; padding: 2px 3px; border-radius: 2px; font: 600 10px/1 var(--mono); text-align: center; color: #fff; pointer-events: none; animation: mark-in .25s ease-out; }
 .mark.win { background: var(--shift); }
 .mark.loss { background: var(--crit); }
@@ -136,10 +137,10 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 @keyframes sq-in { from { opacity: 0; } }
 @keyframes check-in { 0% { opacity: 0; } 30% { opacity: 1; } 60% { opacity: .45; } 100% { opacity: 1; } }
 @keyframes mark-in { from { opacity: 0; transform: scale(.6); } }
-.coord.rank { top: 2px; left: 2px; }
-.coord.file { bottom: 2px; right: 3px; }
-.sq.light .coord { color: #8ca2ad; }
-.sq.dark .coord { color: #dee3e6; }
+.coord.rank { top: 3px; left: 3px; }
+.coord.file { bottom: 3px; right: 4px; }
+.sq.light .coord { color: #769656; }
+.sq.dark .coord { color: #eeeed2; }
 
 .pbar { display: flex; align-items: center; gap: 8px; height: 28px; font-size: 12px; }
 .pbar .chip { width: 10px; height: 10px; border: 1px solid var(--edge); flex: none; }

@@ -187,6 +187,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
   if (shots) {
     await page.click(`#pgn .mv[data-ply="${ANOMALY_PLIES.onlyFound}"]`);
     await page.mouse.move(0, 0);
+    await until(() => page.evaluate(() => document.getAnimations().every((a) => a.playState !== "running")), 3000, 20); // pieces landed
     await page.screenshot({ path: path.join(shots, "theater.png") });
   }
 
