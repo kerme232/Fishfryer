@@ -93,7 +93,7 @@ over. Open it from the toolbar popup or from the player overview.
 
 **Killswitch.** Whenever a live game is on screen in any chess.com tab, FishFryer locks:
 nothing runs, scans pause, the engine is switched off mid-search, and the toolbar icon turns
-grey with a small padlock. Its tooltip says why. Work continues from the same position once
+grey with a small amber padlock. Its tooltip says why. Work continues from the same position once
 the game is over, and the icon is back in full colour. A chess.com game page counts as live
 while it loads (the safe choice), so a finished game can show the grey icon until its clocks
 and result have appeared.
@@ -373,11 +373,11 @@ The engine and chess.js are committed so the extension loads as-is. To update th
 `npm install`, then `npm run vendor` (see `engine/NOTICE.md`).
 
 The toolbar icon's two states, `icons/icon-active.png` (full colour) and
-`icons/icon-locked.png` (dimmed grey with a padlock), each have a 32-pixel version
+`icons/icon-locked.png` (dimmed grey with an amber padlock), each have a 32-pixel version
 (`icon-active@2x.png`, `icon-locked@2x.png`): Chrome shows the 16 px image pixel for pixel
-on screens at 100%, the 32 px one at 200%, and shrinks the 32 px one in between. `node scripts/build-icons.js` makes them from
-`icons/icon16.png` and `icon32.png`; the padlock is drawn pixel by pixel for each size in
-that script.
+on screens at 100%, the 32 px one at 200%, and shrinks the 32 px one in between.
+`node scripts/build-icons.js` makes them from `icons/icon16.png` and `icon32.png`; the
+padlock is drawn pixel by pixel for each size in that script.
 
 The opening list is generated from Lichess's chess-openings TSV files:
 `node scripts/build-book.js [folder with a.tsv … e.tsv]` (without a folder it downloads them

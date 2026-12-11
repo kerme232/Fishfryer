@@ -1,7 +1,7 @@
 // Makes the toolbar icon's two states (shown by background/toolbar-icon.js):
 //
 //   icons/icon-active.png, icon-active@2x.png   full colour: icon16.png and icon32.png as they are
-//   icons/icon-locked.png, icon-locked@2x.png   the same icons dimmed to grey, with a small padlock
+//   icons/icon-locked.png, icon-locked@2x.png   the same icons dimmed to grey, with a small amber padlock
 //
 //   node scripts/build-icons.js
 //
@@ -19,52 +19,69 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // ---- the design --------------------------------------------------------------------------
 // The grey: Rec. 709 luma, CONTRAST around mid-grey, then LIGHTEN toward white (Chrome's own
-// look for a disabled extension lightens by 0.2), then the opacity times ALPHA.
-export const DIM = { contrast: 1, lighten: 0.2, alpha: 0.6 };
+// look for a disabled extension lightens by 0.2), then the opacity times ALPHA. The extra
+// contrast keeps the board and the fish readable once grey; at 72% opacity the icon looks
+// faded on light toolbars and is no brighter than the colour icon on dark ones.
+export const DIM = { contrast: 1.35, lighten: 0.2, alpha: 0.72 };
 
-// Each character of a padlock row is looked up here: a colour drawn over the grey icon,
-// "clear" to cut the icon away (a transparent gap), or "." to leave the icon as it is.
+// The padlock is the only colour left: the popup's "locked" amber with a dark brown outline.
+// The outline gives it its shape on light toolbars and the amber on dark ones, and it still
+// reads in grey or with colour blindness. Each character of a padlock row is looked up here:
+// a colour drawn over the grey icon, "clear" to cut the icon away (a transparent gap), or
+// "." to leave the icon as it is.
 export const PALETTE = {
-  O: [32, 33, 36, 255],
-  W: [248, 249, 250, 255],
+  O: [51, 34, 0, 255], // outline, shackle opening and keyhole: #332200
+  A: [251, 179, 21, 255], // amber: #fbb315, the popup's colour for "locked"
+  // Where the round arch crosses a pixel: 58% amber and 42% outline, mixed in linear light.
+  e: [199, 141, 14, 255],
+  // The outline at 80%, 60% and 30% over the grey icon, to round the corners.
+  "+": [51, 34, 0, 204],
+  o: [51, 34, 0, 153],
+  ",": [51, 34, 0, 77],
 };
 
-// The padlock at each size, placed with its top-left corner at (x, y).
+// The padlock at each size, placed with its top-left corner at (x, y): 7 x 9 pixels at 16 px
+// and 14 x 18 at 32 px, in the bottom-right corner where Chrome puts badges, with its left
+// edge clear of the fish's head and eye. The shackle stands on legs two pixels tall at 16 px
+// so its opening shows; with shorter legs it read as a cap on a box.
 export const LOCKS = {
   16: {
     x: 9,
-    y: 8,
+    y: 7,
     rows: [
-      "..OOO..",
-      ".OWWWO.",
-      ".OWOWO.",
-      "OOOOOOO",
-      "OWWWWWO",
-      "OWWOWWO",
-      "OWWWWWO",
-      "OOOOOOO",
+      ".,OOO,.",
+      ".OAAAO.",
+      ".OAOAO.",
+      ".OAOAO.",
+      "oOOOOOo",
+      "OAAAAAO",
+      "OAAOAAO",
+      "OAAAAAO",
+      "oOOOOOo",
     ],
   },
   32: {
     x: 18,
-    y: 16,
+    y: 14,
     rows: [
-      "....OOOOOO....",
-      "....OOOOOO....",
-      "..OOWWWWWWOO..",
-      "..OOWWWWWWOO..",
-      "..OOWWOOWWOO..",
-      "..OOWWOOWWOO..",
+      "....,+OO+,....",
+      "...oOOOOOOo...",
+      "..,OOeAAeOO,..",
+      "..+OeAAAAeO+..",
+      "..OOAAOOAAOO..",
+      "..OOAAOOAAOO..",
+      "..OOAAOOAAOO..",
+      "..OOAAOOAAOO..",
+      ",OOOOOOOOOOOO,",
       "OOOOOOOOOOOOOO",
+      "OOAAAAAAAAAAOO",
+      "OOAAAAAAAAAAOO",
+      "OOAAAAOOAAAAOO",
+      "OOAAAAOOAAAAOO",
+      "OOAAAAAAAAAAOO",
+      "OOAAAAAAAAAAOO",
       "OOOOOOOOOOOOOO",
-      "OOWWWWWWWWWWOO",
-      "OOWWWWWWWWWWOO",
-      "OOWWWWOOWWWWOO",
-      "OOWWWWOOWWWWOO",
-      "OOWWWWWWWWWWOO",
-      "OOWWWWWWWWWWOO",
-      "OOOOOOOOOOOOOO",
-      "OOOOOOOOOOOOOO",
+      ",OOOOOOOOOOOO,",
     ],
   },
 };
