@@ -22,12 +22,13 @@ export function terminalOf(fen) {
 
 const sideOf = (fen) => fen.split(" ")[1] === "b" ? "b" : "w";
 
-export async function analysePosition(engine, fen, depth) {
+// multipv: how many of the engine's best lines to keep (the calibration tries others).
+export async function analysePosition(engine, fen, depth, multipv = MULTIPV) {
   const sideToMove = sideOf(fen);
   const { terminal, legal } = terminalOf(fen);
   if (terminal) return { depth, legal, terminal, sideToMove, lines: [] };
-  const expect = Math.min(MULTIPV, legal);
-  const result = await engine.analyse(fen, { depth, multipv: MULTIPV, expect });
+  const expect = Math.min(multipv, legal);
+  const result = await engine.analyse(fen, { depth, multipv, expect });
   const sign = sideToMove === "w" ? 1 : -1; // UCI scores are from the side to move
   const lines = result.lines.map((info) => ({
     uci: info.pv[0],
@@ -38,7 +39,7 @@ export async function analysePosition(engine, fen, depth) {
 
 // fens: every position of the game. results: already known positions (index -> result),
 // filled in place. onPosition(index, result) after each one.
-export async function analyseGame(fens, { engine, lock, depth, signal, results = [], onPosition } = {}) {
+export async function analyseGame(fens, { engine, lock, depth, signal, results = [], onPosition, multipv = MULTIPV } = {}) {
   let fresh = true;
   for (let i = 0; i < fens.length; i++) {
     if (results[i]) continue;
@@ -51,7 +52,7 @@ export async function analyseGame(fens, { engine, lock, depth, signal, results =
           await engine.newGame();
           fresh = false;
         }
-        results[i] = await analysePosition(engine, fens[i], depth);
+        results[i] = await analysePosition(engine, fens[i], depth, multipv);
         break;
       } catch (err) {
         if (err instanceof EngineKilled && !signal?.aborted) continue; // killed by the lock: try again when safe

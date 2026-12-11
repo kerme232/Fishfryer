@@ -169,7 +169,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
     values: [...document.querySelectorAll("#metrics dd")].map((d) => d.textContent),
   }));
   check("verdict strip: level and headline", /Mover/.test(v.subject) && v.tag === "V.UNUSUAL" && v.text === "WHOLE GAME · 18 TELLING MOVES", JSON.stringify(v));
-  check("…four raw metrics", v.labels.join() === "CPL,TOP-1,ONLY-MOVES,CLK SD" && v.values[2] === "1/2", JSON.stringify(v));
+  check("…eight metrics, the advanced ones included", v.labels.join() === "CPL,TOP-1,TOP-3,ONLY-MOVES,Z-SCORE,TURNING,CLK ENTROPY,IPR" && v.values[3] === "1/2" && /^[+\u2212]?\d+\.\d$/.test(v.values[4]), JSON.stringify(v));
   const words = await page.$eval("#app", (e) => e.textContent);
   check("no verdict words: nothing says cheat, engine use or clean", !/cheat|toggl|clean|engine user|engine correlation/i.test(words));
   await page.click("#reportGuide");
@@ -299,11 +299,12 @@ export default async function theater({ context, ext, check, until, sleep, shots
   const after = await freshTag();
   check("live game during a scan: the page hides and the analysis stops", hidden && before === after && /^\d+\/21$/.test(before), `${before} -> ${after}`);
   await live2.close();
-  const finished = await until(async () => /Latest 3 games: 1 analysed now, 2 already analysed/.test(await page.textContent("#scanStatus")), 400000, 500);
+  const finished = await until(async () => /Latest 3 rapid games: 1 analysed now, 2 already analysed/.test(await page.textContent("#scanStatus")), 400000, 500);
   check("…and finishes once the game is over", finished, await page.textContent("#scanStatus"));
   const freshDone = await page.$eval("#games li:first-child .g", (b) => ({ disabled: b.disabled, tag: b.querySelector(".tag").textContent, opp: b.querySelector(".opp").textContent }));
   check("the new game gets a level and can be replayed", !freshDone.disabled && /^(TYPICAL|UNUSUAL|V\.UNUSUAL|FEW MOVES)$/.test(freshDone.tag) && /Tester/.test(freshDone.opp), JSON.stringify(freshDone));
-  check("the pooled line counts the games", /ACROSS \d GAMES?/.test(await page.textContent("#pooled")));
+  const pooled = await page.textContent("#pooled");
+  check("the pooled line counts one time control's games", /ACROSS 3 RAPID GAMES/.test(pooled), pooled);
 
   check("no script errors on the page", errors.length === 0, errors.slice(0, 3).join(" | "));
 

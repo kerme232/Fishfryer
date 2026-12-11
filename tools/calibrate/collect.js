@@ -2,6 +2,12 @@
 //
 //   NODE_USE_ENV_PROXY=1 node tools/calibrate/collect.js <data folder>
 //
+// Settings, from the environment: TIME_CLASSES (bullet,blitz,rapid), OWNERS per time class and
+// rating band (8), GAMES per owner (4) and MONTHS of archives to look back over (2). A sample of
+// 30 games per owner, to check how scores add up across many games, needs more months:
+//
+//   OWNERS=1 GAMES=30 MONTHS=6 NODE_USE_ENV_PROXY=1 node tools/calibrate/collect.js <other folder>
+//
 // Picks players ("owners") across rating bands and time classes and keeps each owner's
 // latest few rated standard games of that time class. Starting points: random players from a
 // few countries' public lists, and the opponents of titled players (for the higher bands).
@@ -20,8 +26,8 @@ import { get, enc, usable, recentGames, counter } from "./api.js";
 export const TIME_CLASSES = (process.env.TIME_CLASSES || "bullet,blitz,rapid").split(",");
 export const BANDS = [200, 400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000]; // [b, b + 200)
 const OWNERS_PER_BUCKET = Number(process.env.OWNERS || 8);
-const GAMES_PER_OWNER = 4;
-const MONTHS_BACK = 2;
+const GAMES_PER_OWNER = Number(process.env.GAMES || 4);
+const MONTHS_BACK = Number(process.env.MONTHS || 2);
 const COUNTRIES = ["IS", "NZ", "NO", "IE", "FI", "DK", "SG", "ZA", "PT", "CZ"];
 const TITLED = ["CM", "NM", "WCM", "WFM", "FM"];
 

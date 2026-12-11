@@ -21,6 +21,13 @@
     <aside class="pane left" aria-label="Archive scanner">
       <form id="scanForm" class="search">
         <input id="user" name="user" placeholder="chess.com username" autocomplete="off" spellcheck="false" aria-label="chess.com username">
+        <select id="tc" aria-label="Time control to scan" title="Which games to scan: the latest 30 of one time control">
+          <option value="">Most played</option>
+          <option value="bullet">Bullet</option>
+          <option value="blitz">Blitz</option>
+          <option value="rapid">Rapid</option>
+          <option value="daily">Daily</option>
+        </select>
         <button id="scan" type="submit">Scan</button>
         <button id="stopScan" type="button" hidden>Stop</button>
       </form>
@@ -108,7 +115,7 @@
     <div class="dlgbody">
       <p><b>Nothing here is a finding.</b> FishFryer compares a player's moves with what's typical at their rating and time control, and points at moves worth a second look. It never says why a move was played. One game proves nothing; strong players have great games.</p>
       <h3>Level</h3>
-      <p>Average loss, engine top-move share and only moves found, each compared with <span id="aboutBasis">what's typical at the player's rating</span> and combined into one number. <span class="tag lvl-unusual">UNUSUAL</span> means 2 or more standard deviations from typical, <span class="tag lvl-very-unusual">V.UNUSUAL</span> 3 or more, otherwise <span class="tag lvl-typical">TYPICAL</span>. <span id="aboutRates">In simulations about 2.5% of honest players' games come out unusual or more, and about 0.1% very unusual.</span> A player who is better than their rating (a new account, a fast improver) will often look unusual.</p>
+      <p>Average loss, engine top-move share, how often one of the engine's first three choices was played, only moves found and how varied the move times were, each compared with <span id="aboutBasis">what's typical at the player's rating</span> and combined into one number, the <b>Z-SCORE</b>. Under it: about how many ordinary players of the same rating score that high or higher (1 in 40, 1 in 2,000…). <span class="tag lvl-unusual">UNUSUAL</span> means 2 or more standard deviations from typical, <span class="tag lvl-very-unusual">V.UNUSUAL</span> 3 or more, otherwise <span class="tag lvl-typical">TYPICAL</span>. <span id="aboutRates">In simulations about 2.5% of honest players' games come out unusual or more, and about 0.1% very unusual.</span> A player who is better than their rating (a new account, a fast improver) will often look unusual.</p>
       <h3>The headline</h3>
       <p><span class="num">MOVES 31–42 · TOP-1 92% (TYP 37%)</span> appears when the game has a sudden lasting improvement: a change point in the centipawn loss that passes a permutation test (p&nbsp;&lt;&nbsp;0.01), after which the player lost at most 15&nbsp;cp a move over at least 8 telling moves. TOP-1 is how often the engine's first choice was played in that stretch, TYP what a typical player of the same rating would play on those same moves. Otherwise the headline describes the whole game.</p>
       <h3>Anomalies</h3>
@@ -118,8 +125,15 @@
         <dt><i class="sw shift"></i>SHIFT</dt><dd>The moves after the change point described above.</dd>
         <dt><i class="sw plateau"></i>3–8s RUN</dt><dd>Six or more of a player's own moves in a row, each taking 3 to 8 seconds. Shown on the clock track only: plenty of people play at a steady pace.</dd>
       </dl>
+      <h3>The other numbers</h3>
+      <dl class="defs">
+        <dt>TOP-3</dt><dd>How often one of the engine's first three choices was played. A weaker engine, or a player who takes the engine's second choice now and then, still shows here.</dd>
+        <dt>TURNING</dt><dd>Turning points found, of those faced: the player was worse or level (between 4 pawns down and 1 pawn up) and one move was more than 2 pawns better than every other. TYP is how many a typical player of this rating finds in those very positions. Someone who looks up only a move or two a game would look them up here. One game says almost nothing; across the scanned games, finding far more of them than is typical is shown as <span class="tag lvl-unusual">TURNING PTS</span>.</dd>
+        <dt>CLK ENTROPY</dt><dd>How varied the move times were, in bits (the spread of the logarithm of the seconds per move, on moves after the opening made with time in hand). People mix quick replies with long thinks; evenly spaced moves score low. TYP is what's typical for the rating, time control and number of moves.</dd>
+        <dt>IPR</dt><dd>Performance rating from the moves alone, over the player's analysed games of this time control: the rating at which those moves would be exactly typical, with the range of ratings they'd still fit. A few games fit almost any rating, so it's shown only once the range is narrower than 1,000 points.</dd>
+      </dl>
       <h3>Columns</h3>
-      <p><b>CPL</b>: centipawns lost by the move against the engine's best, dimmed when the move doesn't count (book, forced, or the game already decided). <b>TIME</b>: seconds spent, from the game's clock. <b>CLK SD</b>: how much the player's time per move varied. <b>Δ1→2</b>: how far the engine's best move was ahead of its second best. <b>FINDS</b> (in the line under the board): how often a typical player of the mover's rating plays the engine's first choice in a position like this one, from the move's difficulty, the clock and the rating.</p>
+      <p><b>CPL</b>: centipawns lost by the move against the engine's best, dimmed when the move doesn't count (book, forced, or the game already decided). <b>TIME</b>: seconds spent, from the game's clock. <b>Δ1→2</b>: how far the engine's best move was ahead of its second best. <b>FINDS</b> (in the line under the board): how often a typical player of the mover's rating plays the engine's first choice in a position like this one, from the move's difficulty, the clock and the rating.</p>
       <p class="dim">Engine: Stockfish 19 (full size) in your browser, top 3 lines. Scans run at depth 16 and a game opened from the popup at depth 18; games analysed on the analysis page may be deeper. Typical values are measured on games of randomly chosen chess.com players, analysed the same way (docs/calibration.md in FishFryer's repository).</p>
     </div>
   </dialog>

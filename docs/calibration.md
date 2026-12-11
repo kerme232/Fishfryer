@@ -84,7 +84,12 @@ the fitting.
    - how decided the position is (how far the win chance is from 50%);
    - the clock: the share of the starting time left, and a step below 10% (daily games have
      none);
-   - the move number (log) and the player's rating.
+   - the move number (log) and the player's rating;
+   - whether the position is a turning point: the player to move is worse or level (between 4
+     pawns down and 1 pawn up) and the best move is more than 2 pawns better than every other.
+
+   A third model, logistic on the same inputs, gives the chance of playing one of the
+   engine's first three choices.
 
    A player's expected number of top moves in a game is then the sum of these chances, and
    chance alone spreads it by the sum of p(1 − p): finding a hard move counts for a lot,
@@ -108,11 +113,24 @@ the fitting.
    estimate over 200 resamples of the picked players, so a part that this many games can't
    pin down is taken as bigger rather than smaller. A part taken too small would make honest
    players look unusual, above all when several of their games are judged together.
-4. **How closely the three signals go together**: their correlation in single games, and how
-   much it grows across a player's games (where they increasingly measure the same thing:
-   true strength).
+4. **Move times.** How varied a player's move times are: the spread (standard deviation) of
+   the logarithm of the seconds per move, on the moves after the opening made with time in
+   hand (not in time trouble), in games with at least 10 such moves. Its typical value comes
+   from a least-squares fit per time class on the rating, the number of such moves (log) and
+   the time control (log of the base time plus 40 increments). The signal is how much more
+   even the times were than that; it has no chance part of its own, only the game and player
+   parts above. Shown as "clock entropy" in bits (the entropy of a bell curve that wide).
+5. **How closely the signals go together**: the correlation of every pair of the five signals
+   (average loss, top move, one of the top three, only moves, move times) in single games, and
+   how much it grows across a player's games (where they increasingly measure the same thing:
+   true strength). Growth is never taken as negative: a correlation taken too small would make
+   honest players' combined numbers look more unusual.
 
 ## How it was checked
+
+Everything below was decided before looking at the accounts closed for fair-play violations
+analysed later: the measures that are combined were chosen on 128 of their player-games (with
+the honest games), and the closed accounts' games analysed after that serve as a fresh check.
 
 - **False alarms** were measured on honest games the model hadn't seen: the picked players
   were split into five groups, and each group's games (with their opponents) were judged by a
@@ -131,6 +149,40 @@ the fitting.
   and caught more (see the results). Its predictions were also scored on players it wasn't
   fitted on: the log loss of its top-move chances, and how far games' average losses strayed
   from what it expected, against the same for the rating alone.
+- **A move or two a game.** Honest games again, with only one or two of the player's moves
+  swapped for the engine's first choice, at tense moments: the player not more than a pawn
+  ahead and one move clearly best (8 or more win-chance points), the bigger leads more likely
+  to be picked.
+- **Many games of one player.** A separate sample of 30 recent games of one time control
+  from each of 30 more players (one per time control and 200-point band), never fitted on,
+  judged 5, 10, 20 and 30 games at a time: honest, and with engine moves swapped in as above.
+  This is what the turning-point pattern and the levels over many games rest on.
+- **Performance rating.** On honest games the model hadn't seen: how often the player's own
+  rating falls inside the range, how far the estimate is from it, and how wide the range is,
+  for one game, a player's few games and 5 to 30 games.
+
+### Tried and not used
+
+- **A softmax over the engine's lines** (a chance for each of the engine's three lines and for
+  "any other move", with the rating setting how sharply the better lines are preferred), as in
+  Regan's method. On players it wasn't fitted on it predicted both "top move" and "one of the
+  top three" slightly worse than the logistic models above (log loss 0.5737 against 0.5710 for
+  the top move in blitz, 0.5858 against 0.5836 for the top three), so the logistic models are
+  used.
+- **The likelihood of the moves under that model as a z-score.** Playing the engine's move can
+  lower it: in many positions "some other move" is likelier for a human than the engine's
+  first choice. Engine use moved it the wrong way (−0.18 on average for the closed accounts).
+- **Turning points against routine moves** (how much better the player did at turning points
+  than elsewhere). The closed accounts showed no difference (−0.04 on average): they did as
+  well elsewhere. Counting turning points found against what's typical in those very positions
+  is what's kept.
+- **"Faster on hard moves than on easy ones."** Honest players already are, in about 60% of
+  the hard moves they find in blitz and rapid (often a piece left hanging), and the closed
+  accounts were no faster.
+- **"No move under 1.2 s and none of 35 s or more."** True of 13% of honest players' rapid
+  games and 4% of blitz ones (never in bullet, where 35 s is a quarter of the clock). The
+  spread of the move times is used instead.
+- **Five engine lines instead of three.** See the results for the comparison.
 
 ## Results
 

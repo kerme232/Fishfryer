@@ -2,6 +2,7 @@
 // badges, the signals table and the wording of the patterns.
 
 import { LEVELS } from "../forensics/score.js";
+import { bits, bitsText } from "./forensic-text.js";
 
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -69,11 +70,23 @@ export const SIGNALS = {
     value: (s) => fmtPct(s.value),
     typical: (s) => `${fmtPct(s.expected)} ± ${Math.round(s.sd * 100)}`,
   },
+  top3: {
+    label: "One of the engine's top 3",
+    title: "Share of telling moves where the player chose one of the engine's first three choices. A weaker engine, or picking the engine's second choice now and then, still shows here.",
+    value: (s) => fmtPct(s.value),
+    typical: (s) => `${fmtPct(s.expected)} ± ${Math.round(s.sd * 100)}`,
+  },
   only: {
     label: "Only moves found",
     title: "Positions where only one move kept the balance, and it wasn't an obvious one (out of check, or a recapture).",
     value: (s) => `${s.found} of ${s.faced}`,
     typical: (s) => `${fmtPct(s.expected)} ± ${Math.round(s.sd * 100)}`,
+  },
+  clock: {
+    label: "Move-time variety",
+    title: "How varied the move times were (after the opening, with time in hand), in bits: people mix quick replies with long thinks; evenly spaced moves score low.",
+    value: (s) => `${bitsText(bits(s.value))} bits`,
+    typical: (s) => `${bitsText(bits(s.expected))} bits`,
   },
 };
 
@@ -83,6 +96,9 @@ export function patternText(p) {
       ? `After a ${fmtSecs(p.pause.spent)} think on move ${p.pause.moveNumber}, in a worse position (${Math.round(p.pause.winBefore)}% win chance), the play changed. `
       : "The play changed partway through. ";
     return `${lead}From move ${p.fromMove} on: ${Math.round(p.after)} cp lost per move over ${p.movesAfter} telling moves, against ${Math.round(p.before)} before. A change this clear turns up by chance ${chance(p.p)}.`;
+  }
+  if (p.id === "turning-points") {
+    return "Across these games, far more turning points were found than is typical for the rating: positions where the player was worse or level and one move was more than 2 pawns better than the rest.";
   }
   if (p.id === "flat-time") {
     return `Found ${p.found} of ${p.hard} hard only-moves at a steady ${fmtSecs(p.medianFound)} each, no slower than easy moves (${fmtSecs(p.medianEasy)}). Most players slow down for these and miss more of them.`;
@@ -96,7 +112,7 @@ export function signalsTable(signals, [thisHead, typicalHead, typicalTitle]) {
     el("thead", {}, el("tr", {},
       el("th", {}), el("th", { textContent: thisHead }), el("th", { textContent: typicalHead, title: typicalTitle }),
       el("th", { textContent: "vs typical", title: "Standard deviations more engine-like than typical (positive) or less (negative)" }))),
-    el("tbody", {}, ...signals.map((s) => {
+    el("tbody", {}, ...signals.filter((s) => SIGNALS[s.id]).map((s) => {
       const def = SIGNALS[s.id];
       return el("tr", {},
         el("td", { textContent: def.label, title: def.title }),

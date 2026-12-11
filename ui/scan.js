@@ -11,8 +11,11 @@ import { analyseGame, DEPTHS } from "../engine/analyse.js";
 import { ENGINE_ID } from "../engine/uci.js";
 import { analysisKey, analysedGame, getAnalysis, putAnalysis } from "../api/cache.js";
 
-export const SCAN_GAMES = 15;
-export const SCAN_DEPTH = DEPTHS.quick; // 15 games: the quickest of the full engine's depths
+// A scan reads one time class (the player's most played, unless another is picked), so that
+// the games can be taken together: what's typical differs between bullet and rapid.
+export const SCAN_GAMES = 30;
+export const SCAN_CLASSES = ["bullet", "blitz", "rapid", "daily"];
+export const SCAN_DEPTH = DEPTHS.quick; // 30 games: the quickest of the full engine's depths
 export const INSPECT_DEPTH = DEPTHS.standard; // one game, opened from the popup
 export const MAX_MONTHS = 24; // never walk back further than this looking for games
 
@@ -20,14 +23,16 @@ const standard = (g) => !!g && typeof g.pgn === "string" && (g.rules || "chess")
 
 // archives: monthly archive URLs, oldest first (as chess.com lists them).
 // month(url): that month's games. Returns up to `count` standard games, newest first,
-// each as { json, game } (games that can't be read are skipped).
-export async function latestGames(archives, month, count = SCAN_GAMES) {
+// each as { json, game } (games that can't be read are skipped); with timeClass, only games
+// of that time class.
+export async function latestGames(archives, month, count = SCAN_GAMES, timeClass = "") {
   const out = [];
   for (const url of [...archives].reverse().slice(0, MAX_MONTHS)) {
     const games = (await month(url)).filter(standard).sort((a, b) => (b.end_time || 0) - (a.end_time || 0));
     for (const json of games) {
       try {
-        out.push({ json, game: parseGame(json) });
+        const game = parseGame(json);
+        if (!timeClass || game.timeClass === timeClass) out.push({ json, game });
       } catch {
         // not a finished standard game: skip it
       }
@@ -35,6 +40,13 @@ export async function latestGames(archives, month, count = SCAN_GAMES) {
     }
   }
   return out;
+}
+
+// The time class of most of the player's latest `count` standard games ("" if none).
+export async function mostPlayed(archives, month, count = SCAN_GAMES) {
+  const counts = new Map();
+  for (const { game } of await latestGames(archives, month, count)) counts.set(game.timeClass, (counts.get(game.timeClass) || 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "";
 }
 
 // One particular game, found in a player's archive by its chess.com number (see

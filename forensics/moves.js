@@ -12,6 +12,15 @@ export const SHARP_GAP = 8; // best move is clearly better than the second best
 export const ONLY_GAP = 15; // only one move keeps the position: an "only move"
 export const DECIDED = 90; // at or above 90% (or at or below 10%) the game is already decided
 
+// The engine's first few choices: a move among them is "one of the engine's choices".
+export const TOP_LINES = 3;
+
+// A turning point: the player to move is worse or about level (between 4 pawns down and 1 pawn
+// up, by the engine's best line) and one move is more than 2 pawns better than every other.
+// Finding that move is what turns a game; someone who looks up only a move or two a game
+// would look them up here.
+export const TURNING = { low: -400, high: 100, gap: 200 };
+
 // Moves 1–12 never count, even past the named lines of the opening book: prepared
 // players often know 10–15 moves of theory and the standard traps, and memorised moves
 // look exactly like engine moves. Only games from the normal starting position.
@@ -90,6 +99,7 @@ export function moveStats(game, positions, { bookPlies = 0, openingMoves = OPENI
     const winGap = lines.length >= 2 ? winPercent(lines[0].v) - winPercent(lines[1].v) : null;
     const winGap3 = lines.length >= 3 ? winPercent(lines[0].v) - winPercent(lines[2].v) : null;
     const winBefore = best ? winPercent(best.v) : null;
+    const evalBefore = best ? clamp(best.v) : null;
 
     // An only move that any player finds without calculating: getting out of check with
     // few choices, or taking back a piece that was just taken.
@@ -105,6 +115,7 @@ export function moveStats(game, positions, { bookPlies = 0, openingMoves = OPENI
       ...base,
       depth: before.depth,
       rank: rankIndex >= 0 ? rankIndex + 1 : null,
+      inLines: rankIndex >= 0 && rankIndex < TOP_LINES,
       best: best ? best.uci : null,
       bestSan: best ? sanOf(ply.fenBefore, best.uci) : "",
       loss,
@@ -113,6 +124,8 @@ export function moveStats(game, positions, { bookPlies = 0, openingMoves = OPENI
       winGap,
       winGap3,
       winBefore,
+      evalBefore,
+      turning: evalBefore !== null && gap !== null && evalBefore >= TURNING.low && evalBefore <= TURNING.high && gap > TURNING.gap,
       bestCapture: !!(best && occupied(ply.fenBefore, best.uci.slice(2, 4))),
       sharp: winGap !== null && winGap >= SHARP_GAP,
       onlyMove: winGap !== null && winGap >= ONLY_GAP,

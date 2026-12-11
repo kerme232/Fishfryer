@@ -4,19 +4,22 @@
 //   node tools/calibrate/analyse.js <data folder> <stockfish binary> [depth=16] [workers=4] [input=games.jsonl]
 //
 // Writes <data folder>/analysis-d<depth>/<id>.json per game ({ url, depth, positions }), and
-// skips games already there, so it can be stopped and run again.
+// skips games already there, so it can be stopped and run again. MULTIPV (environment): keep
+// that many engine lines instead of the extension's 3, written to analysis-d<depth>-pv<n>/
+// (to test whether more lines tell more).
 
 import fs from "node:fs";
 import path from "node:path";
 import { parseGame, positionsOf } from "../../forensics/pgn.js";
-import { analyseGame } from "../../engine/analyse.js";
+import { analyseGame, MULTIPV } from "../../engine/analyse.js";
 import { NativeEngine } from "./native-engine.js";
 import { idOf } from "./data.js";
 
 const [dir, bin, depthArg = "16", workersArg = "4", input = "games.jsonl"] = process.argv.slice(2);
 if (!dir || !bin) throw new Error("usage: analyse.js <data folder> <stockfish binary> [depth] [workers] [input]");
 const depth = Number(depthArg);
-const out = path.join(dir, `analysis-d${depth}`);
+const multipv = Number(process.env.MULTIPV || MULTIPV);
+const out = path.join(dir, multipv === MULTIPV ? `analysis-d${depth}` : `analysis-d${depth}-pv${multipv}`);
 fs.mkdirSync(out, { recursive: true });
 
 const noLock = { waitUnlocked: async () => {} };
@@ -49,7 +52,7 @@ async function worker() {
       continue;
     }
     const fens = positionsOf(game);
-    const results = await analyseGame(fens, { engine, lock: noLock, depth });
+    const results = await analyseGame(fens, { engine, lock: noLock, depth, multipv });
     fs.writeFileSync(path.join(out, `${job.id}.json`), JSON.stringify({ url: job.rec.url, depth, positions: results }));
     done++;
     positions += fens.length;

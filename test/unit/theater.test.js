@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { anomalies, plateausOf, stopBefore, stopAfter, FREEZE_SECONDS } from "../../forensics/moments.js";
-import { latestGames, SCAN_GAMES, MAX_MONTHS } from "../../ui/scan.js";
+import { latestGames, mostPlayed, SCAN_GAMES, MAX_MONTHS } from "../../ui/scan.js";
 import { squaresOf } from "../../ui/board.js";
 
 let ply = 0;
@@ -108,11 +108,24 @@ test("scan: the latest standard games, newest first, walking back month by month
   asked.length = 0;
   await latestGames(["m1", "m2", "m3"], month, 2);
   assert.deepEqual(asked, ["m3"], "stops reading once it has enough");
-  assert.equal(SCAN_GAMES, 15);
+  assert.equal(SCAN_GAMES, 30);
   const many = Array.from({ length: MAX_MONTHS + 5 }, (_, i) => `x${i}`);
   asked.length = 0;
   await latestGames(many, async (u) => (asked.push(u), []));
   assert.equal(asked.length, MAX_MONTHS, "never walks back further than the month limit");
+});
+
+test("scan: one time class only, and the one played most", async () => {
+  const bullet = (id, end) => g(id, end, { time_class: "bullet", time_control: "60" });
+  const months = { m1: [bullet(1, 100), g(2, 200)], m2: [bullet(3, 300), bullet(4, 400), g(5, 500)] };
+  const month = async (url) => months[url];
+  const got = await latestGames(["m1", "m2"], month, 10, "bullet");
+  assert.deepEqual(got.map((x) => x.json.end_time), [400, 300, 100]);
+  assert.ok(got.every((x) => x.game.timeClass === "bullet"));
+  assert.deepEqual((await latestGames(["m1", "m2"], month, 10, "blitz")).map((x) => x.json.end_time), [500, 200]);
+  assert.equal(await mostPlayed(["m1", "m2"], month), "bullet");
+  assert.equal(await mostPlayed(["m2"], month, 1), "blitz", "only the latest games count");
+  assert.equal(await mostPlayed([], month), "");
 });
 
 test("squaresOf reads a FEN's pieces", () => {

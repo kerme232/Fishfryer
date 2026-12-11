@@ -13,19 +13,20 @@ import { lookUp, knownTitles } from "../api/profiles.js";
 import { LockClient } from "../shared/lock-client.js";
 import { describeLock } from "../shared/lock-core.js";
 import { analysedPlayers } from "../api/cache.js";
-import { telling, valueOf, median } from "../forensics/moves.js";
+import { telling, valueOf } from "../forensics/moves.js";
 import { winPercent, formatEval } from "../forensics/evals.js";
-import { assessAcross, MIN_MOVES, STRONG_RATING } from "../forensics/score.js";
+import { assessAcross, performanceRating, MIN_MOVES, STRONG_RATING, TURNING_MIN } from "../forensics/score.js";
 import { anomalies, stopBefore, stopAfter, KINDS, FREEZE_SECONDS } from "../forensics/moments.js";
 import { Engine } from "../engine/uci.js";
 import { buildRow, loadPlayerGames, outcome } from "./player-data.js";
-import { latestGames, findGame, analyseOne, SCAN_GAMES, INSPECT_MONTHS, INSPECT_DEPTH } from "./scan.js";
+import { latestGames, mostPlayed, findGame, analyseOne, SCAN_GAMES, INSPECT_MONTHS, INSPECT_DEPTH } from "./scan.js";
 import { levelTag } from "./levels.js";
 import { remember, refreshRecent, gameRefOf, sameGame } from "../shared/recent.js";
 import { Board, SLIDE_MS, JUMP_MS } from "./board.js";
 import { Sounds, soundOf } from "./sounds.js";
 import { Telemetry } from "./telemetry.js";
 import { basisText, honestRatesText, byPosition } from "./calibration-notes.js";
+import { zText, rarityText, iprText, bits, bitsText } from "./forensic-text.js";
 
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
@@ -57,6 +58,8 @@ const state = {
   slow: true,
   sound: true,
   scan: null,
+  tc: "", // the time class the last scan read (pooled numbers are for one time class)
+  ipr: new Map(), // performance ratings, by the games' ids
   board: null,
   telemetry: null,
 };
@@ -449,7 +452,7 @@ function renderVerdict() {
     $("vTag").replaceWith(Object.assign(el("span", { id: "vTag", className: "tag lvl-none", textContent: "–" })));
     $("vText").textContent = "SCAN A PLAYER TO BEGIN";
     $("vText").className = "vtext num";
-    metrics.replaceChildren(...["CPL", "TOP-1", "ONLY-MOVES", "CLK SD"].map((l) => metric(l, "–", "")));
+    metrics.replaceChildren(...METRIC_LABELS.map((l) => metric(l, "–", "")));
     $("reportGuide").disabled = true;
     return;
   }
@@ -483,19 +486,61 @@ function renderVerdict() {
   else text.textContent = `WHOLE GAME · ${a.moves} TELLING MOVES`;
 
   const t = a.totals;
-  const times = r.stats.filter((s) => s.color === r.color && !s.first && !s.book && s.spent !== null).map((s) => s.spent);
-  const sd = times.length >= 3 ? Math.sqrt(times.reduce((acc, x, _, xs) => acc + (x - xs.reduce((p, q) => p + q, 0) / xs.length) ** 2, 0) / (times.length - 1)) : null;
+  const judged = a.z !== null && a.z !== undefined;
+  const turn = a.turning || { faced: 0, found: 0, expected: null };
+  const v = a.variety;
+  const vBits = v ? bits(v.spread) : null;
+  const vTyp = v && v.expected ? bits(v.expected) : null;
+  const classIpr = iprFor(classRows(r.game.timeClass, side.name));
+  const ipr = iprText(classIpr);
   metrics.replaceChildren(
     metric("CPL", t.n ? cp(t.lossSum / t.n) : "–", exp ? `typ ${cp(exp.loss)}` : `${t.n} moves`, "Average centipawns lost per telling move"),
     metric("TOP-1", t.n ? pct(t.top / t.n) : "–", exp ? `typ ${pct(exp.top)}` : "", "How often the engine's first choice was played, on telling moves"),
+    metric("TOP-3", t.n ? pct(t.top3 / t.n) : "–", exp && t.pTop3 !== undefined ? `typ ${pct(t.pTop3 / t.n)}` : "", "How often one of the engine's first three choices was played, on telling moves"),
     metric("ONLY-MOVES", t.faced ? `${t.found}/${t.faced}` : "0/0", exp && t.faced ? `typ ${pct(exp.only)}` : "", "Only moves found, of those faced (not obvious ones)"),
-    metric("CLK SD", sd === null ? "–" : spentText(sd), times.length ? `median ${spentText(median(times))}` : "no clock", "Spread of the player's time per move (standard deviation)"),
+    metric("Z-SCORE", judged ? zText(a.z) : "–", judged ? rarityText(a.rarity) : "",
+      judged ? `All the signals together: ${zText(a.z)} standard deviations from what's typical for this rating. About ${rarityText(a.rarity)} ordinary players of this rating score this high or higher in a game.` : "Not judged"),
+    metric("TURNING", `${turn.found}/${turn.faced}`, turn.faced && turn.expected !== null ? `typ ${turn.expected.toFixed(1)}` : turn.faced ? "" : "none",
+      "Turning points: the player was worse or level and one move was more than 2 pawns better than the rest. Found of faced, and how many a typical player of this rating finds in those positions. One game says almost nothing; across many games it does."),
+    metric("CLK ENTROPY", vBits === null ? "–" : bitsText(vBits), vTyp !== null ? `typ ${bitsText(vTyp)}` : v ? "bits" : r.game.timeControl && r.game.timeControl.kind === "live" ? "few timed moves" : "no clock",
+      "How varied the move times were, in bits: quick replies mixed with long thinks score high, evenly spaced moves low. Moves after the opening with time in hand."),
+    metric("IPR", ipr.narrow ? ipr.value : "–", classIpr ? (ipr.narrow ? `${ipr.range} · ${classIpr.games} g` : "needs more games") : "",
+      classIpr ? `Performance rating from the moves of ${side.name}'s ${classIpr.games} analysed ${r.game.timeClass} game${classIpr.games === 1 ? "" : "s"} here: the rating at which they'd be exactly typical (range ${ipr.range}). Shown once the range is narrow enough to mean something.` : "Performance rating from the moves"),
   );
   $("reportGuide").disabled = false;
 }
 
+const METRIC_LABELS = ["CPL", "TOP-1", "TOP-3", "ONLY-MOVES", "Z-SCORE", "TURNING", "CLK ENTROPY", "IPR"];
+
 function metric(label, value, typ, title = "") {
   return el("div", { title }, el("dt", { textContent: label }), el("dd", { textContent: value }), el("span", { className: "typ", textContent: typ || " " }));
+}
+
+// One player's analysed games of one time class, newest first, at most SCAN_GAMES.
+function classRows(timeClass, name = state.user) {
+  const who = String(name).toLowerCase();
+  return state.items
+    .filter((it) => it.status === "done" && it.row && it.game.timeClass === timeClass)
+    .map((it) => it.row)
+    .filter((r) => String((r.color === "w" ? r.game.white : r.game.black).name).toLowerCase() === who)
+    .slice(0, SCAN_GAMES);
+}
+
+// Performance rating over these games (null for none), worked out once per set of games.
+function iprFor(rows) {
+  if (!rows.length) return null;
+  const key = rows.map((r) => r.game.id).join(",");
+  if (!state.ipr.has(key)) state.ipr.set(key, performanceRating(rows.map((r) => ({ stats: r.stats, color: r.color, game: r.game }))));
+  return state.ipr.get(key);
+}
+
+// The time class the pooled numbers are for: the last scan's, else the one with most games.
+function pooledClass() {
+  const done = state.items.filter((it) => it.status === "done" && it.row);
+  if (state.tc && done.some((it) => it.game.timeClass === state.tc)) return state.tc;
+  const counts = new Map();
+  for (const it of done) counts.set(it.game.timeClass, (counts.get(it.game.timeClass) || 0) + 1);
+  return [...counts.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] || "";
 }
 
 function renderPgn() {
@@ -602,16 +647,39 @@ function markList() {
   if (cur) reveal($("games"), cur);
 }
 
+// The scanned games of one time class taken together: the level, how rare that is among
+// ordinary players, the performance rating and the turning points.
 function renderPooled() {
-  const rows = state.items.filter((it) => it.status === "done").map((it) => it.row);
+  const tc = pooledClass();
+  const rows = tc ? classRows(tc) : [];
   const box = $("pooled");
   box.hidden = !rows.length;
   if (!rows.length) return;
   const p = assessAcross(rows.map((r) => r.a));
-  box.replaceChildren(
-    el("span", { textContent: `ACROSS ${p.games} GAME${p.games === 1 ? "" : "S"}` }),
+  const judged = p.z !== null && p.z !== undefined;
+  const head = el("div", { className: "prow" },
+    el("span", { textContent: `ACROSS ${p.games} ${tc.toUpperCase()} GAME${p.games === 1 ? "" : "S"}` }),
     levelTag(p.level, p.z),
-    el("span", { className: "dim", textContent: p.notJudged ? "not judged" : p.skipped ? `+${p.skipped} too short` : `${p.moves} moves` }));
+    el("span", { className: "dim", textContent: p.notJudged ? "not judged" : judged ? `z ${zText(p.z)} · ${rarityText(p.rarity)}` : p.skipped ? `+${p.skipped} too short` : `${p.moves} moves` }));
+  if (judged) head.lastChild.title = `All the signals over these games together: ${zText(p.z)} standard deviations from typical for the rating. About ${rarityText(p.rarity)} ordinary players of this rating score this high or higher over this many games.`;
+  const parts = [];
+  const ipr = iprFor(rows);
+  if (ipr && !p.notJudged) {
+    const t = iprText(ipr);
+    const span = el("span", { textContent: t.narrow ? `IPR ${t.value} (${t.range})` : "IPR needs more games" });
+    span.title = `Performance rating from the moves: the rating at which these ${ipr.games} games would be exactly typical (range ${t.range}).`;
+    parts.push(span);
+  }
+  const turn = p.turning;
+  if (turn && turn.faced && turn.expected !== null) {
+    const span = el("span", { textContent: `TURNING ${turn.found}/${turn.faced} (typ ${turn.expected.toFixed(1)})` });
+    span.title = `Turning points found, of those faced, and how many a typical player of this rating finds in those positions${turn.faced < TURNING_MIN ? ` (fewer than ${TURNING_MIN}: too few to say much)` : `: z ${zText(turn.z)}`}.`;
+    parts.push(span);
+  }
+  if (p.patterns["turning-points"]) {
+    parts.push(el("span", { className: "tag lvl-unusual", textContent: "TURNING PTS", title: "Far more turning points found than is typical for this rating, across these games" }));
+  }
+  box.replaceChildren(head, ...(parts.length ? [el("div", { className: "prow dim" }, ...parts)] : []));
 }
 
 function status(text) {
@@ -645,7 +713,7 @@ async function openPlayer(user, focusId = null) {
   state.items = rows.map((r) => ({ id: r.game.id, end: r.game.end, json: r.json, game: r.game, color: r.color, status: "done", row: r }));
   sortItems();
   renderList();
-  status(rows.length ? `${rows.length} analysed game${rows.length === 1 ? "" : "s"} on this computer. Scan reads the latest ${SCAN_GAMES} from chess.com.` : `Nothing analysed for ${user} yet. Scan reads their latest ${SCAN_GAMES} games from chess.com.`);
+  status(rows.length ? `${rows.length} analysed game${rows.length === 1 ? "" : "s"} on this computer. Scan reads the latest ${SCAN_GAMES} of one time control from chess.com.` : `Nothing analysed for ${user} yet. Scan reads their latest ${SCAN_GAMES} games of one time control from chess.com.`);
   const focus = state.items.findIndex((it) => it.id === focusId);
   if (state.items.length) select(Math.max(0, focus), 0, focus >= 0);
   else clearGame();
@@ -682,6 +750,7 @@ function setScanning(on) {
   $("scan").hidden = on;
   $("stopScan").hidden = !on;
   $("user").disabled = on;
+  $("tc").disabled = on;
 }
 
 // Analyses one game of the list (or reads it back) and judges it from `user`'s side.
@@ -751,9 +820,16 @@ async function scan(user) {
       status(`chess.com has no player named “${user}”.`);
       return;
     }
-    const latest = await latestGames(archives, (u) => api.monthGames(u, { signal }));
+    const months = new Map(); // each month read once
+    const month = (u) => {
+      if (!months.has(u)) months.set(u, api.monthGames(u, { signal }));
+      return months.get(u);
+    };
+    const tc = $("tc").value || (await mostPlayed(archives, month));
+    state.tc = tc;
+    const latest = tc ? await latestGames(archives, month, SCAN_GAMES, tc) : [];
     if (!latest.length) {
-      status("No finished standard games in their archive.");
+      status(tc ? `No finished ${tc} games in their archive.` : "No finished standard games in their archive.");
       return;
     }
     status("Checking the players' profiles for titles…");
@@ -783,7 +859,7 @@ async function scan(user) {
       remember([recentOf(row())]).catch(() => {});
     }
     refreshRecent(state.items.filter((it) => it.row).map((it) => recentOf(it.row))).catch(() => {});
-    status(`Latest ${latest.length} games: ${fresh} analysed now, ${reused} already analysed.`);
+    status(`Latest ${latest.length} ${tc} games: ${fresh} analysed now, ${reused} already analysed.`);
   } catch (err) {
     if (signal.aborted) status("Scan stopped. Analysed positions are kept.");
     else status(err.message || String(err));

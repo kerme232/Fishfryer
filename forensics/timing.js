@@ -9,6 +9,7 @@ import { median } from "./moves.js";
 
 export const SCRAMBLE_SECONDS = 15; // below this (or 10% of the base time) a player is in time trouble
 export const PREMOVE_SECONDS = 0.3;
+export const VARIETY_MOVES = 10; // calm moves needed to say how varied the move times are
 
 const cv = (xs) => {
   if (xs.length < 2) return null;
@@ -65,4 +66,44 @@ export function timing(stats, color, game) {
     limit,
     longThinks: mine.filter((s) => s.spent >= limit).map((s) => ({ ply: s.ply, moveNumber: s.moveNumber, spent: s.spent, winBefore: s.winBefore })),
   };
+}
+
+// How varied a player's move times are: the spread (standard deviation) of the logarithm of
+// the seconds spent, over the moves after the opening made with time in hand (not in time
+// trouble). People mix quick replies with long thinks; relaying an engine's moves, or a timer
+// that waits a set or random time, makes the times more even. Measured on honest players'
+// games, the spread also depends on the rating, the number of moves and the time control, so
+// it is compared with what the calibration expects for those (expectedSpread).
+//
+// entropy: the same spread in bits (the entropy of a bell curve that wide, log2(spread·√(2πe))),
+// shown as "clock entropy". null if the game has no live clock or too few such moves.
+export function variety(stats, color, game) {
+  const tc = game && game.timeControl;
+  if (!tc || tc.kind !== "live") return null;
+  const floor = Math.max(SCRAMBLE_SECONDS, 0.1 * tc.base);
+  const times = stats
+    .filter((s) => s.color === color && !s.pending && !s.opening && !s.first && s.spent !== null && s.spent !== undefined && s.clockBefore !== null && s.clockBefore !== undefined && s.clockBefore >= floor)
+    .map((s) => s.spent);
+  if (times.length < VARIETY_MOVES) return null;
+  const logs = times.map((t) => Math.log(t + 0.1));
+  const m = logs.reduce((a, b) => a + b, 0) / logs.length;
+  const spread = Math.sqrt(logs.reduce((a, x) => a + (x - m) ** 2, 0) / (logs.length - 1));
+  return {
+    moves: times.length,
+    spread,
+    entropy: Math.log2(Math.max(spread, 1e-6) * Math.sqrt(2 * Math.PI * Math.E)),
+    quick: times.filter((t) => t < 1.2).length,
+    long: times.filter((t) => t >= 35).length,
+  };
+}
+
+// The spread an honest player of this rating typically shows in this time control, from the
+// calibration (model.clock: per time class, coefficients for 1, (rating − 1200) / 400,
+// ln(moves) and ln(base + 40 · increment)). null without one.
+export function expectedSpread(v, rating, game, model) {
+  const c = model && model.clock && game && model.clock[game.timeClass];
+  const tc = game && game.timeControl;
+  if (!c || !v || !rating || !tc || tc.kind !== "live") return null;
+  const x = [1, (rating - 1200) / 400, Math.log(v.moves), Math.log(tc.base + 40 * (tc.inc || 0))];
+  return x.reduce((a, xi, i) => a + xi * c[i], 0);
 }
