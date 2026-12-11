@@ -8,7 +8,28 @@ import { moveStats } from "../forensics/moves.js";
 import { bookInfo } from "../forensics/book.js";
 import { assessPlayer } from "../forensics/score.js";
 
-// Newest first: [{ json, game, color, book, positions, stats, a, depth }].
+const NO_BOOK = { plies: 0, opening: "" };
+
+// One analysed game seen from `user`'s side:
+// { json, game, color, book, positions, stats, assess: { w, b }, a: assess[color], depth }.
+// Both players are assessed the same way; `a` is the one the page is about.
+export async function buildRow({ json, positions, depth }, user, samples, game = parseGame(json)) {
+  const color = String(game.white.name).toLowerCase() === String(user).toLowerCase() ? "w" : "b";
+  const book = await bookInfo(game).catch(() => NO_BOOK);
+  const stats = moveStats(game, positions, { bookPlies: book.plies });
+  const row = { json, game, color, book, positions, stats, depth, assess: null, a: null };
+  return assessRow(row, samples);
+}
+
+// (Re)judges a row against the current baselines, e.g. after more games were learned from.
+export function assessRow(row, samples) {
+  const { game, stats } = row;
+  row.assess = Object.fromEntries(["w", "b"].map((c) => [c, assessPlayer({ stats, color: c, game, samples, key: `${game.id}|${c}` })]));
+  row.a = row.assess[row.color];
+  return row;
+}
+
+// Newest first.
 export async function loadPlayerGames(user) {
   const entries = await analysesFor(user);
   if (!entries.length) return [];
@@ -21,12 +42,7 @@ export async function loadPlayerGames(user) {
     } catch {
       continue;
     }
-    const color = String(game.white.name).toLowerCase() === String(user).toLowerCase() ? "w" : "b";
-    const book = await bookInfo(game).catch(() => ({ plies: 0, opening: "" }));
-    const positions = entry.analysis.positions;
-    const stats = moveStats(game, positions, { bookPlies: book.plies });
-    const a = assessPlayer({ stats, color, game, samples, key: `${game.id}|${color}` });
-    rows.push({ json: entry.analysis.game, game, color, book, positions, stats, a, depth: entry.depth });
+    rows.push(await buildRow({ json: entry.analysis.game, positions: entry.analysis.positions, depth: entry.depth }, user, samples, game));
   }
   return rows;
 }

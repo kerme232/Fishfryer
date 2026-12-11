@@ -5,112 +5,122 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FishFryer · Replay Theater</title>
   <link rel="icon" href="../icons/icon32.png">
-  <link rel="stylesheet" href="theme.css">
-  <link rel="stylesheet" href="common.css">
   <link rel="stylesheet" href="theater.css">
-  <script type="module" src="theater.js"></script>
 </head>
 <body>
-  <main class="wide">
-    <header class="top">
-      <img src="../icons/icon128.png" alt="" width="48" height="48">
-      <div>
-        <h1>Replay Theater</h1>
-        <p class="sub">A player's analysed games, move by move. Playback slows down at the moments that matter.</p>
-      </div>
-    </header>
-
-    <div id="lock" class="lockbar" hidden>
-      <strong>Paused.</strong> <span id="lockText"></span> The theater comes back once the game is over; press Play to carry on.
+  <div id="lock" class="lock" role="alert" hidden>
+    <div class="lockbox">
+      <div class="lockhead">LOCKED · LIVE GAME ON SCREEN</div>
+      <p id="lockText"></p>
+      <p class="dim">Nothing runs while a game is being played: playback is stopped and the engine is off. Once the game ends the scan carries on and playback stays paused.</p>
     </div>
+  </div>
 
-    <div id="content" hidden>
-      <form id="pick" class="pick-row">
-        <label class="field">chess.com username
-          <input id="user" autocomplete="off" spellcheck="false" required>
-        </label>
-        <button type="submit">Show</button>
+  <div id="app" class="app" hidden>
+    <!-- Left: archive scanner -->
+    <aside class="pane left" aria-label="Archive scanner">
+      <form id="scanForm" class="search">
+        <input id="user" name="user" placeholder="chess.com username" autocomplete="off" spellcheck="false" aria-label="chess.com username">
+        <button id="scan" type="submit">Scan</button>
+        <button id="stopScan" type="button" hidden>Stop</button>
       </form>
-      <p id="status" class="muted" role="status"></p>
+      <div id="scanStatus" class="status num" aria-live="polite"></div>
+      <div id="pooled" class="pooled" hidden></div>
+      <ol id="games" class="games scroll" aria-label="Games"></ol>
+      <div id="players" class="players scroll" hidden>
+        <div class="sechead">Analysed on this computer</div>
+        <ol id="playerList"></ol>
+      </div>
+    </aside>
 
-      <section id="players" hidden>
-        <h2>Players with analysed games</h2>
-        <ul id="playerList" class="player-list"></ul>
-      </section>
-
-      <section id="theater" class="stage" hidden>
-        <aside class="playlist">
-          <h2 id="who"></h2>
-          <p class="muted small" id="whoNote"></p>
-          <ol id="playlist"></ol>
-        </aside>
-
-        <div class="boardcol">
-          <div class="strip" id="stripTop"></div>
-          <div class="boardwrap" id="boardwrap">
-            <div class="evalbar" id="evalbar" role="img" aria-label="Evaluation">
-              <div class="evalfill" id="evalFill"></div>
-              <span class="evaltext" id="evalText"></span>
-            </div>
-            <div id="board" class="board" role="img"></div>
-          </div>
-          <div class="strip" id="stripBottom"></div>
-
-          <div class="controls">
-            <button type="button" id="prevGame" title="Previous game ( [ )" aria-label="Previous game">⏮</button>
-            <button type="button" id="prevMove" title="Previous move (←)" aria-label="Previous move">◀</button>
-            <button type="button" id="play" class="primary" title="Play or pause (space)">Play</button>
-            <button type="button" id="nextMove" title="Next move (→)" aria-label="Next move">▶</button>
-            <button type="button" id="nextGame" title="Next game ( ] )" aria-label="Next game">⏭</button>
-            <label class="inline small">Pace
-              <select id="pace">
-                <option value="normal">Normal</option>
-                <option value="fast">Fast</option>
-              </select>
-            </label>
-            <label class="inline small">At key moments
-              <select id="momentMode">
-                <option value="real">Slow to real time (up to 15 s)</option>
-                <option value="brief">Pause briefly</option>
-                <option value="none">Don't stop</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="timeline">
-            <div id="ticks" class="ticks"></div>
-            <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Move">
-            <div class="scrub-labels muted small"><span id="scrubText"></span><span id="momentCount"></span></div>
-          </div>
+    <!-- Center: board, transport, telemetry -->
+    <main class="pane center">
+      <div id="boardArea" class="boardarea">
+        <div class="stack">
+          <div id="barTop" class="pbar"></div>
+          <div id="board" class="board" role="img" aria-label="Starting position"></div>
+          <div id="barBottom" class="pbar"></div>
         </div>
-
-        <div class="hud">
-          <div id="banner" class="banner" aria-live="polite"></div>
-
-          <section class="panel">
-            <h3>This move</h3>
-            <dl class="raw" id="moveInfo"></dl>
-          </section>
-
-          <section class="panel">
-            <h3 id="soFarTitle">So far</h3>
-            <dl class="raw" id="soFar"></dl>
-            <div id="spark" class="spark" aria-hidden="true"></div>
-            <p class="sparkkey" aria-hidden="true">Loss on each move so far, up to 300 cp: <span class="key counted"></span>counted <span class="key context"></span>not counted</p>
-          </section>
-
-          <section class="panel">
-            <h3>The whole game</h3>
-            <div id="gameVerdict"></div>
-          </section>
+      </div>
+      <div class="transport" role="toolbar" aria-label="Playback">
+        <button id="first" class="ico" type="button" title="First move (Home)" aria-label="First move"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2v10H3zM13 3v10L6 8z"/></svg></button>
+        <button id="prev" class="ico" type="button" title="Previous move (←)" aria-label="Previous move"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3v10L4 8z"/></svg></button>
+        <button id="play" class="playbtn" type="button" title="Play / pause (Space)"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="playIcon" d="M5 3v10l8-5z"/></svg><span id="playText">Play</span></button>
+        <button id="next" class="ico" type="button" title="Next move (→)" aria-label="Next move"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10l7-5z"/></svg></button>
+        <button id="last" class="ico" type="button" title="Last move (End)" aria-label="Last move"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3v10l7-5zM11 3h2v10h-2z"/></svg></button>
+        <span class="sep" aria-hidden="true"></span>
+        <button id="flip" type="button" title="Flip board (F)">Flip board</button>
+        <label class="toggle" title="During playback, wait at each anomaly for as long as the player thought (up to 15 s)">
+          <input type="checkbox" id="slow" checked><span>Slow on anomalies</span>
+        </label>
+        <span class="grow"></span>
+        <span class="keys dim" aria-hidden="true">⇧←/→ anomaly</span>
+        <span id="plyText" class="num dim">–</span>
+      </div>
+      <section class="telemetry" aria-label="Telemetry">
+        <div class="thead">
+          <div id="readout" class="readout num"></div>
         </div>
+        <div id="tracks" class="tracks"></div>
       </section>
+    </main>
+
+    <!-- Right: pinned verdict strip and move table -->
+    <aside class="pane right" aria-label="Verdict and moves">
+      <section class="verdict" aria-label="This game">
+        <div class="vrow">
+          <span id="vSubject" class="vsubject"></span>
+          <button id="reportGuide" type="button">Report guide</button>
+          <button id="about" type="button" class="sq" aria-label="What these numbers mean">?</button>
+        </div>
+        <div class="vrow headline">
+          <span id="vTag" class="tag"></span>
+          <span id="vText" class="vtext num"></span>
+        </div>
+        <dl id="metrics" class="metrics"></dl>
+      </section>
+      <div id="pgnWrap" class="pgnwrap scroll">
+        <table class="pgn">
+          <colgroup><col class="c-no"><col><col></colgroup>
+          <thead>
+            <tr>
+              <th class="no">#</th>
+              <th><span class="mvgrid"><span>WHITE</span><span class="r">CPL</span><span class="r">TIME</span></span></th>
+              <th><span class="mvgrid"><span>BLACK</span><span class="r">CPL</span><span class="r">TIME</span></span></th>
+            </tr>
+          </thead>
+          <tbody id="pgn"></tbody>
+        </table>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="guideDlg" aria-labelledby="guideTitle">
+    <div class="dlghead"><span id="guideTitle">REPORT GUIDE</span><button type="button" class="sq close" aria-label="Close">×</button></div>
+    <div id="guideBody" class="dlgbody"></div>
+  </dialog>
+
+  <dialog id="aboutDlg" aria-labelledby="aboutTitle">
+    <div class="dlghead"><span id="aboutTitle">WHAT THESE NUMBERS MEAN</span><button type="button" class="sq close" aria-label="Close">×</button></div>
+    <div class="dlgbody">
+      <p><b>Nothing here is a finding.</b> FishFryer compares a player's moves with what's typical at their rating and time control, and points at moves worth a second look. It never says why a move was played. One game proves nothing; strong players have great games.</p>
+      <h3>Level</h3>
+      <p>Average loss, engine top-move share and only moves found, each compared with the player's rating and combined into one number. <span class="tag lvl-unusual">UNUSUAL</span> means 2 or more standard deviations from typical, <span class="tag lvl-very-unusual">V.UNUSUAL</span> 3 or more, otherwise <span class="tag lvl-typical">TYPICAL</span>. In simulations about 2.5% of honest players' games come out unusual or more, and about 0.1% very unusual. A player who is better than their rating (a new account, a fast improver) will often look unusual.</p>
+      <h3>The headline</h3>
+      <p><span class="num">MOVES 31–42 · TOP-1 92% (TYP 37%)</span> appears when the game has a sudden lasting improvement: a change point in the centipawn loss that passes a permutation test (p&nbsp;&lt;&nbsp;0.01), after which the player lost at most 15&nbsp;cp a move over at least 8 telling moves. TOP-1 is how often the engine's first choice was played in that stretch. Otherwise the headline describes the whole game.</p>
+      <h3>Anomalies</h3>
+      <dl class="defs">
+        <dt><i class="sw only"></i>ONLY</dt><dd>Only one move kept the balance: the next best was at least 15 win-chance points worse (always more than 150&nbsp;cp), the position wasn't decided, and the move wasn't obvious (a recapture, one of two legal moves, getting out of check). Found or missed.</dd>
+        <dt><i class="sw freeze"></i>FREEZE</dt><dd>A think of 45&nbsp;s or more that is also at least 4 times the player's usual time.</dd>
+        <dt><i class="sw shift"></i>SHIFT</dt><dd>The moves after the change point described above.</dd>
+        <dt><i class="sw plateau"></i>3–8s RUN</dt><dd>Six or more of a player's own moves in a row, each taking 3 to 8 seconds. Shown on the clock track only: plenty of people play at a steady pace.</dd>
+      </dl>
+      <h3>Columns</h3>
+      <p><b>CPL</b>: centipawns lost by the move against the engine's best, dimmed when the move doesn't count (book, forced, or the game already decided). <b>TIME</b>: seconds spent, from the game's clock. <b>CLK SD</b>: how much the player's time per move varied. <b>Δ1→2</b>: how far the engine's best move was ahead of its second best.</p>
+      <p class="dim">Engine: Stockfish 19 lite in your browser, top 3 lines. Scans run at depth 12; games analysed on the analysis page may be deeper. Typical values come from starting estimates refined by the games analysed on this computer.</p>
     </div>
+  </dialog>
 
-    <footer class="muted small">
-      Replays finished games already analysed on this computer. The board only ever shows moves
-      that were played: no arrows, no suggestions. Hidden whenever a live game is on screen.
-    </footer>
-  </main>
+  <script type="module" src="theater.js"></script>
 </body>
 </html>

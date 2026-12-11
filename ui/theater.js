@@ -1,80 +1,139 @@
-// Replay Theater: plays a player's analysed games one after another on a mini board. At a
-// key moment (an only move found or missed, a long think, the start of a sudden change) it
-// slows down: the clock runs down in real time for the think, then the move appears with a
-// note on what happened. The HUD shows the engine's view of each move as text.
+// Replay Theater: a fixed-height forensics workstation for one player's finished games.
 //
-// Finished, analysed games only, from this computer's cache. While a live game is on screen
-// the page hides and playback stops; it doesn't restart on its own.
+//   left    archive scanner: the player's latest finished games, each analysed once
+//   center  board with player bars, transport, and three telemetry tracks on one ply axis
+//   right   this game's numbers against the player's rating, and the move table
+//
+// Finished games only. While a live game is on screen the page hides, playback stops (and
+// stays stopped), and the engine is switched off; a scan carries on once the game is over.
+// The board only ever shows moves that were played: the engine's choice is text.
 
 import * as api from "../api/chesscom.js";
 import { LockClient } from "../shared/lock-client.js";
 import { describeLock } from "../shared/lock-core.js";
 import { analysedPlayers } from "../api/cache.js";
-import { telling, valueOf } from "../forensics/moves.js";
+import { loadSamples } from "../api/baseline-store.js";
+import { telling, valueOf, median } from "../forensics/moves.js";
 import { winPercent, formatEval } from "../forensics/evals.js";
-import { keyMoments } from "../forensics/moments.js";
-import { loadPlayerGames, outcome, OUTCOME_TEXT } from "./player-data.js";
+import { assessAcross, MIN_MOVES } from "../forensics/score.js";
+import { anomalies, stopBefore, stopAfter, KINDS, FREEZE_SECONDS } from "../forensics/moments.js";
+import { Engine } from "../engine/uci.js";
+import { buildRow, assessRow, loadPlayerGames, outcome } from "./player-data.js";
+import { latestGames, analyseOne, SCAN_GAMES } from "./scan.js";
 import { Board } from "./board.js";
-import { el, describeTc, dayOf, fmtPct, fmtSecs, levelBadge, patternText } from "./verdict.js";
+import { Telemetry } from "./telemetry.js";
 
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
+const engine = new Engine();
 
-const PACE_MS = { normal: 900, fast: 350 }; // per ordinary move
-const REAL_TIME_CAP = 15; // seconds: a key moment's think is replayed for at most this long
-const BRIEF_HOLD = 2; // seconds, when "Pause briefly" is chosen
-const AFTER_MOMENT_MS = 2200; // time to read the note after a key moment
-const END_OF_GAME_MS = 2500;
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const PACE_MS = 700; // per ordinary move
+const REAL_TIME_CAP = 15; // seconds: an anomaly's think is replayed for at most this long
+const MIN_HOLD = 1.5; // seconds: and at least this long
+const AFTER_STOP_MS = 1600;
+const END_OF_GAME_MS = 2000;
 
 const state = {
   user: "",
-  rows: [],
-  gi: 0, // game index in the playlist
-  ply: 0, // moves played on the board
-  moments: new Map(),
+  own: "", // the username saved in the popup: your own games get no report advice
+  items: [], // [{ id, end, json, game, color, status: queued|analysing|done|error, done, total, row, error }]
+  gi: -1,
+  ply: 0,
+  anom: null,
   clocks: [],
-  board: null,
+  spentTo: [],
+  orientation: "w",
   playing: false,
   timer: 0,
   raf: 0,
-  settings: { pace: "normal", momentMode: "real" },
+  note: "",
+  slow: true,
+  scan: null,
+  board: null,
+  telemetry: null,
 };
 
-// ---- the killswitch: hide and stop -------------------------------------------------------------
+// ---- small helpers ----------------------------------------------------------------------------
+
+function el(tag, props = {}, ...children) {
+  const n = Object.assign(document.createElement(tag), props);
+  for (const c of children) if (c !== null && c !== undefined && c !== false) n.append(c);
+  return n;
+}
+const other = (c) => (c === "w" ? "b" : "w");
+const pct = (x) => (x === null || x === undefined || Number.isNaN(x) ? "–" : `${Math.round(x * 100)}%`);
+const cp = (x) => (x === null || x === undefined || Number.isNaN(x) ? "–" : String(Math.round(x)));
+const moveLabel = (s) => `${s.moveNumber}${s.color === "w" ? "." : "…"} ${s.san}`;
+
+function spentText(x) {
+  if (x === null || x === undefined) return "";
+  if (x < 10) return `${x.toFixed(1)}s`;
+  if (x < 60) return `${Math.round(x)}s`;
+  return `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, "0")}`;
+}
+
+function clockText(sec) {
+  if (sec === null || sec === undefined) return "–";
+  const s = Math.max(0, sec);
+  if (s < 20) return `0:${s.toFixed(1).padStart(4, "0")}`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor(s / 60) % 60;
+  const ss = String(Math.floor(s % 60)).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+function tcText(game) {
+  const tc = game.timeControl || {};
+  if (tc.kind === "live") {
+    const base = tc.base >= 60 ? `${+(tc.base / 60).toFixed(1)}` : `${tc.base}s`;
+    return `${base}+${tc.inc || 0}`;
+  }
+  if (tc.kind === "daily") return `${Math.round((tc.perMove || 86400) / 86400)}d`;
+  return "–";
+}
+
+const shortDay = (sec) => (sec ? new Date(sec * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit" }) : "");
+
+const LEVEL_TAG = {
+  typical: ["TYPICAL", "lvl-typical"],
+  unusual: ["UNUSUAL", "lvl-unusual"],
+  "very-unusual": ["V.UNUSUAL", "lvl-very-unusual"],
+  "not-enough": ["FEW MOVES", "lvl-none"],
+  "no-rating": ["NO RATING", "lvl-none"],
+};
+const LEVEL_TITLE = {
+  typical: "Typical for this rating",
+  unusual: "Unusual for this rating: 2 or more standard deviations from typical",
+  "very-unusual": "Very unusual for this rating: 3 or more standard deviations from typical",
+  "not-enough": `Fewer than ${MIN_MOVES} telling moves: nothing to say`,
+  "no-rating": "No rating to compare with",
+};
+function levelTag(level, z = null) {
+  const [text, cls] = LEVEL_TAG[level] || ["–", "lvl-none"];
+  return el("span", { className: `tag ${cls}`, textContent: text, title: `${LEVEL_TITLE[level] || ""}${z !== null && z !== undefined ? ` (z ${z.toFixed(1)})` : ""}` });
+}
+
+const item = () => state.items[state.gi] || null;
+const row = () => (item() ? item().row : null);
+
+// ---- the killswitch -----------------------------------------------------------------------------
 
 lock.onChange((l) => {
-  if (l.locked) pause();
-  $("content").hidden = l.locked;
+  if (l.locked) {
+    pause();
+    engine.kill(); // a running scan waits for the game to end, then searches the same position again
+  }
+  $("app").hidden = l.locked;
   $("lock").hidden = !l.locked || !!l.pending;
   $("lockText").textContent = describeLock(l);
 });
-addEventListener("pagehide", () => pause());
+addEventListener("pagehide", () => {
+  pause();
+  engine.kill();
+});
 
-// ---- playback ------------------------------------------------------------------------------------
-
-const row = () => state.rows[state.gi];
-
-function pause(message = "") {
-  state.playing = false;
-  clearTimeout(state.timer);
-  cancelAnimationFrame(state.raf);
-  state.timer = 0;
-  state.raf = 0;
-  if (state.rows.length) {
-    $("play").textContent = "Play";
-    setPly(state.ply); // drop any half-run think
-    if (message) showBanner([{ calm: true, title: message, text: "" }]);
-  }
-}
-
-function play() {
-  if (lock.locked || !state.rows.length) return;
-  const r = row();
-  if (state.ply >= r.game.plies.length && state.gi >= state.rows.length - 1) setPly(0); // start over
-  state.playing = true;
-  $("play").textContent = "Pause";
-  tick();
-}
+// ---- playback -------------------------------------------------------------------------------------
 
 function later(ms, fn) {
   clearTimeout(state.timer);
@@ -83,50 +142,84 @@ function later(ms, fn) {
   }, ms);
 }
 
+function pause(note = "") {
+  const was = state.playing || state.raf;
+  state.playing = false;
+  clearTimeout(state.timer);
+  cancelAnimationFrame(state.raf);
+  state.timer = 0;
+  state.raf = 0;
+  $("playText").textContent = "Play";
+  $("playIcon").setAttribute("d", "M5 3v10l8-5z");
+  if (row() && (was || note)) {
+    setPly(state.ply); // drop any half-run think
+    if (note) showNote(note);
+  }
+}
+
+function play() {
+  if (lock.locked || !row()) return;
+  const n = row().game.plies.length;
+  if (state.ply >= n && nextDone(state.gi) < 0) setPly(0); // start over
+  state.playing = true;
+  $("playText").textContent = "Pause";
+  $("playIcon").setAttribute("d", "M4 3h3v10H4zM9 3h3v10H9z");
+  tick();
+}
+
+const toggle = () => (state.playing ? pause() : play());
+
+function nextDone(from, dir = 1) {
+  for (let i = from + dir; i >= 0 && i < state.items.length; i += dir) if (state.items[i].status === "done") return i;
+  return -1;
+}
+
 function tick() {
   if (!state.playing) return;
   const r = row();
   const plies = r.game.plies;
   if (state.ply >= plies.length) {
-    if (state.gi < state.rows.length - 1) later(END_OF_GAME_MS, () => { loadGame(state.gi + 1); tick(); });
-    else pause("End of the playlist.");
+    const next = nextDone(state.gi);
+    if (next >= 0) later(END_OF_GAME_MS, () => { select(next); tick(); });
+    else pause("END OF LIST");
     return;
   }
-  const next = plies[state.ply];
-  const moments = state.moments.get(next.ply);
-  const mode = state.settings.momentMode;
-  if (moments && mode !== "none") {
-    const spent = next.spent;
-    const hold = mode === "brief" || spent === null ? BRIEF_HOLD : Math.max(BRIEF_HOLD, Math.min(spent, REAL_TIME_CAP));
-    think(next, moments, hold, () => {
+  const upcoming = plies[state.ply];
+  if (state.slow && state.anom.stops.includes(upcoming.ply)) {
+    const spent = upcoming.first ? null : upcoming.spent;
+    const hold = spent === null ? MIN_HOLD : Math.max(MIN_HOLD, Math.min(spent, REAL_TIME_CAP));
+    think(upcoming, hold, () => {
       setPly(state.ply + 1);
-      later(AFTER_MOMENT_MS, tick);
+      later(AFTER_STOP_MS, tick);
     });
   } else {
     setPly(state.ply + 1);
-    later(PACE_MS[state.settings.pace] || PACE_MS.normal, tick);
+    later(PACE_MS, tick);
   }
 }
 
-// The think before a key move: the mover's clock runs down for `hold` seconds (in real time
-// when the whole think fits, otherwise sped up to fit), then `done`.
-function think(ply, moments, hold, done) {
-  const strip = ply.color === bottomColor() ? "stripBottom" : "stripTop";
-  const clockEl = $(strip).querySelector(".clock");
-  const spentEl = $(strip).querySelector(".spent");
+// Before an anomaly the mover's clock runs down for `hold` seconds: in real time when the
+// whole think fits, sped up to fit when it doesn't.
+function think(ply, hold, done) {
+  const bar = document.querySelector(`.pbar[data-color="${ply.color}"]`);
+  const clockEl = bar && bar.querySelector(".pclock");
+  const lastEl = bar && bar.querySelector(".plast");
+  const spent = ply.first ? 0 : ply.spent || 0;
+  const kinds = (state.anom.byPly.get(ply.ply) || []).map((k) => KINDS[k]).join(" · ");
   const start = performance.now();
-  const spent = ply.spent || 0;
-  showBanner(moments.map((m) => ({ title: "Key moment", text: PRE_TEXT[m.kind] })), true);
-  $("boardwrap").classList.add("moment");
   if (clockEl) clockEl.classList.add("thinking");
   const frame = (now) => {
     if (!state.playing) return;
     const f = Math.min(1, (now - start) / (hold * 1000));
     const thought = spent * f;
-    if (clockEl && ply.clockBefore !== null && ply.clockBefore !== undefined) clockEl.textContent = clockText(Math.max(0, ply.clockBefore - thought));
-    spentEl.textContent = `thinking ${thought.toFixed(1)} s`;
+    if (clockEl && ply.clockBefore !== null && ply.clockBefore !== undefined) clockEl.textContent = clockText(ply.clockBefore - thought);
+    if (lastEl) lastEl.textContent = `${thought.toFixed(1)}s`;
+    $("readout").replaceChildren(el("b", { textContent: `${ply.moveNumber}${ply.color === "w" ? "." : "…"} THINKING` }),
+      el("span", { className: "k", textContent: `${thought.toFixed(1)}s of ${spent.toFixed(1)}s` }),
+      el("span", { className: "k", textContent: `${kinds} AHEAD` }));
     if (f < 1) state.raf = requestAnimationFrame(frame);
     else {
+      state.raf = 0;
       if (clockEl) clockEl.classList.remove("thinking");
       done();
     }
@@ -134,32 +227,34 @@ function think(ply, moments, hold, done) {
   state.raf = requestAnimationFrame(frame);
 }
 
-const PRE_TEXT = {
-  "only-found": "Only one move keeps the balance here.",
-  "only-missed": "Only one move keeps the balance here.",
-  "long-think": "A long think.",
-  shift: "Watch the next stretch of moves.",
-};
-
-// ---- loading -------------------------------------------------------------------------------------
-
-function loadGame(gi, ply = 0) {
-  state.gi = gi;
-  const r = row();
-  state.moments = keyMoments(r.stats, r.color, r.a);
-  state.clocks = clocksOf(r.game);
-  state.board.flip(r.color);
-  $("evalbar").classList.toggle("flipped", r.color === "b");
-  for (const [i, li] of [...$("playlist").children].entries()) li.firstChild.setAttribute("aria-current", i === gi ? "true" : "false");
-  const url = new URL(location.href);
-  url.searchParams.set("game", r.game.id);
-  history.replaceState(null, "", url);
-
-  $("scrub").max = String(r.game.plies.length);
-  renderTicks();
-  renderVerdict();
-  setPly(ply);
+function step(d) {
+  if (!row()) return;
+  pause();
+  setPly(state.ply + d);
 }
+
+function jump(dir) {
+  if (!row()) return;
+  pause();
+  const target = dir > 0 ? stopAfter(state.anom.stops, state.ply) : stopBefore(state.anom.stops, state.ply);
+  if (target !== null) setPly(target);
+}
+
+function gameStep(dir) {
+  const next = nextDone(state.gi, dir);
+  if (next < 0) return;
+  pause();
+  select(next);
+}
+
+function flip() {
+  if (!state.board) return;
+  state.orientation = other(state.orientation);
+  state.board.flip(state.orientation);
+  renderBars();
+}
+
+// ---- one game -------------------------------------------------------------------------------------
 
 // Seconds left for each side after each number of moves (live games only).
 function clocksOf(game) {
@@ -173,274 +268,546 @@ function clocksOf(game) {
   return out;
 }
 
+// Each side's time on their latest move, after each number of moves.
+function spentToOf(game) {
+  const out = [{ w: null, b: null }];
+  for (const p of game.plies) out.push({ ...out[out.length - 1], [p.color]: p.first ? null : p.spent });
+  return out;
+}
+
+function select(i, ply = 0) {
+  const it = state.items[i];
+  if (!it || it.status !== "done") return;
+  state.gi = i;
+  const r = it.row;
+  if (!r.anom) r.anom = anomalies(r.stats, r.assess);
+  state.anom = r.anom;
+  state.clocks = clocksOf(r.game);
+  state.spentTo = spentToOf(r.game);
+  state.orientation = r.color;
+  state.board.flip(state.orientation);
+  state.counted = new Set(["w", "b"].flatMap((c) => telling(r.stats, c).map((s) => s.ply)));
+
+  const url = new URL(location.href);
+  url.searchParams.set("user", state.user);
+  url.searchParams.set("game", r.game.id);
+  history.replaceState(null, "", url);
+
+  markList();
+  renderVerdict();
+  renderPgn();
+  state.telemetry.set({
+    n: r.game.plies.length,
+    evals: r.positions.map(evalOf),
+    moves: r.stats.map((s) => ({
+      ply: s.ply,
+      loss: s.pending ? null : s.loss,
+      spent: s.first ? null : s.spent,
+      counted: state.counted.has(s.ply),
+      kinds: r.anom.byPly.get(s.ply) || [],
+    })),
+    windows: r.anom.windows,
+    plateaus: r.anom.plateaus,
+    freezeAt: r.game.timeControl && r.game.timeControl.kind === "live" ? FREEZE_SECONDS : null,
+  });
+  setPly(ply);
+}
+
+// White's winning chance after a position, 0–100.
+function evalOf(pos) {
+  if (!pos) return null;
+  if (pos.terminal === "checkmate") return pos.sideToMove === "w" ? 0 : 100;
+  if (pos.terminal === "draw") return 50;
+  return pos.lines.length ? winPercent(valueOf(pos)) : null;
+}
+
 function setPly(ply) {
   const r = row();
-  state.ply = Math.max(0, Math.min(ply, r.game.plies.length));
+  if (!r) return;
+  const n = r.game.plies.length;
+  state.ply = Math.max(0, Math.min(ply, n));
+  state.note = "";
   const played = state.ply ? r.game.plies[state.ply - 1] : null;
   state.board.show(played ? played.fenAfter : r.game.startFen, played ? { from: played.uci.slice(0, 2), to: played.uci.slice(2, 4) } : null);
-  $("board").setAttribute("aria-label", played ? `Position after ${played.moveNumber}${played.color === "w" ? "." : "…"} ${played.san}` : "Starting position");
-  $("scrub").value = String(state.ply);
-  $("scrubText").textContent = played ? `Move ${played.moveNumber}${played.color === "w" ? "" : "…"} of ${Math.ceil(r.game.plies.length / 2)}` : "Start";
-  renderClocks();
-  renderEval();
-  renderMove();
-  renderSoFar();
-  const moments = played ? state.moments.get(played.ply) : null;
-  $("boardwrap").classList.toggle("moment", !!moments);
-  if (moments) showBanner(moments.map((m) => ({ title: m.title, text: momentText(m.kind, r.stats[state.ply - 1], r) })));
-  else if (state.ply === r.game.plies.length) showBanner([{ calm: true, title: `Game over: ${r.game.result.replace("1/2-1/2", "½-½")}`, text: r.game.termination || "" }]);
-  else showBanner([]);
+  $("board").setAttribute("aria-label", played ? `Position after ${moveLabel(played)}` : "Starting position");
+  $("plyText").textContent = `PLY ${state.ply}/${n}`;
+  $("first").disabled = $("prev").disabled = state.ply === 0;
+  $("next").disabled = $("last").disabled = state.ply === n;
+  renderBars();
+  renderReadout(state.ply, false);
+  state.telemetry.cursor(state.ply);
+  markPgn();
 }
 
-// ---- drawing -------------------------------------------------------------------------------------
-
-const bottomColor = () => row().color;
-
-function clockText(sec) {
-  if (sec === null || sec === undefined) return "";
-  const s = Math.max(0, sec);
-  if (s < 20) return `0:${s.toFixed(1).padStart(4, "0")}`;
-  const h = Math.floor(s / 3600);
-  const m = Math.floor(s / 60) % 60;
-  const ss = String(Math.floor(s % 60)).padStart(2, "0");
-  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+function showNote(text) {
+  state.note = text;
+  $("readout").replaceChildren(el("b", { textContent: text }));
 }
 
-function renderClocks() {
+// ---- drawing: center --------------------------------------------------------------------------------
+
+function renderBars() {
   const r = row();
-  if (!r) return;
-  const clocks = state.clocks[state.ply];
-  const played = state.ply ? r.game.plies[state.ply - 1] : null;
-  for (const [id, color] of [["stripBottom", r.color], ["stripTop", r.color === "w" ? "b" : "w"]]) {
+  for (const [id, color] of [["barBottom", state.orientation], ["barTop", other(state.orientation)]]) {
+    const bar = $(id);
+    bar.dataset.color = color;
+    if (!r) {
+      bar.replaceChildren();
+      continue;
+    }
     const side = color === "w" ? r.game.white : r.game.black;
-    const spent = played && played.color === color && played.spent !== null ? `${fmtSecs(played.spent)} on this move` : "";
-    $(id).replaceChildren(
-      el("span", { className: `dot ${color}` }),
-      el("span", { className: "name", textContent: `${side.name}${side.rating ? ` (${side.rating})` : ""}` }),
-      el("span", { className: "spent", textContent: spent }),
-      ...(clocks ? [el("span", { className: "clock", textContent: clockText(clocks[color]) })] : [el("span", { className: "spent" })]));
+    const clocks = state.clocks[state.ply];
+    const last = state.spentTo[state.ply] ? state.spentTo[state.ply][color] : null;
+    const nextPly = r.game.plies[state.ply];
+    const toMove = nextPly ? nextPly.color : null;
+    bar.replaceChildren(
+      el("span", { className: `chip ${color}` }),
+      el("span", { className: "pname", textContent: side.name }),
+      el("span", { className: "prating", textContent: side.rating ? String(side.rating) : "unrated" }),
+      el("span", { className: "grow" }),
+      el("span", { className: "plast", textContent: last === null || last === undefined ? "" : spentText(last), title: "Time spent on their latest move" }),
+      el("span", { className: `pclock${toMove === color ? " active" : ""}`, textContent: clocks ? clockText(clocks[color]) : "–", title: clocks ? "Time left on the clock" : "No clock in this game" }));
   }
 }
 
-function renderEval() {
+// The line above the tracks: the current move, or the one under the pointer.
+function renderReadout(ply, hovering) {
   const r = row();
-  const pos = r.positions[state.ply];
-  let white = 50;
-  let text = "";
-  if (pos && pos.terminal === "checkmate") {
-    white = pos.sideToMove === "w" ? 0 : 100;
-    text = "#";
-  } else if (pos && pos.terminal === "draw") {
-    text = "½";
-  } else if (pos && pos.lines.length) {
-    white = winPercent(valueOf(pos));
-    text = formatEval(pos.lines[0].score).replace(/^[+−-]/, "");
-  }
-  $("evalFill").style.height = `${white}%`;
-  const t = $("evalText");
-  t.textContent = text;
-  // The number sits at the end of the side that's ahead.
-  const whiteAhead = white >= 50;
-  t.className = `evaltext ${whiteAhead === (r.color === "w") ? "low" : "high"} ${whiteAhead ? "on-white" : "on-black"}`;
-  $("evalbar").setAttribute("aria-label", pos && pos.lines.length && !pos.terminal ? `Evaluation ${formatEval(pos.lines[0].score)} for White` : "Evaluation");
-}
-
-function rowsOf(pairs) {
-  return pairs.flatMap(([label, value, typ]) => [
-    el("dt", { textContent: label }),
-    el("dd", {}, value, ...(typ ? [" ", el("span", { className: "typ", textContent: typ })] : [])),
-  ]);
-}
-
-function renderMove() {
-  const r = row();
-  if (!state.ply) {
-    $("moveInfo").replaceChildren(...rowsOf([["Position", "Start"], ["Opening", r.book.opening || "no known opening"]]));
+  const out = $("readout");
+  out.classList.toggle("hovering", hovering);
+  if (!r) {
+    out.replaceChildren(el("b", { textContent: "NO GAME LOADED" }));
     return;
   }
-  const s = r.stats[state.ply - 1];
-  const mover = s.color === "w" ? r.game.white : r.game.black;
-  const pairs = [
-    ["Move", `${s.moveNumber}${s.color === "w" ? "." : "…"} ${s.san}`],
-    ["Played by", mover.name],
-    ["Time", s.spent === null ? "–" : fmtSecs(s.spent)],
-  ];
-  if (s.pending) pairs.push(["Engine", "not analysed"]);
-  else {
-    pairs.push(
-      ["Engine's best", s.bestSan || "–"],
-      ["Rank", s.rank ? `${s.rank} of the engine's top 3` : "not in the engine's top 3"],
-      ["Lost", s.loss === null ? "–" : `${Math.round(s.loss)} cp`],
-      ["Gap 1→2", s.forced ? "only legal move" : s.gap === null ? "–" : `${Math.round(s.gap)} cp`],
-      ["Win chance before", s.winBefore === null ? "–" : `${Math.round(s.winBefore)}%`],
-    );
+  if (!hovering && state.note) return showNote(state.note);
+  const k = (label, value) => el("span", { className: "k" }, `${label} `, el("b", { textContent: value }));
+  if (ply === 0) {
+    out.replaceChildren(el("b", { textContent: "START" }), k("PLIES", String(r.game.plies.length)),
+      ...(r.book.plies ? [k("BOOK", `${r.book.plies} · ${r.book.opening}`)] : []));
+    return;
   }
-  const why = s.book ? "no: book move" : s.forced ? "no: only legal move" : s.pending ? "no" : !s.contested ? "no: already decided" : "yes";
-  pairs.push(["Counted", why]);
-  $("moveInfo").replaceChildren(...rowsOf(pairs));
+  const s = r.stats[ply - 1];
+  const pos = r.positions[ply];
+  const evalText = !pos ? "–" : pos.terminal === "checkmate" ? "#" : pos.terminal === "draw" ? "½" : pos.lines.length ? formatEval(pos.lines[0].score) : "–";
+  const parts = [el("b", { textContent: moveLabel(s) }), k("EVAL", evalText)];
+  if (!s.pending) {
+    parts.push(k("BEST", s.bestSan || "–"));
+    parts.push(k("RANK", s.rank ? `#${s.rank}` : ">3"));
+    parts.push(k("CPL", cp(s.loss)));
+    if (s.gap !== null) parts.push(k("Δ1→2", cp(s.gap)));
+  }
+  if (!s.first && s.spent !== null) parts.push(k("TIME", spentText(s.spent)));
+  const kinds = state.anom.byPly.get(s.ply) || [];
+  for (const kind of kinds) parts.push(el("span", { className: `k flag ${kind}`, textContent: kind === "only" ? `ONLY ${s.rank === 1 ? "FOUND" : "MISSED"}` : KINDS[kind] }));
+  const why = s.book ? "BOOK" : s.forced ? "FORCED" : s.pending ? "PENDING" : !s.contested ? "DECIDED" : "";
+  if (why) parts.push(el("span", { className: "k", textContent: why }));
+  out.replaceChildren(...parts);
 }
 
-function renderSoFar() {
-  const r = row();
-  const me = r.color === "w" ? r.game.white : r.game.black;
-  $("soFarTitle").textContent = `${me.name}, so far`;
-  const tell = telling(r.stats.slice(0, state.ply), r.color);
-  const n = tell.length;
-  const exp = r.a.expected;
-  const faced = tell.filter((s) => s.onlyMove && !s.obvious);
-  $("soFar").replaceChildren(...rowsOf([
-    ["Telling moves", String(n)],
-    ["Average loss", n ? `${Math.round(tell.reduce((a, s) => a + s.loss, 0) / n)} cp` : "–", exp && n ? `(typical ${Math.round(exp.loss)})` : ""],
-    ["Engine's top move", n ? fmtPct(tell.filter((s) => s.rank === 1).length / n) : "–", exp && n ? `(typical ${fmtPct(exp.top)})` : ""],
-    ["Only moves found", faced.length ? `${faced.filter((s) => s.rank === 1).length} of ${faced.length}` : "–"],
-  ]));
-  renderSpark(r);
-}
-
-// Centipawns lost on each of the player's moves so far, as thin bars (counted moves in green).
-// Drawn in real pixels so the bars stay thin however wide the panel is.
-function renderSpark(r) {
-  const NS = "http://www.w3.org/2000/svg";
-  const mine = r.stats.filter((s) => s.color === r.color);
-  const width = $("spark").clientWidth || 280;
-  const height = 48;
-  const slot = width / Math.max(1, mine.length);
-  const barW = Math.max(1, Math.min(6, slot - 2));
-  const counted = new Set(telling(r.stats, r.color));
-  const svg = document.createElementNS(NS, "svg");
-  svg.setAttribute("width", String(width));
-  svg.setAttribute("height", String(height));
-  const attrs = (node, a) => Object.entries(a).forEach(([k, v]) => node.setAttribute(k, String(v)));
-  const base = document.createElementNS(NS, "line");
-  attrs(base, { x1: 0, x2: width, y1: height - 0.5, y2: height - 0.5, stroke: "#3a5544", "stroke-width": 1 });
-  svg.append(base);
-  mine.forEach((s, i) => {
-    if (s.ply > state.ply || s.loss === null) return;
-    const h = Math.max(2, (Math.min(s.loss, 300) / 300) * (height - 2));
-    const rect = document.createElementNS(NS, "rect");
-    attrs(rect, { x: i * slot + (slot - barW) / 2, y: height - 1 - h, width: barW, height: h, rx: Math.min(2, barW / 2), fill: counted.has(s) ? "#26b083" : "#5d7266" });
-    svg.append(rect);
-  });
-  $("spark").replaceChildren(svg);
-}
-
-function momentText(kind, s, r) {
-  const mover = (s.color === "w" ? r.game.white : r.game.black).name;
-  const t = r.a.timing;
-  if (kind === "only-found") {
-    const usual = t && t.medianEasy ? ` (their middle time on easy moves: ${fmtSecs(t.medianEasy)})` : "";
-    return `The next best move was ${Math.round(s.gap)} cp worse. ${mover} found ${s.san}${s.spent !== null ? ` in ${fmtSecs(s.spent)}${usual}` : ""}.`;
-  }
-  if (kind === "only-missed") {
-    return `The move that held was ${s.bestSan}. ${mover} played ${s.san} and lost ${Math.round(s.loss)} cp.`;
-  }
-  if (kind === "long-think") {
-    return `${fmtSecs(s.spent)} on this move, a long think for ${mover}${s.winBefore !== null ? `, with a ${Math.round(s.winBefore)}% win chance` : ""}.`;
-  }
-  if (kind === "shift") {
-    const p = r.a.patterns.find((x) => x.id === "shift" || x.id === "pause-then-shift");
-    return p ? patternText(p) : "";
-  }
-  return "";
-}
-
-function showBanner(items, thinking = false) {
-  $("banner").replaceChildren(...items.map((m) => el("div", { className: `moment${m.calm ? " calm" : ""}${thinking ? " pre" : ""}` },
-    el("strong", { textContent: m.title }),
-    ...(m.text ? [el("p", { textContent: m.text })] : []))));
-}
-
-function renderTicks() {
-  const r = row();
-  const total = r.game.plies.length || 1;
-  const ticks = [];
-  for (const [plyNo, list] of state.moments) {
-    const s = r.stats[plyNo - 1];
-    const label = `${s.moveNumber}${s.color === "w" ? "." : "…"} ${s.san}: ${list.map((m) => m.title).join(", ")}`;
-    const b = el("button", { type: "button", className: list.every((m) => m.kind === "only-missed") ? "missed" : "", title: label, "aria-label": label });
-    b.style.left = `${(plyNo / total) * 100}%`;
-    b.addEventListener("click", () => {
-      pause();
-      setPly(plyNo);
-    });
-    ticks.push(b);
-  }
-  $("ticks").replaceChildren(...ticks);
-  const n = state.moments.size;
-  $("momentCount").textContent = n ? `${n} key moment${n === 1 ? "" : "s"}` : "No key moments in this game";
-}
+// ---- drawing: right ---------------------------------------------------------------------------------
 
 function renderVerdict() {
   const r = row();
-  const me = r.color === "w" ? r.game.white : r.game.black;
-  const loss = r.a.signals.find((s) => s.id === "loss");
-  const top = r.a.signals.find((s) => s.id === "top");
-  $("gameVerdict").replaceChildren(
-    levelBadge(r.a.level, r.a.z),
-    el("p", {
-      textContent: loss
-        ? `${me.name}: ${Math.round(loss.value)} cp lost per telling move (typical ${Math.round(loss.expected)}), engine's top move ${fmtPct(top.value)} (typical ${fmtPct(top.expected)}), over ${r.a.moves} telling moves.`
-        : r.a.notes[0] || "",
-    }),
-    el("p", {},
-      el("a", { href: `player.html?${new URLSearchParams({ user: me.name, game: r.game.id })}`, textContent: "Player overview" }), " · ",
-      el("a", { href: `game.html?${new URLSearchParams({ user: me.name, game: r.game.url || "", end: String(r.game.end || "") })}`, textContent: "move-by-move analysis" })));
+  const metrics = $("metrics");
+  if (!r) {
+    $("vSubject").textContent = "No game loaded";
+    $("vTag").replaceWith(Object.assign(el("span", { id: "vTag", className: "tag lvl-none", textContent: "–" })));
+    $("vText").textContent = "SCAN A PLAYER TO BEGIN";
+    $("vText").className = "vtext num";
+    metrics.replaceChildren(...["CPL", "TOP-1", "ONLY-MOVES", "CLK SD"].map((l) => metric(l, "–", "")));
+    $("reportGuide").disabled = true;
+    return;
+  }
+  const a = r.a;
+  const side = a.player;
+  const opp = r.color === "w" ? r.game.black : r.game.white;
+  $("vSubject").textContent = `${side.name} · ${r.color === "w" ? "White" : "Black"} · ${r.game.timeClass || "game"} ${side.rating || "unrated"}`;
+  $("vSubject").title = `${side.name} (${r.color === "w" ? "White" : "Black"}) against ${opp.name}`;
+  const tag = levelTag(a.level, a.z);
+  tag.id = "vTag";
+  $("vTag").replaceWith(tag);
+
+  const exp = side.rating ? a.expected : null;
+  const win = state.anom.windows.find((w) => w.color === r.color);
+  const text = $("vText");
+  text.className = "vtext num";
+  text.title = "";
+  if (win) {
+    text.textContent = `MOVES ${win.fromMove}–${win.toMove} · TOP-1 ${pct(win.top / win.n)}${exp ? ` (TYP ${pct(exp.top)})` : ""}`;
+    text.classList.add("shift");
+    text.title = `A sudden lasting improvement from move ${win.fromMove}: ${cp(win.before)} → ${cp(win.after)} cp lost per telling move over ${win.n} moves (permutation test p = ${win.p.toFixed(3)})${win.pause ? ", right after a long think in a worse position" : ""}.`;
+  } else if (a.level === "not-enough") text.textContent = `${a.moves} TELLING MOVES · NEEDS ${MIN_MOVES}`;
+  else if (a.level === "no-rating") text.textContent = "NO RATING TO COMPARE WITH";
+  else text.textContent = `WHOLE GAME · ${a.moves} TELLING MOVES`;
+
+  const t = a.totals;
+  const times = r.stats.filter((s) => s.color === r.color && !s.first && !s.book && s.spent !== null).map((s) => s.spent);
+  const sd = times.length >= 3 ? Math.sqrt(times.reduce((acc, x, _, xs) => acc + (x - xs.reduce((p, q) => p + q, 0) / xs.length) ** 2, 0) / (times.length - 1)) : null;
+  metrics.replaceChildren(
+    metric("CPL", t.n ? cp(t.lossSum / t.n) : "–", exp ? `typ ${cp(exp.loss)}` : `${t.n} moves`, "Average centipawns lost per telling move"),
+    metric("TOP-1", t.n ? pct(t.top / t.n) : "–", exp ? `typ ${pct(exp.top)}` : "", "How often the engine's first choice was played, on telling moves"),
+    metric("ONLY-MOVES", t.faced ? `${t.found}/${t.faced}` : "0/0", exp && t.faced ? `typ ${pct(exp.only)}` : "", "Only moves found, of those faced (not obvious ones)"),
+    metric("CLK SD", sd === null ? "–" : spentText(sd), times.length ? `median ${spentText(median(times))}` : "no clock", "Spread of the player's time per move (standard deviation)"),
+  );
+  $("reportGuide").disabled = false;
 }
 
-function renderPlaylist() {
-  $("playlist").replaceChildren(...state.rows.map((r, i) => {
-    const opp = r.color === "w" ? r.game.black : r.game.white;
-    const res = outcome(r.game, r.color);
-    const n = keyMoments(r.stats, r.color, r.a).size;
-    const b = el("button", { type: "button" },
-      el("span", { className: "opp", textContent: `vs ${opp.name}${opp.rating ? ` (${opp.rating})` : ""}` }),
-      el("span", { className: "info", textContent: `${OUTCOME_TEXT[res]} · ${r.game.timeClass} ${describeTc(r.json)} · ${dayOf(r.game.end)}` }),
-      el("span", { className: "info", textContent: `${n} key moment${n === 1 ? "" : "s"}` }),
-      levelBadge(r.a.level, r.a.z));
-    b.addEventListener("click", () => {
-      pause();
-      loadGame(i);
-    });
+function metric(label, value, typ, title = "") {
+  return el("div", { title }, el("dt", { textContent: label }), el("dd", { textContent: value }), el("span", { className: "typ", textContent: typ || " " }));
+}
+
+function renderPgn() {
+  const r = row();
+  const body = $("pgn");
+  if (!r) {
+    body.replaceChildren(el("tr", { className: "empty" }, el("td", { colSpan: 3, textContent: "Moves appear here once a game is loaded." })));
+    return;
+  }
+  const rows = [];
+  let tr = null;
+  for (const s of r.stats) {
+    if (s.color === "w" || !tr) {
+      tr = el("tr", {}, el("td", { className: "no", textContent: String(s.moveNumber) }));
+      if (s.color === "b") tr.append(el("td", {}, el("span", { className: "mv", textContent: "…" })));
+      rows.push(tr);
+    }
+    tr.append(el("td", {}, moveButton(s)));
+  }
+  if (tr && tr.children.length === 2) tr.append(el("td"));
+  rows.push(el("tr", { className: "result" }, el("td", { colSpan: 3, textContent: `${r.game.result.replace("1/2-1/2", "½-½")}${r.game.termination ? ` · ${r.game.termination}` : ""}` })));
+  body.replaceChildren(...rows);
+  $("pgnWrap").scrollTop = 0;
+}
+
+function moveButton(s) {
+  const kinds = state.anom.byPly.get(s.ply) || [];
+  const counted = state.counted.has(s.ply);
+  const b = el("button", { type: "button", className: `mv${kinds.length ? ` k-${kinds[0]}` : ""}`, tabIndex: -1 });
+  b.dataset.ply = String(s.ply);
+  const cpl = s.pending || s.loss === null ? "" : cp(s.loss);
+  b.append(
+    el("span", { className: "san", textContent: s.san }),
+    el("span", { className: `cpl${counted ? "" : " off"}${counted && s.loss >= 100 ? " big" : ""}`, textContent: cpl }),
+    el("span", { className: "t", textContent: s.first ? "" : spentText(s.spent) }));
+  const notes = kinds.map((k) => (k === "only" ? `ONLY move ${s.rank === 1 ? "found" : "missed"} (Δ1→2 ${cp(s.gap)} cp)` : k === "freeze" ? `FREEZE: ${spentText(s.spent)}` : "SHIFT window"));
+  if (!counted && !s.pending) notes.push(s.book ? "book move: not counted" : s.forced ? "forced: not counted" : "decided position: not counted");
+  b.title = notes.join("\n");
+  return b;
+}
+
+function markPgn() {
+  const body = $("pgn");
+  const old = body.querySelector(".mv.cur");
+  if (old) old.classList.remove("cur");
+  if (!state.ply) {
+    $("pgnWrap").scrollTop = 0;
+    return;
+  }
+  const cur = body.querySelector(`.mv[data-ply="${state.ply}"]`);
+  if (!cur) return;
+  cur.classList.add("cur");
+  reveal($("pgnWrap"), cur, 26);
+}
+
+// Scrolls `scroller` (and nothing else) so that `target` is visible below a sticky header.
+function reveal(scroller, target, head = 0) {
+  const s = scroller.getBoundingClientRect();
+  const t = target.getBoundingClientRect();
+  if (t.top < s.top + head) scroller.scrollTop -= s.top + head - t.top;
+  else if (t.bottom > s.bottom) scroller.scrollTop += t.bottom - s.bottom;
+}
+
+// ---- drawing: left ------------------------------------------------------------------------------------
+
+function itemTag(it) {
+  if (it.status === "done") return levelTag(it.row.a.level, it.row.a.z);
+  if (it.status === "analysing") return el("span", { className: "tag pending", textContent: it.total ? `${it.done}/${it.total}` : "…", title: "Analysing" });
+  if (it.status === "error") return el("span", { className: "tag error", textContent: "ERROR", title: it.error || "" });
+  return el("span", { className: "tag pending", textContent: "QUEUED" });
+}
+
+function itemNode(it, i) {
+  const g = it.game;
+  const opp = it.color === "w" ? g.black : g.white;
+  const res = outcome(g, it.color);
+  const btn = el("button", { type: "button", className: "g", disabled: it.status !== "done", title: g.termination || "" },
+    el("span", { className: `res ${res}`, textContent: res === "win" ? "W" : res === "loss" ? "L" : "D" }),
+    el("span", { className: "opp" }, opp.name, el("span", { className: "rt", textContent: opp.rating ? String(opp.rating) : "" })),
+    el("span", { className: "tc", textContent: tcText(g) }),
+    el("span", { className: "date", textContent: `${shortDay(g.end)} · ${it.color === "w" ? "white" : "black"}` }),
+    itemTag(it));
+  btn.dataset.i = String(i);
+  btn.setAttribute("aria-current", i === state.gi ? "true" : "false");
+  return el("li", {}, btn);
+}
+
+function renderList() {
+  $("players").hidden = true;
+  $("games").hidden = false;
+  $("games").replaceChildren(...state.items.map(itemNode));
+  renderPooled();
+}
+
+function renderItem(it) {
+  const i = state.items.indexOf(it);
+  const li = $("games").children[i];
+  if (li) li.replaceWith(itemNode(it, i));
+}
+
+function markList() {
+  for (const b of $("games").querySelectorAll(".g")) b.setAttribute("aria-current", Number(b.dataset.i) === state.gi ? "true" : "false");
+  const cur = $("games").querySelector('.g[aria-current="true"]');
+  if (cur) reveal($("games"), cur);
+}
+
+function renderPooled() {
+  const rows = state.items.filter((it) => it.status === "done").map((it) => it.row);
+  const box = $("pooled");
+  box.hidden = !rows.length;
+  if (!rows.length) return;
+  const p = assessAcross(rows.map((r) => r.a));
+  box.replaceChildren(
+    el("span", { textContent: `ACROSS ${p.games} GAME${p.games === 1 ? "" : "S"}` }),
+    levelTag(p.level, p.z),
+    el("span", { className: "dim", textContent: p.skipped ? `+${p.skipped} too short` : `${p.moves} moves` }));
+}
+
+function status(text) {
+  $("scanStatus").textContent = text;
+}
+
+// ---- players and scanning ------------------------------------------------------------------------------
+
+const colorIn = (game, user) => (String(game.white.name).toLowerCase() === String(user).toLowerCase() ? "w" : "b");
+
+function sortItems() {
+  const cur = item();
+  state.items.sort((x, y) => y.end - x.end);
+  state.gi = cur ? state.items.indexOf(cur) : -1;
+}
+
+async function openPlayer(user, focusId = null) {
+  stopScan();
+  pause();
+  state.user = user;
+  state.items = [];
+  state.gi = -1;
+  $("user").value = user;
+  document.title = `FishFryer · Replay Theater · ${user}`;
+  const url = new URL(location.href);
+  url.search = new URLSearchParams({ user }).toString();
+  history.replaceState(null, "", url);
+  status("Loading…");
+  const rows = await loadPlayerGames(user).catch(() => []);
+  if (state.user !== user) return;
+  state.items = rows.map((r) => ({ id: r.game.id, end: r.game.end, json: r.json, game: r.game, color: r.color, status: "done", row: r }));
+  sortItems();
+  renderList();
+  status(rows.length ? `${rows.length} analysed game${rows.length === 1 ? "" : "s"} on this computer. Scan reads the latest ${SCAN_GAMES} from chess.com.` : `Nothing analysed for ${user} yet. Scan reads their latest ${SCAN_GAMES} games from chess.com.`);
+  const i = Math.max(0, state.items.findIndex((it) => it.id === focusId));
+  if (state.items.length) select(i);
+  else clearGame();
+}
+
+function clearGame() {
+  state.gi = -1;
+  state.anom = { byPly: new Map(), windows: [], plateaus: [], stops: [] };
+  state.board.flip("w");
+  state.board.show(START_FEN);
+  state.telemetry.set(null);
+  renderBars();
+  renderReadout(0, false);
+  renderVerdict();
+  renderPgn();
+  $("plyText").textContent = "–";
+  for (const id of ["first", "prev", "next", "last"]) $(id).disabled = true;
+}
+
+function stopScan() {
+  if (state.scan) state.scan.controller.abort(new DOMException("Stopped", "AbortError"));
+  state.scan = null;
+  engine.kill();
+}
+
+function setScanning(on) {
+  $("scan").hidden = on;
+  $("stopScan").hidden = !on;
+  $("user").disabled = on;
+}
+
+async function scan(user) {
+  if (!api.validUsername(user)) {
+    status("That doesn't look like a chess.com username.");
+    return;
+  }
+  if (user.toLowerCase() !== state.user.toLowerCase() || !state.items.length) await openPlayer(user);
+  stopScan();
+  const run = { controller: new AbortController() };
+  const signal = run.controller.signal;
+  state.scan = run;
+  setScanning(true);
+  let fresh = 0;
+  let reused = 0;
+  try {
+    status(lock.locked ? "Waiting for the live game to end…" : "Reading the archive…");
+    await lock.waitUnlocked(signal);
+    status("Reading the archive…");
+    const archives = await api.archives(user, { signal });
+    if (archives === null) {
+      status(`chess.com has no player named “${user}”.`);
+      return;
+    }
+    const latest = await latestGames(archives, (u) => api.monthGames(u, { signal }));
+    if (!latest.length) {
+      status("No finished standard games in their archive.");
+      return;
+    }
+    const queue = [];
+    for (const { json, game } of latest) {
+      let it = state.items.find((x) => x.id === game.id);
+      if (!it) {
+        it = { id: game.id, end: game.end, json, game, color: colorIn(game, user), status: "queued", done: 0, total: 0, row: null };
+        state.items.push(it);
+      }
+      if (it.status !== "done") queue.push(it);
+      else reused++;
+    }
+    sortItems();
+    renderList();
+    for (const [k, it] of queue.entries()) {
+      signal.throwIfAborted();
+      it.status = "analysing";
+      renderItem(it);
+      const progress = (done, total) => {
+        it.done = done;
+        it.total = total;
+        renderItem(it);
+        status(`Analysing game ${k + 1} of ${queue.length} · position ${Math.min(done + 1, total)}/${total}`);
+      };
+      try {
+        const res = await analyseOne({ json: it.json, game: it.game }, { engine, lock, signal, onProgress: progress });
+        if (res.cached) reused++;
+        else fresh++;
+        it.row = await buildRow(res, user, await loadSamples().catch(() => ({})), res.game);
+        it.status = "done";
+      } catch (err) {
+        if (signal.aborted) throw err;
+        it.status = "error";
+        it.error = err.message || String(err);
+      }
+      renderItem(it);
+      renderPooled();
+      if (state.gi < 0 && it.status === "done") select(state.items.indexOf(it));
+    }
+    // The new games refined the baselines: judge every game again with them.
+    const samples = await loadSamples().catch(() => ({}));
+    for (const it of state.items) if (it.row) assessRow(it.row, samples);
+    renderList();
+    if (row()) renderVerdict();
+    status(`Latest ${latest.length} games: ${fresh} analysed now, ${reused} already analysed.`);
+  } catch (err) {
+    if (signal.aborted) status("Scan stopped. Analysed positions are kept.");
+    else status(err.message || String(err));
+    for (const it of state.items) if (it.status === "analysing") {
+      it.status = "queued";
+      renderItem(it);
+    }
+  } finally {
+    engine.kill(); // nothing left to search: free the worker
+    if (state.scan === run) state.scan = null;
+    setScanning(false);
+  }
+}
+
+async function showPlayers() {
+  const players = await analysedPlayers().catch(() => []);
+  $("games").hidden = true;
+  $("players").hidden = !players.length;
+  status(players.length ? "Enter a username and press Scan, or pick a player below." : `Enter a chess.com username and press Scan to analyse their latest ${SCAN_GAMES} games.`);
+  $("playerList").replaceChildren(...players.map((p) => {
+    const b = el("button", { type: "button" }, el("span", { textContent: p.name }), el("span", { className: "count", textContent: String(p.games) }));
+    b.addEventListener("click", () => openPlayer(p.name));
     return el("li", {}, b);
   }));
 }
 
-// ---- controls ------------------------------------------------------------------------------------
+// ---- dialogs ---------------------------------------------------------------------------------------------
 
-function step(delta) {
-  pause();
-  setPly(state.ply + delta);
-}
-function gameStep(delta) {
-  pause();
-  const gi = state.gi + delta;
-  if (gi >= 0 && gi < state.rows.length) loadGame(gi);
+function openGuide() {
+  const r = row();
+  if (!r) return;
+  const name = r.a.player.name;
+  const body = $("guideBody");
+  if (state.own && name.toLowerCase() === state.own) {
+    body.replaceChildren(el("p", { textContent: "These are your own games. FishFryer measures them exactly like anyone else's; there's nothing to report." }));
+  } else {
+    const profile = `https://www.chess.com/member/${encodeURIComponent(name)}`;
+    body.replaceChildren(
+      el("p", { textContent: "FishFryer never reports anyone, and nothing it shows is proof. chess.com runs its own fair-play checks on far more data than one browser has, and only chess.com can decide." }),
+      el("ol", {},
+        el("li", {}, "Open the player's profile on chess.com: ", el("a", { href: profile, target: "_blank", rel: "noopener noreferrer", textContent: `chess.com/member/${name}` }), "."),
+        el("li", { textContent: "Use the Report option on the profile (or on the game page) and choose the fair-play / cheating reason." }),
+        el("li", {}, "Add the game: ", r.game.url ? el("a", { href: r.game.url, target: "_blank", rel: "noopener noreferrer", textContent: r.game.url.replace("https://www.", "") }) : "the game link", ". You don't need to explain these numbers.")),
+      el("p", { textContent: "Please don't accuse anyone in chat, the forums or on social media. chess.com's rules don't allow it, and a great game is not proof of anything." }),
+      el("p", { className: "dim", textContent: "If chess.com has already closed the account, there's nothing left to report. The player overview shows the account's status." }));
+  }
+  $("guideDlg").showModal();
 }
 
-$("play").addEventListener("click", () => (state.playing ? pause() : play()));
-$("prevMove").addEventListener("click", () => step(-1));
-$("nextMove").addEventListener("click", () => step(1));
-$("prevGame").addEventListener("click", () => gameStep(-1));
-$("nextGame").addEventListener("click", () => gameStep(1));
-$("scrub").addEventListener("input", () => {
-  pause();
-  setPly(Number($("scrub").value));
-});
-for (const id of ["pace", "momentMode"]) {
-  $(id).addEventListener("change", () => {
-    state.settings[id] = $(id).value;
-    chrome.storage.sync.set({ theater: state.settings });
+for (const d of document.querySelectorAll("dialog")) {
+  d.querySelector(".close").addEventListener("click", () => d.close());
+  d.addEventListener("click", (e) => {
+    if (e.target === d) d.close(); // a click on the backdrop
   });
 }
+
+// ---- events ---------------------------------------------------------------------------------------------
+
+$("scanForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  scan($("user").value.trim());
+});
+$("stopScan").addEventListener("click", () => stopScan());
+$("first").addEventListener("click", () => step(-Infinity));
+$("prev").addEventListener("click", () => step(-1));
+$("play").addEventListener("click", () => toggle());
+$("next").addEventListener("click", () => step(1));
+$("last").addEventListener("click", () => step(Infinity));
+$("flip").addEventListener("click", () => flip());
+$("slow").addEventListener("change", () => {
+  state.slow = $("slow").checked;
+  chrome.storage.sync.set({ theater: { slow: state.slow } }).catch(() => {});
+});
+$("reportGuide").addEventListener("click", () => openGuide());
+$("about").addEventListener("click", () => $("aboutDlg").showModal());
+$("games").addEventListener("click", (e) => {
+  const b = e.target.closest(".g");
+  if (!b || b.disabled) return;
+  b.blur();
+  pause();
+  select(Number(b.dataset.i));
+});
+$("pgn").addEventListener("click", (e) => {
+  const b = e.target.closest("button.mv");
+  if (!b) return;
+  b.blur();
+  pause();
+  setPly(Number(b.dataset.ply));
+});
+
 addEventListener("keydown", (e) => {
-  if ($("theater").hidden || e.altKey || e.ctrlKey || e.metaKey) return;
-  const tag = e.target && e.target.tagName;
-  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
-  if (tag === "BUTTON" && (e.key === " " || e.key === "Enter")) return;
+  if ($("app").hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (document.querySelector("dialog[open]")) return;
+  const t = e.target;
+  const tag = t && t.tagName;
+  if (tag === "INPUT" && t.type !== "checkbox") return;
+  if ((tag === "BUTTON" || tag === "INPUT") && (e.key === " " || e.key === "Enter")) return;
   const actions = {
-    " ": () => (state.playing ? pause() : play()),
-    ArrowLeft: () => step(-1),
-    ArrowRight: () => step(1),
+    ArrowLeft: () => (e.shiftKey ? jump(-1) : step(-1)),
+    ArrowRight: () => (e.shiftKey ? jump(1) : step(1)),
+    " ": toggle,
+    f: flip,
+    F: flip,
     Home: () => step(-Infinity),
     End: () => step(Infinity),
     "[": () => gameStep(-1),
@@ -453,62 +820,29 @@ addEventListener("keydown", (e) => {
   }
 });
 
-// ---- start ----------------------------------------------------------------------------------------
-
-async function showPlayers() {
-  const players = await analysedPlayers().catch(() => []);
-  $("players").hidden = false;
-  if (!players.length) {
-    $("status").replaceChildren("No games have been analysed on this computer yet. ",
-      el("a", { href: "game.html", textContent: "Analyse a finished game" }), " first.");
-    return;
-  }
-  $("status").textContent = "Pick a player to replay their analysed games.";
-  $("playerList").replaceChildren(...players.map((p) => el("li", {},
-    el("a", { href: `?${new URLSearchParams({ user: p.name })}` },
-      el("span", { textContent: p.name }),
-      el("span", { className: "count", textContent: `${p.games} game${p.games === 1 ? "" : "s"}` })))));
-}
-
-async function showTheater(user, focusId) {
-  $("status").textContent = "Loading…";
-  const rows = await loadPlayerGames(user).catch(() => []);
-  if (!rows.length) {
-    $("status").replaceChildren(`No fully analysed games for “${user}” on this computer yet. `,
-      el("a", { href: `game.html?${new URLSearchParams({ user })}`, textContent: "Analyse one of their games" }), ".");
-    return;
-  }
-  state.rows = rows;
-  const me = rows[0].color === "w" ? rows[0].game.white : rows[0].game.black;
-  document.title = `FishFryer · Replay · ${me.name}`;
-  $("status").textContent = "";
-  $("who").textContent = me.name;
-  $("whoNote").textContent = `${rows.length} analysed game${rows.length === 1 ? "" : "s"}, newest first. Play runs through them in order.`;
-  $("theater").hidden = false;
-  state.board = new Board($("board"), { orientation: rows[0].color });
-  renderPlaylist();
-  const gi = Math.max(0, rows.findIndex((r) => r.game.id === focusId));
-  loadGame(gi);
-}
-
-$("pick").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const user = $("user").value.trim();
-  if (user && api.validUsername(user)) location.search = `?${new URLSearchParams({ user })}`;
-  else $("status").textContent = "That doesn't look like a chess.com username.";
-});
+// ---- start ----------------------------------------------------------------------------------------------
 
 (async () => {
-  const saved = (await chrome.storage.sync.get({ theater: null })).theater;
-  if (saved) {
-    if (PACE_MS[saved.pace]) state.settings.pace = saved.pace;
-    if (["real", "brief", "none"].includes(saved.momentMode)) state.settings.momentMode = saved.momentMode;
-  }
-  $("pace").value = state.settings.pace;
-  $("momentMode").value = state.settings.momentMode;
+  const saved = await chrome.storage.sync.get({ theater: null, username: "" });
+  state.slow = !(saved.theater && saved.theater.slow === false);
+  $("slow").checked = state.slow;
+  state.own = String(saved.username || "").toLowerCase();
+  state.board = new Board($("board"), { orientation: "w" });
+  state.telemetry = new Telemetry($("tracks"), {
+    onScrub: (p) => {
+      if (!row()) return;
+      pause();
+      setPly(p);
+    },
+    onHover: (p) => {
+      if (!row() || state.raf) return;
+      if (p === null) renderReadout(state.ply, false);
+      else renderReadout(p, true);
+    },
+  });
+  clearGame();
   const params = new URLSearchParams(location.search);
   const user = (params.get("user") || "").trim();
-  $("user").value = user;
-  if (user && api.validUsername(user)) showTheater(user, params.get("game"));
+  if (user && api.validUsername(user)) openPlayer(user, params.get("game"));
   else showPlayers();
 })();

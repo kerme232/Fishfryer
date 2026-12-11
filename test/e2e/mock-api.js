@@ -80,7 +80,13 @@ function botGame(file) {
 const BOT_GAMES = [botGame("bot-game.json"), botGame("bot-game-2.json")];
 BOT_GAMES[1].end_time = BOT_GAMES[0].end_time - 86400; // a day earlier
 export const BOT_GAME = BOT_GAMES[0];
-const ARCHIVES = { tester: MONTHS, student: { [CUR]: BOT_GAMES } };
+// BotF's own archive: the two games above, plus a newer short one nobody has analysed yet,
+// for the Replay Theater's scan.
+export const FRESH_GAME = game("BotF", "win", "resigned", {
+  end: BOT_GAMES[0].end_time + 3600, tc: "600", timeClass: "rapid",
+  pgn: { result: "1-0", termination: "Tester won by resignation", moves: ITALIAN },
+});
+const ARCHIVES = { tester: MONTHS, student: { [CUR]: BOT_GAMES }, botf: { [CUR]: [...BOT_GAMES, FRESH_GAME] } };
 
 const PLAYERS = {
   cheata: "closed:fair_play_violations",

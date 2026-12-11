@@ -1,46 +1,118 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { keyMoments, KINDS } from "../../forensics/moments.js";
+import { anomalies, plateausOf, stopBefore, stopAfter, FREEZE_SECONDS } from "../../forensics/moments.js";
+import { latestGames, SCAN_GAMES, MAX_MONTHS } from "../../ui/scan.js";
 import { squaresOf } from "../../ui/board.js";
 
 let ply = 0;
 const mv = (o = {}) => ({
   ply: ++ply, moveNumber: Math.ceil(ply / 2), color: ply % 2 ? "w" : "b", san: "x", pending: false, book: false, forced: false, first: false,
-  contested: true, loss: 0, rank: 1, onlyMove: false, obvious: false, spent: 5, ...o,
+  contested: true, loss: 0, rank: 1, onlyMove: false, obvious: false, gap: 0, spent: 20, ...o,
 });
 const assessment = (o = {}) => ({ timing: { limit: 30 }, patterns: [], ...o });
 
-test("key moments: only moves found and missed, long thinks, the start of a change", () => {
+test("anomalies: only moves, freezes, for both players alike", () => {
   ply = 0;
   const stats = [
-    mv({ book: true, onlyMove: true }), // 1. book: never a moment
-    mv({ onlyMove: true }), // 1… the other player's: not this player's moment
-    mv({ onlyMove: true, rank: 1 }), // 2. only move found
+    mv({ book: true, onlyMove: true }), // 1. book: never
+    mv({ onlyMove: true, gap: 200 }), // 1… Black's only move found: Black is judged the same way
+    mv({ onlyMove: true, rank: 1, gap: 320 }), // 2. only move found
     mv(),
     mv({ onlyMove: true, rank: 2, loss: 180 }), // 3. only move missed
     mv(),
-    mv({ onlyMove: true, obvious: true }), // 4. obvious (a recapture): not a moment
+    mv({ onlyMove: true, obvious: true }), // 4. obvious (a recapture): not an anomaly
     mv(),
-    mv({ spent: 45 }), // 5. long think
+    mv({ spent: 50 }), // 5. a 50 s think: freeze
+    mv({ spent: 44 }), // 5… 44 s: under the 45 s floor
+    mv({ onlyMove: true, contested: false }), // 6. already decided: no
     mv(),
-    mv({ onlyMove: true, contested: false }), // 6. already decided: not a moment
-    mv(),
-    mv({ forced: true, spent: 50 }), // 7. forced: not a moment, however long
+    mv({ forced: true, spent: 60 }), // 7. forced: never, however long
     mv(),
     mv({ pending: true, onlyMove: true }), // 8. not analysed yet
   ];
-  const shift = { id: "pause-then-shift", fromMove: 5 };
-  const m = keyMoments(stats, "w", assessment({ patterns: [shift] }));
-  const kinds = [...m].map(([p, list]) => [p, list.map((x) => x.kind)]);
-  assert.deepEqual(kinds, [[3, ["only-found"]], [5, ["only-missed"]], [9, ["shift", "long-think"]]]);
-  assert.equal(m.get(3)[0].title, KINDS["only-found"]);
+  const a = anomalies(stats, { w: assessment(), b: assessment() });
+  assert.deepEqual([...a.byPly].sort((x, y) => x[0] - y[0]), [[2, ["only"]], [3, ["only"]], [5, ["only"]], [9, ["freeze"]]]);
+  assert.deepEqual(a.stops, [2, 3, 5, 9]);
 });
 
-test("key moments: no clocks, no long thinks", () => {
+test("anomalies: a freeze must also be long for this player", () => {
   ply = 0;
-  const stats = [mv({ spent: null }), mv(), mv({ spent: null, onlyMove: true })];
-  const m = keyMoments(stats, "w", assessment({ timing: null }));
-  assert.deepEqual([...m.keys()], [3]);
+  const stats = [mv(), mv(), mv({ spent: 50 }), mv(), mv({ spent: 70 })];
+  const slow = anomalies(stats, { w: assessment({ timing: { limit: 60 } }) }); // a slow player: 4× usual is 60 s
+  assert.deepEqual([...slow.byPly.keys()], [5]);
+  assert.equal(FREEZE_SECONDS, 45);
+  const noClock = anomalies(stats, { w: assessment({ timing: null }) });
+  assert.equal(noClock.byPly.size, 0);
+});
+
+test("anomalies: a shift window covers the telling moves from the change point on", () => {
+  ply = 0;
+  const stats = [];
+  for (let i = 0; i < 24; i++) stats.push(mv({ rank: i >= 12 ? 1 : 2, loss: i >= 12 ? 0 : 60 }));
+  const shift = { id: "pause-then-shift", fromMove: 7, before: 60, after: 0, p: 0.002 };
+  const a = anomalies(stats, { w: assessment({ patterns: [shift] }), b: assessment() });
+  assert.equal(a.windows.length, 1);
+  const w = a.windows[0];
+  assert.equal(w.color, "w");
+  assert.equal(w.fromMove, 7);
+  assert.equal(w.toMove, 12);
+  assert.deepEqual(w.plies, [13, 15, 17, 19, 21, 23]);
+  assert.equal(w.top, 6);
+  assert.equal(w.pause, true);
+  assert.deepEqual(a.byPly.get(15), ["shift"]);
+  assert.equal(a.byPly.get(14), undefined, "the other player's moves aren't in the window");
+  assert.deepEqual(a.stops, [13], "only the window's first move is a stop");
+});
+
+test("plateaus: six or more own moves in a row at 3–8 s", () => {
+  ply = 0;
+  const stats = [];
+  const times = [0, 5, 5, 4, 6, 7, 3, 8, 12, 5, 5, 5];
+  for (const t of times) {
+    stats.push(mv({ color: "w", spent: t, first: stats.length === 0 }));
+    stats.push(mv({ color: "b", spent: 30 }));
+  }
+  const runs = plateausOf(stats, "w");
+  assert.equal(runs.length, 1, "the first move and the 12 s move break runs; 3 moves at the end are too few");
+  assert.equal(runs[0].plies.length, 7);
+  assert.equal(plateausOf(stats, "b").length, 0);
+});
+
+test("stops: previous and next", () => {
+  assert.equal(stopAfter([3, 9, 17], 0), 3);
+  assert.equal(stopAfter([3, 9, 17], 9), 17);
+  assert.equal(stopAfter([3, 9, 17], 17), null);
+  assert.equal(stopBefore([3, 9, 17], 17), 9);
+  assert.equal(stopBefore([3, 9, 17], 3), null);
+});
+
+const PGN = '[Event "Live Chess"]\n[White "A"]\n[Black "B"]\n[Result "1-0"]\n[TimeControl "180"]\n\n1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0\n';
+const g = (id, end, o = {}) => ({ url: `https://www.chess.com/game/live/${id}`, end_time: end, time_class: "blitz", time_control: "180", rules: "chess", pgn: PGN, white: { username: "A" }, black: { username: "B" }, ...o });
+
+test("scan: the latest standard games, newest first, walking back month by month", async () => {
+  const months = {
+    m1: [g(1, 100), g(2, 300)],
+    m2: [g(3, 400), g(4, 500, { rules: "chess960" }), g(5, 450, { pgn: undefined })],
+    m3: [g(6, 900), g(7, 800), g(8, 850, { pgn: "[Result \"*\"]\n\n1. e4 *" })],
+  };
+  const asked = [];
+  const month = async (url) => {
+    asked.push(url);
+    return months[url];
+  };
+  const got = await latestGames(["m1", "m2", "m3"], month, 4);
+  assert.deepEqual(got.map((x) => x.json.end_time), [900, 800, 400, 300], "variants, games without moves and unfinished games are skipped");
+  assert.deepEqual(asked, ["m3", "m2", "m1"]);
+  assert.equal(got[0].game.id, "live-6");
+
+  asked.length = 0;
+  await latestGames(["m1", "m2", "m3"], month, 2);
+  assert.deepEqual(asked, ["m3"], "stops reading once it has enough");
+  assert.equal(SCAN_GAMES, 15);
+  const many = Array.from({ length: MAX_MONTHS + 5 }, (_, i) => `x${i}`);
+  asked.length = 0;
+  await latestGames(many, async (u) => (asked.push(u), []));
+  assert.equal(asked.length, MAX_MONTHS, "never walks back further than the month limit");
 });
 
 test("squaresOf reads a FEN's pieces", () => {

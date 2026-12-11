@@ -1,8 +1,9 @@
-// A made-up analysed game with known key moments, for testing the Replay Theater without
+// A made-up analysed game with known anomalies, for testing the Replay Theater without
 // running the engine. "Mover" (White) plays 15 moves against "Sparring":
-//   move 5   a 40-second think (everything else takes 5 s)  -> long think
+//   move 5   a 50-second think (everything else takes 5 s)  -> freeze
 //   move 7   the only move that holds, found in 4 s          -> only move found
 //   move 9   the only move that holds, missed                -> only move missed
+// Both players otherwise take 5 s a move, so both have a 3–8 s run on the clock track.
 // The engine lines are invented: the played move is usually best by a little.
 
 import { Chess } from "../../vendor/chess.js";
@@ -14,7 +15,7 @@ const pad = (n) => String(n).padStart(2, "0");
 const clk = (s) => `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 const DEPTH = 14;
 
-export const MOMENT_PLIES = { longThink: 9, onlyFound: 13, onlyMissed: 17 };
+export const ANOMALY_PLIES = { freeze: 9, onlyFound: 13, onlyMissed: 17 };
 
 export function syntheticGame() {
   // Deterministic "random" moves that avoid captures, checks and mates, so no move is
@@ -30,7 +31,7 @@ export function syntheticGame() {
     moves.push(m);
   }
 
-  const spentOf = (i) => (i < 2 ? 0 : i + 1 === MOMENT_PLIES.longThink ? 40 : i + 1 === MOMENT_PLIES.onlyFound ? 4 : 5);
+  const spentOf = (i) => (i < 2 ? 0 : i + 1 === ANOMALY_PLIES.freeze ? 50 : i + 1 === ANOMALY_PLIES.onlyFound ? 4 : 5);
   const left = { w: 300, b: 300 };
   const text = moves.map((m, i) => {
     const color = i % 2 ? "b" : "w";
@@ -60,12 +61,12 @@ export function syntheticGame() {
     const s = toMove === "w" ? 1 : -1; // turns the mover's view into White's
     let lines;
     if (!played) lines = [{ uci: others[0], score: { cp: 20 } }];
-    else if (i + 1 === MOMENT_PLIES.onlyFound) lines = [[played.lan, 20], [others[0], -300], [others[1], -350]];
-    else if (i + 1 === MOMENT_PLIES.onlyMissed) lines = [[others[0], 20], [others[1], -300], [others[2], -350]];
+    else if (i + 1 === ANOMALY_PLIES.onlyFound) lines = [[played.lan, 20], [others[0], -300], [others[1], -350]];
+    else if (i + 1 === ANOMALY_PLIES.onlyMissed) lines = [[others[0], 20], [others[1], -300], [others[2], -350]];
     else lines = [[played.lan, 20], [others[0], 10], [others[1], 0]];
     if (played) lines = lines.map(([uci, cp]) => ({ uci, score: { cp: s * cp } }));
     // After the missed only move, the position is clearly worse for Mover.
-    if (i === MOMENT_PLIES.onlyMissed) lines = lines.map((l, k) => ({ ...l, score: { cp: k ? -260 : -250 } }));
+    if (i === ANOMALY_PLIES.onlyMissed) lines = lines.map((l, k) => ({ ...l, score: { cp: k ? -260 : -250 } }));
     positions.push({ depth: DEPTH, legal: legal.length, terminal: null, sideToMove: toMove, lines });
     if (played) replay.move(played.san);
   }

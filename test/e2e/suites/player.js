@@ -80,7 +80,7 @@ export default async function player({ context, ext, check, until, sleep, shots,
   await page.goto(ext("ui/player.html?user=BotF"));
   await until(async () => (await rows()).length === 2, 8000);
   const live = await context.newPage();
-  await live.goto("https://www.chess.com/game/live/222");
+  await live.goto("https://www.chess.com/game/live/111"); // a game in progress (222 is a finished one)
   await page.bringToFront();
   check("live game: the overview is hidden", await until(async () => page.evaluate(() => document.getElementById("content").hidden && !document.getElementById("lock").hidden), 4000));
   await live.close();

@@ -74,6 +74,16 @@ export function putAnalysis({ key, positions, complete, game = null }) {
   });
 }
 
+// One game's deepest complete analysis, as { ...games row, analysis }, or null.
+export function analysedGame(id) {
+  return tx(["analysis", "games"], "readonly", async (t) => {
+    const row = await request(t.objectStore("games").get(id));
+    if (!row) return null;
+    const analysis = await request(t.objectStore("analysis").get(row.key));
+    return analysis && analysis.complete && analysis.game ? { ...row, analysis } : null;
+  });
+}
+
 // Every fully analysed game a player took part in, newest first, each with its analysis.
 export function analysesFor(user) {
   return tx(["analysis", "games"], "readonly", async (t) => {
