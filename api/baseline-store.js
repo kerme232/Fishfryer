@@ -9,9 +9,14 @@ import { MIN_MOVES } from "../forensics/score.js";
 
 const isClosed = (status) => !!status && (status.s === "fair_play" || status.s === "closed");
 
+// Bumped whenever what counts as a telling move changes, so sums from the old rule are
+// dropped instead of mixed in. 2: moves 1–12 never count.
+export const BASELINE_VERSION = 2;
+
 async function stored() {
   const { baseline, statusCache = {} } = await chrome.storage.local.get(["baseline", "statusCache"]);
-  return { samples: (baseline && baseline.samples) || {}, statusCache };
+  const current = baseline && baseline.v === BASELINE_VERSION;
+  return { samples: (current && baseline.samples) || {}, statusCache };
 }
 
 export async function loadSamples() {
@@ -30,6 +35,6 @@ export async function learnFrom(game, stats) {
     if (tell.length < MIN_MOVES || !side.rating) continue;
     samples = addSample(samples, `${game.id}|${color}`, { ...sampleOf(tell, game.timeClass, side.rating), u: user });
   }
-  await chrome.storage.local.set({ baseline: { samples } });
+  await chrome.storage.local.set({ baseline: { v: BASELINE_VERSION, samples } });
   return loadSamples();
 }

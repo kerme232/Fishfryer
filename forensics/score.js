@@ -14,6 +14,15 @@
 //
 // The level says how unusual the numbers are, never why. A single game is weak evidence.
 //
+// Precision over recall:
+//   - players rated STRONG_RATING or more, and titled players, get no level and no
+//     patterns ("N/A"): strong players legitimately play engine-like chess, and the
+//     baselines up there rest on very few games;
+//   - a shift is set aside when the ten moves from its start show a human at the board
+//     (a big unforced mistake, a missed mate in one, a premove) or when the opponent gave
+//     away material in the ten moves before it, early in the game (VETO below). Only that
+//     window is affected: a mistake elsewhere in the game never clears or taints it.
+//
 // How much a player's numbers can stray from the typical value for their rating has
 // three parts: chance from move to move; good and bad days (game to game); and how strong
 // the player really is compared with their rating (a new account, a fast improver, a
@@ -29,6 +38,15 @@ export const MIN_MOVES = 8; // fewer telling moves than this: nothing to say
 export const SHIFT_P = 0.01; // a mid-game shift must be this unlikely by chance
 export const SHIFT_AFTER = 15; // and the better stretch must average at most 15 cp lost
 export const SHIFT_MOVES = 8; // over at least 8 telling moves
+export const STRONG_RATING = 2100; // at or above this rating, or with a title: not judged
+export const VETO = {
+  span: 10, // moves: the stretch a veto is looked for in (from the shift's first move on)
+  blunder: 250, // an unforced move that lost more than this many centipawns
+  premove: 0.4, // a move made in less than this many seconds
+  gift: 300, // the opponent's move lost at least this much…
+  giftEval: 400, // …and left the player more than this far ahead
+  giftBefore: 15, // …before this move number
+};
 // Spreads, as standard deviations. Per game and per player they split 0.6 : 0.8 of the
 // one-game totals used before (25% of the mean loss, 6 and 8 percentage points), so a
 // single game is judged exactly as before.
@@ -53,7 +71,43 @@ export const LEVELS = {
   typical: "Typical for this rating",
   unusual: "Unusual for this rating",
   "very-unusual": "Very unusual for this rating",
+  strong: `Not judged: rated ${STRONG_RATING} or more`,
+  titled: "Not judged: titled player",
 };
+
+// chess.com shows FIDE and national titles (GM, IM, FM, CM, NM and the women's titles).
+export function cleanTitle(title) {
+  const t = String(title || "").trim().toUpperCase();
+  return /^W?[A-Z]{2}$/.test(t) ? t : "";
+}
+
+// Signs of a human at the board that set a shift aside. Looked for only in the VETO.span
+// moves from the shift's first move (the opponent's gift: in the span before it too).
+export function vetoesFor(stats, color, fromMove) {
+  const to = fromMove + VETO.span - 1;
+  const out = [];
+  for (const s of stats) {
+    if (s.pending) continue;
+    if (s.color === color && s.moveNumber >= fromMove && s.moveNumber <= to) {
+      if (!s.forced && s.loss !== null && s.loss > VETO.blunder) out.push({ id: "blunder", ply: s.ply, moveNumber: s.moveNumber, loss: s.loss });
+      if (s.missedMate) out.push({ id: "missed-mate", ply: s.ply, moveNumber: s.moveNumber });
+      if (!s.first && s.spent !== null && s.spent < VETO.premove) out.push({ id: "premove", ply: s.ply, moveNumber: s.moveNumber, spent: s.spent });
+    }
+    if (s.color !== color && s.moveNumber < VETO.giftBefore && s.moveNumber >= fromMove - VETO.span && s.moveNumber <= to &&
+        s.loss !== null && s.loss >= VETO.gift && s.valueAfter !== null && -s.valueAfter > VETO.giftEval) {
+      out.push({ id: "gift", ply: s.ply, moveNumber: s.moveNumber, loss: s.loss });
+    }
+  }
+  return out.sort((a, b) => a.ply - b.ply);
+}
+
+const VETO_TEXT = {
+  blunder: (v) => `a ${Math.round(v.loss)} cp mistake at move ${v.moveNumber}`,
+  "missed-mate": (v) => `a missed mate in one at move ${v.moveNumber}`,
+  premove: (v) => `a ${v.spent.toFixed(1)} s premove at move ${v.moveNumber}`,
+  gift: (v) => `the opponent giving away material at move ${v.moveNumber}`,
+};
+export const vetoText = (v) => VETO_TEXT[v.id](v);
 
 export function combine(zs, rho = RHO) {
   const k = zs.length;
@@ -91,7 +145,8 @@ export function levelOf(z) {
 
 // key: "<game id>|<color>", seeds the change-point test so results don't vary between runs.
 // The game's own players are always left out of the baseline it is judged against.
-export function assessPlayer({ stats, color, game, samples, key }) {
+// titles: { "<lowercase username>": "GM", … } as far as known.
+export function assessPlayer({ stats, color, game, samples, key, titles = {} }) {
   const side = color === "w" ? game.white : game.black;
   const tell = telling(stats, color);
   const n = tell.length;
@@ -106,11 +161,19 @@ export function assessPlayer({ stats, color, game, samples, key }) {
     faced: faced.length,
     found: faced.filter((s) => s.rank === 1).length,
   };
-  const out = { color, player: side, moves: n, totals, expected: exp, signals: [], patterns: [], notes: [], timing: time, z: null, level: "not-enough" };
+  const title = cleanTitle(titles[String(side.name).toLowerCase()]);
+  const out = { color, player: side, title, moves: n, totals, expected: exp, signals: [], patterns: [], setAside: [], notes: [], timing: time, z: null, level: "not-enough" };
 
   if (!side.rating) {
     out.level = "no-rating";
     out.notes.push("The game has no rating for this player, so there is nothing to compare with.");
+    return out;
+  }
+  if (title || side.rating >= STRONG_RATING) {
+    out.level = title ? "titled" : "strong";
+    out.notes.push(title
+      ? `${title}: titled players aren't judged. Strong players legitimately play engine-like chess.`
+      : `Rated ${side.rating}: players rated ${STRONG_RATING} or more aren't judged. Strong players legitimately play engine-like chess, and the typical values up there rest on very few games.`);
     return out;
   }
   const decided = mine.filter((s) => !s.contested).length;
@@ -131,7 +194,7 @@ export function assessPlayer({ stats, color, game, samples, key }) {
     const from = tell[cp.at];
     const prevTelling = tell[Math.max(0, cp.at - 3)];
     const pause = time && time.longThinks.find((t) => t.ply >= prevTelling.ply && t.ply <= from.ply && t.winBefore !== null && t.winBefore <= 40);
-    out.patterns.push({
+    const pattern = {
       id: pause ? "pause-then-shift" : "shift",
       fromMove: from.moveNumber,
       before: cp.before,
@@ -139,7 +202,14 @@ export function assessPlayer({ stats, color, game, samples, key }) {
       movesAfter: n - cp.at,
       p: cp.p,
       pause: pause || null,
-    });
+    };
+    const vetoes = vetoesFor(stats, color, from.moveNumber);
+    if (vetoes.length) {
+      out.setAside.push({ ...pattern, vetoes });
+      out.notes.push(`An improvement from move ${from.moveNumber} on was set aside because of ${vetoes.map(vetoText).join(", ")}.`);
+    } else {
+      out.patterns.push(pattern);
+    }
   }
 
   if (time && time.flat) out.patterns.push({ id: "flat-time", found: time.found, hard: time.hard, medianFound: time.medianFound, medianEasy: time.medianEasy });
@@ -154,8 +224,10 @@ export function assessPlayer({ stats, color, game, samples, key }) {
 
 // One player across several games: the per-game results of assessPlayer, pooled.
 // Games without a level (too few telling moves, no rating) are counted but not used.
+// If any game is "titled" or "strong", so is the whole: those players aren't judged.
 export function assessAcross(assessments) {
-  const used = assessments.filter((a) => a.signals.length);
+  const na = assessments.find((a) => a.level === "titled") || assessments.find((a) => a.level === "strong");
+  const used = na ? [] : assessments.filter((a) => a.signals.length);
   const out = {
     games: used.length,
     skipped: assessments.length - used.length,
@@ -167,6 +239,13 @@ export function assessAcross(assessments) {
     level: "not-enough",
   };
   for (const a of assessments) for (const p of a.patterns) out.patterns[p.id] = (out.patterns[p.id] || 0) + 1;
+  if (na) {
+    out.level = na.level;
+    out.title = na.title || "";
+    out.skipped = 0;
+    out.notJudged = assessments.length;
+    return out;
+  }
   if (!used.length) return out;
 
   const t = { n: 0, lossSum: 0, top: 0, faced: 0, found: 0 };

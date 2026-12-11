@@ -14,8 +14,9 @@ import killswitchAndBans from "./suites/killswitch-bans.js";
 import analysis from "./suites/analysis.js";
 import player from "./suites/player.js";
 import theater from "./suites/theater.js";
+import existingTabs from "./suites/existing-tabs.js";
 
-const suites = [killswitchAndBans, analysis, player, theater];
+const suites = [killswitchAndBans, analysis, player, theater, existingTabs]; // existingTabs reloads the extension: keep it last
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -58,7 +59,8 @@ try {
   const ext = (p) => `chrome-extension://${extId}/${p}`;
 
   const t = { context, api, ext, check, until, sleep, shots, path };
-  for (const suite of suites) await suite(t);
+  const only = process.env.E2E_ONLY; // e.g. E2E_ONLY=existingTabs runs one suite
+  for (const suite of suites) if (!only || only.split(",").includes(suite.name)) await suite(t);
 } catch (err) {
   console.error(err);
   check("no crash", false, err.message);

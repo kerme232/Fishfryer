@@ -5,10 +5,10 @@
 Post-game fair-play checks for finished chess.com games, as a Chrome extension.
 Open source under GPL-3.0. Not affiliated with chess.com.
 
-> **Status: all six steps built.** The killswitch, the ban tracker, Stockfish analysis of
-> finished games, the comparison with each player's rating, the player overview, and the
-> Replay Theater with its 15-game archive scan work. Nothing has been tested against real
-> chess.com pages yet, only against mock pages that imitate them.
+> **Status: all six steps built, pre-flight audit done (0.7.0).** The killswitch, the ban
+> tracker, Stockfish analysis of finished games, the comparison with each player's rating,
+> the player overview, and the Replay Theater with its 15-game archive scan work. Nothing has
+> been tested against real chess.com pages yet, only against mock pages that imitate them.
 
 ## What it does today
 
@@ -55,7 +55,7 @@ chess.com profile; FishFryer itself reports nothing and exports nothing.
   (CLK SD). Below it, the moves in two columns, each with its centipawn loss and time.
 
 *Anomalies* are moves worth a second look, for both players alike. Book and forced moves
-never count:
+never count, and only moves aren't looked for in moves 1–12:
 
 - **ONLY**: one move kept the balance (the next best was at least 15 win-chance points worse,
   which is always more than 150 cp), the position wasn't decided, and the move wasn't an
@@ -64,9 +64,14 @@ never count:
 - **FREEZE**: a think of 45 seconds or more that is also at least 4 times the player's usual
   time.
 - **SHIFT**: the moves after a sudden, lasting drop in centipawn loss, when the game has one
-  (the change point from [How the comparison works](#how-the-comparison-works)). The headline
-  then reads, for example, `MOVES 31–42 · TOP-1 92% (TYP 37%)`; otherwise it describes the whole
-  game.
+  (the change point from [How the comparison works](#how-the-comparison-works)) that wasn't
+  set aside by a veto. The headline then reads, for example, `MOVES 31–42 · TOP-1 92% (TYP 37%)`;
+  otherwise it describes the whole game (`… · SHIFT SET ASIDE` when a veto applied).
+
+The tags read `TYPICAL`, `UNUSUAL`, `V.UNUSUAL`, `FEW MOVES`, `NO RATING`, `N/A 2100+` or
+`N/A TITLED`. They describe numbers, not people: there is no `ENGINE`, `CLEAN` or
+`TOGGLE` tag, because a single game can't support either kind of claim (about 1 honest game
+in 40 comes out unusual).
 
 The move table marks anomalies with a thin accent bar, and the tracks mark them too. Runs
 of six or more moves at a steady 3 to 8 seconds are bracketed on the clock track, but they
@@ -124,11 +129,24 @@ Game Review or Rematch button), when the tab is closed, or 10 seconds after the 
 chess.com. A live report is trusted for 3 minutes and repeated every 20 seconds, so a lock
 can't lapse while the game tab is open.
 
+Chrome only adds content scripts to pages that load after an extension starts. So each time
+FishFryer starts (installed, updated, reloaded, switched back on, or the browser restarted),
+the background finds the chess.com tabs that are already open, locks on each for up to 15
+seconds (`checking`), and adds the guard to them; the guard then answers within a second.
+This is what the `scripting` permission is for.
+
 The background (`background/service-worker.js`) keeps the reports in session storage and is
-the single source of truth. FishFryer's own pages start out locked, check with the background
-before every request or engine search, and stop the moment a lock arrives. The analysis page
-terminates the engine's worker outright; the position it was on is searched again from scratch
-after the game. The player overview hides everything while a live game is on screen.
+the single source of truth. FishFryer's own pages start out locked, ask the background every
+3 seconds, and lock if it doesn't answer within 4. Every chess.com API request waits for the
+lock to be off, and one in flight when a lock arrives is cancelled and sent again after the
+game; without a lock connected the API client refuses to send anything. The engine's worker is
+terminated outright the moment a lock arrives; the position it was on is searched again from
+scratch after the game. The player overview and the Replay Theater hide everything while a
+live game is on screen.
+
+Nothing in FishFryer writes to a chess.com page: the guard only reads it, and there are no
+clicks, injected elements, arrows or highlights anywhere. The only network requests are GETs
+to `api.chess.com/pub`, sent without cookies.
 
 The killswitch is the second layer. The first is that FishFryer only ever works with finished
 games, so even an unlocked FishFryer has nothing to say about a game in progress.
@@ -141,6 +159,9 @@ games, so even an unlocked FishFryer has nothing to say about a game in progress
   [chess-openings](https://github.com/lichess-org/chess-openings) list (CC0, bundled). The
   game leaves the book at its first move into a position that isn't on any of those lines. The opening's name is
   shown, and book moves are dimmed in the move list.
+- *Moves 1–12*, even past the named lines: prepared players know 10–15 moves of theory and
+  the standard traps, and memorised moves look exactly like engine moves. They are marked
+  `1–12` in the analysis page's move list and `MOVES 1–12` in the theater.
 - *Forced moves*, with only one legal option.
 - *Decided positions*: once one side has a 90% win chance or more (by the engine's
   evaluation, turned into win chances the way Lichess does), almost any move looks accurate.
@@ -170,6 +191,21 @@ they're worth. A combined 2 or more is *unusual*, 3 or more is *very unusual*.
 - *Flat timing on hard moves* (live games): finding at least 5 hard only-moves, and at least
   80% of them, at a steady pace no slower than easy moves. Moves in time trouble and
   premoves are left out.
+
+**Precision over recall.** Two more rules make a false alarm less likely, at the cost of
+missing some real engine use:
+
+- *Players rated 2100 or more, and titled players, aren't judged* (`N/A 2100+`,
+  `N/A TITLED`): strong players legitimately play engine-like chess, and the typical values up
+  there rest on very few games. Titles (GM, IM, FM, CM, NM and the women's titles) come from
+  the player's chess.com profile. The numbers are still shown; the level and the patterns
+  aren't. One such game makes a player's pooled result N/A too.
+- *Vetoes on a shift.* A sudden lasting change is set aside, with a note saying why, when the
+  10 moves from its first move show a human at the board: an unforced move that lost more than
+  250 cp, a missed mate in one, or a premove under 0.4 s. It's also set aside when the opponent
+  gave away material (a move that lost 300 cp or more and left the player over 4 pawns up)
+  before move 15 and within the 10 moves before the shift. A veto only covers its own window:
+  a mistake elsewhere in the game neither clears nor taints it. Vetoes don't change the level.
 
 **What "typical" means.** FishFryer starts from rough estimates for each rating, which are
 guesses, not measurements. Every fully analysed game then refines them for its time control
@@ -216,7 +252,9 @@ many games of a strong but honest player from adding up to "very unusual". Acros
 three signals mostly measure the same thing (true strength), so they are treated as more
 closely related the more games there are.
 
-In simulations with all three parts (2,000 players per row, 12–41 telling moves per game):
+In simulations with all three parts (2,000 players per row, 12–41 telling moves per game;
+leaving out moves 1–12 means real games have fewer telling moves, so expect less power per
+game than below):
 
 | Player | Games | Unusual or more | Very unusual |
 |---|---|---|---|
@@ -246,13 +284,23 @@ Chrome 116 or later.
 
 ## Privacy
 
-FishFryer talks to one server: `api.chess.com`, one request at a time, as chess.com asks.
-The player overview reads only what's saved on this computer, plus one account-status lookup.
+FishFryer talks to one server: `api.chess.com`, one request at a time with at least 300 ms
+between them, as chess.com asks. A `429 Too Many Requests` (or a temporary 5xx) is retried
+after 1, 2, 4, 8 and 16 seconds, never sooner than chess.com's `Retry-After`, then reported.
+The player overview reads only what's saved on this computer, plus one account-status lookup;
+a Replay Theater scan also looks up the profiles of the players in the scanned games, for
+their titles (cached for 12 hours).
 The engine and the opening list run inside the extension; positions are never sent anywhere
 (this is why FishFryer bundles an opening list instead of querying the Lichess Opening
 Explorer). The per-player summaries that refine the rating baselines (counts and sums, plus
 the username, so closed accounts can be dropped) stay in your browser's extension storage.
-Your username and the statuses it looked up are stored in your browser only. Past months'
+Your username and the statuses and titles it looked up are stored in your browser only.
+
+Permissions: `storage`; `scripting`, only to add the live-game guard to chess.com tabs that
+were open before FishFryer started; and host access to `chess.com` (the guard) and
+`api.chess.com` (the archives). Nothing is listed in `web_accessible_resources`, so chess.com
+pages can't load or detect FishFryer's files; the engine runs only inside FishFryer's own pages,
+allowed by `'wasm-unsafe-eval'` in their content security policy. Past months'
 games are cached so repeat scans are fast; the current month is always read fresh. The Replay
 Theater's font is bundled, so no page ever contacts a font service.
 
@@ -269,8 +317,10 @@ xvfb-run -a npm run e2e
 `npm test` runs the unit tests (Node 20+). `npm run e2e` loads the extension in Chromium with
 Playwright, serves mock chess.com pages and a mock chess.com API, and checks the killswitch, the
 ban tracker, the analysis (with the real engine), the player overview and the Replay
-Theater (including its layout rules and a scan with the real engine) end to end. Extensions need a headed browser; on Linux without a screen, use
-`xvfb-run`. Set `E2E_SHOTS=<folder>` to save screenshots.
+Theater (including its layout rules and a scan with the real engine) end to end, and last,
+a restart with a live game already open. Extensions need a headed browser; on Linux without a
+screen, use `xvfb-run`. Set `E2E_SHOTS=<folder>` to save screenshots, and
+`E2E_ONLY=theater,player` (suite names) to run only some suites.
 
 The engine and chess.js are committed so the extension loads as-is. To update them:
 `npm install`, then `npm run vendor` (see `engine/NOTICE.md`).
@@ -283,12 +333,12 @@ from GitHub) writes `forensics/book-data.js`.
 Node: "Student" picks among the engine's top three at a low depth, "BotF" always plays the
 engine's best move at a steady 3.5 to 4.5 seconds. The end-to-end tests use them to check that
 an engine-perfect player stands out and a human-like one doesn't. The second game is short
-and analysed at a lower depth, and on its own BotF comes out typical in it; pooled with the
-first, very unusual.
+(25 moves): with moves 1–12 left out it has too few telling moves for a level, so the pooled
+result rests on the first game.
 
 The Replay Theater's tests use a game built in the browser (`test/e2e/synthetic.js`): random
-quiet moves with made-up engine lines, arranged so it has exactly one freeze, one only move
-found and one only move missed. It's saved straight into the extension's database, so most of
+quiet moves with made-up engine lines (30 moves), arranged so it has exactly one freeze, one
+only move found and one only move missed, all after move 12. It's saved straight into the extension's database, so most of
 the tests need no engine run. The scan test uses BotF's mock archive, where one short game
 hasn't been analysed yet.
 
@@ -301,7 +351,9 @@ content/live-guard.js          reports live games from chess.com tabs
 shared/lock-core.js            the lock rule (pure, unit-tested)
 shared/lock-client.js          used by FishFryer pages to wait for / react to the lock
 shared/bans-core.js            ban tracker logic (pure, unit-tested)
-api/chesscom.js                chess.com public API: one request at a time, waits out 429s
+api/chesscom.js                chess.com public API: GET only, one request at a time, 300 ms apart,
+                               exponential backoff on 429/5xx, gated and cancelled by the lock
+api/profiles.js                account status and title from profiles (cached)
 api/cache.js                   IndexedDB: analyses (partial ones too) and analysed games by player
 engine/uci.js                  Stockfish in a Web Worker over UCI; kill() ends it at once
 engine/analyse.js              every position of a game, MultiPV 3, waits out the lock

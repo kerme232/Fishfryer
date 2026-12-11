@@ -2,7 +2,8 @@
 //
 // People think longer when only one move works and it isn't obvious; they also miss
 // many of those moves. Finding nearly all of them at the same steady pace as easy moves
-// is unusual. Moves in time trouble, premoves, book moves and forced moves are left out.
+// is unusual. Moves in time trouble, premoves, the opening (book and moves 1–12) and forced
+// moves are left out.
 
 import { median } from "./moves.js";
 
@@ -27,7 +28,7 @@ export function longThinkLimit(times) {
 export function timeGroups(stats, color, game) {
   const tc = game.timeControl;
   if (!tc || tc.kind !== "live") return null;
-  const mine = stats.filter((s) => s.color === color && !s.pending && !s.book && !s.first && s.spent !== null);
+  const mine = stats.filter((s) => s.color === color && !s.pending && !s.opening && !s.first && s.spent !== null);
   const calm = mine.filter((s) => !s.forced && s.clockBefore !== null && s.clockBefore >= Math.max(SCRAMBLE_SECONDS, 0.1 * tc.base) && s.spent >= PREMOVE_SECONDS);
   const hard = calm.filter((s) => s.contested && s.onlyMove && !s.obvious);
   return {

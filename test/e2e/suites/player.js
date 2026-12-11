@@ -23,20 +23,28 @@ export default async function player({ context, ext, check, until, sleep, shots,
   check("both of BotF's games are listed", await until(async () => (await rows()).length === 2, 8000));
   check("the linked game is the one shown", await page.$eval("#games tbody tr:nth-child(2)", (tr) => tr.getAttribute("aria-current") === "true"));
   const summary = await page.textContent("#summary");
-  check("pooled over both games", /Across 2 analysed games/.test(summary) && /These games/.test(summary), summary.slice(0, 120));
-  check("…and very unusual for the rating", (await page.textContent("#summary .level")) === "Very unusual for this rating", await page.textContent("#summary .level"));
-  // Each game has its own level. The short second game (12 telling moves, quick depth) can
-  // come out typical on its own: that's why games are pooled.
+  check("pooled over both games", /Across 2 analysed games/.test(summary) && /Games compared\s*1 of 2/.test(summary), summary.slice(0, 160));
+  check("…and unusual for the rating", /^(Very u|U)nusual for this rating$/.test(await page.textContent("#summary .level")), await page.textContent("#summary .level"));
+  // Each game has its own level. The short second game has fewer than 8 telling moves once
+  // moves 1–12 are left out, so it gets none: that's why games are pooled.
   const levels = await page.$$eval("#games tbody .level", (els) => els.map((e) => e.textContent));
-  check("each game has its own level", levels.length === 2 && levels.every((t) => /for this rating$/.test(t)) && /unusual/i.test(levels[0]), JSON.stringify(levels));
+  check("each game has its own level; the short game has too few telling moves", levels.length === 2 && /unusual for this rating$/i.test(levels[0]) && levels[1] === "Too few telling moves", JSON.stringify(levels));
   check("the account's status is shown", await until(async () => /lists this account as open/.test(await page.textContent("#account")), 5000), await page.textContent("#account"));
 
   // ---- the charts ---------------------------------------------------------------------------------
   const lossMarks = () => page.$$eval("#lossChart .mark", (els) => els.length);
   const tableRows = () => page.$$eval("#lossTable tbody tr", (trs) => trs.length);
+  const refs = () => page.$$eval("#lossChart text.ref", (els) => els.map((e) => e.textContent).join(" | "));
   check("one column per move by BotF (25)", await until(async () => (await lossMarks()) === 25, 3000) && (await tableRows()) === 25, `${await lossMarks()} / ${await tableRows()}`);
-  const refText = await page.$$eval("#lossChart text.ref", (els) => els.map((e) => e.textContent).join(" | "));
-  check("reference lines: typical and this game", /Typical at 1180/.test(refText) && /This game/.test(refText), refText);
+  check("a game without a level draws no reference lines", (await refs()) === "", await refs());
+  const why = await page.$$eval("#lossTable tbody tr td:nth-child(5)", (tds) => tds.map((t) => t.textContent));
+  check("moves 1–12 are listed as not counted", why.slice(0, 12).every((t) => t === "no: opening (moves 1–12)" || t === "no: book move"), JSON.stringify(why.slice(0, 13)));
+
+  const before = await page.textContent("#detailTitle");
+  await page.click("#games tbody tr:nth-child(1)");
+  check("picking another game redraws the detail", (await page.textContent("#detailTitle")) !== before && /game=/.test(page.url()));
+  check("…with one column per move (35)", await until(async () => (await lossMarks()) === 35, 3000), String(await lossMarks()));
+  check("reference lines: typical and this game", /Typical at 1180/.test(await refs()) && /This game/.test(await refs()), await refs());
   check("time chart: four kinds of move, with dots", (await page.$$eval("#timeChart text.row-label", (els) => els.length)) === 4 && (await page.$$eval("#timeChart circle.mark", (els) => els.length)) > 5);
 
   await page.focus("#lossChart svg");
@@ -47,11 +55,6 @@ export default async function player({ context, ext, check, until, sleep, shots,
   const box = await page.$eval("#timeChart circle.mark", (c) => { const r = c.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
   await page.mouse.move(box.x + 6, box.y + 3); // near, not on, the dot
   check("hovering near a dot shows its time", await until(async () => /\d s/.test(await page.$eval("#timeChart .chart-tip", (t) => (t.hidden ? "" : t.textContent))), 1500));
-
-  const before = await page.textContent("#detailTitle");
-  await page.click("#games tbody tr:nth-child(1)");
-  check("picking another game redraws the detail", (await page.textContent("#detailTitle")) !== before && /game=/.test(page.url()));
-  check("…with one column per move (35)", await until(async () => (await lossMarks()) === 35, 3000), String(await lossMarks()));
 
   // ---- what next: chess.com's own Report option, nothing to export ---------------------------------
   const next = await page.textContent("#next");

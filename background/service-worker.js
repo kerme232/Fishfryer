@@ -5,9 +5,10 @@
 // works out whether FishFryer is locked, and tells every open FishFryer page. Pages
 // check with "get-lock" before any work and stop the moment a "lock" message arrives.
 
-import { computeLock, prune, nextExpiry, markNavigating, sameLock } from "../shared/lock-core.js";
+import { computeLock, prune, nextExpiry, markNavigating, sameLock, CHECK_MS } from "../shared/lock-core.js";
 
 const CHESS_URL = /^https:\/\/(?:www\.)?chess\.com\//;
+const CHESS_TABS = ["https://www.chess.com/*", "https://chess.com/*"];
 
 // Reports can arrive together; read-modify-write one at a time.
 let queue = Promise.resolve();
@@ -102,6 +103,45 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
     return saveTabs(markNavigating(tabs, tabId));
   });
 });
+
+// chess.com tabs that were already open when FishFryer started (installed, updated,
+// reloaded or switched back on) have no guard: Chrome only adds content scripts to pages
+// that load afterwards. So, once per start (storage.session is empty after each of
+// those), lock on every such tab for CHECK_MS and put the guard into it. The guard
+// reports within a second and replaces the "checking" entry with its own answer.
+async function sweepOpenTabs() {
+  const found = await serial(async () => {
+    const { swept } = await chrome.storage.session.get("swept");
+    if (swept) return [];
+    await chrome.storage.session.set({ swept: true });
+    let open = [];
+    try {
+      open = (await chrome.tabs.query({ url: CHESS_TABS })).filter((t) => !t.discarded && CHESS_URL.test(t.url || ""));
+    } catch {
+      return [];
+    }
+    if (!open.length) return [];
+    const tabs = await loadTabs();
+    const now = Date.now();
+    for (const t of open) {
+      if (tabs[t.id] && tabs[t.id].live) continue;
+      let path = "";
+      try {
+        path = new URL(t.url).pathname.slice(0, 120);
+      } catch {}
+      tabs[t.id] = { live: true, reason: "checking", path, at: now, ttl: CHECK_MS };
+    }
+    await saveTabs(tabs);
+    return open;
+  });
+  await Promise.all(found.map((t) => chrome.scripting
+    .executeScript({ target: { tabId: t.id }, files: ["content/live-guard.js"] })
+    .catch(() => {}))); // a tab that can't take the guard stays locked until CHECK_MS runs out
+}
+
+chrome.runtime.onInstalled.addListener(() => sweepOpenTabs());
+chrome.runtime.onStartup.addListener(() => sweepOpenTabs());
+sweepOpenTabs();
 
 // Each time the worker starts: forget tabs that no longer exist.
 serial(async () => {

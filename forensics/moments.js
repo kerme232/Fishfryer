@@ -1,6 +1,6 @@
 // Anomalies in one game, for the Replay Theater: moves worth a second look. Both players get
 // exactly the same treatment. Book moves, forced moves and moves still waiting for the
-// engine are never anomalies.
+// engine are never anomalies; only moves are not looked for in moves 1–12 (memorised theory).
 //
 //   only     only one move kept the balance: the next best was at least 15 win-chance points
 //            worse (which always means more than 150 cp), it wasn't an obvious move (a
@@ -74,7 +74,7 @@ export function anomalies(stats, assess) {
     const limit = a.timing ? Math.max(FREEZE_SECONDS, a.timing.limit) : null;
     for (const s of stats) {
       if (s.color !== color || s.pending || s.book || s.forced) continue;
-      if (s.contested && s.onlyMove && !s.obvious) {
+      if (!s.opening && s.contested && s.onlyMove && !s.obvious) {
         add(s.ply, "only");
         stops.add(s.ply);
       }

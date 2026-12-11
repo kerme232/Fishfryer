@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  computeLock, prune, nextExpiry, markNavigating, sameLock, describeLock, LIVE_TTL_MS, NAV_GRACE_MS,
+  computeLock, prune, nextExpiry, markNavigating, sameLock, describeLock, LIVE_TTL_MS, NAV_GRACE_MS, CHECK_MS,
 } from "../../shared/lock-core.js";
 
 const NOW = 1_000_000_000;
@@ -53,4 +53,16 @@ test("describeLock words", () => {
   assert.equal(describeLock({ locked: false, tabs: [] }), "No live game on screen.");
   assert.match(describeLock({ locked: true, tabs: [{ tabId: 1, reason: "clock-ticking" }] }), /clock is running in a chess\.com tab/);
   assert.match(describeLock({ locked: true, tabs: [{ tabId: 1, reason: "x" }, { tabId: 2, reason: "x" }] }), /in 2 chess\.com tabs/);
+});
+
+test("describeLock: no answer from the background, and tabs still being checked", () => {
+  assert.match(describeLock({ locked: true, tabs: [], error: true }), /background isn't answering/);
+  assert.match(describeLock({ locked: true, tabs: [] }), /checking for a live game/);
+  assert.match(describeLock({ locked: true, tabs: [{ tabId: 3, reason: "checking" }] }), /open before FishFryer started/);
+});
+
+test("a tab being checked locks, then lapses after CHECK_MS if it never reports", () => {
+  const tabs = { 7: { live: true, reason: "checking", path: "/game/live/1", at: NOW, ttl: CHECK_MS } };
+  assert.equal(computeLock(tabs, NOW + CHECK_MS - 1).locked, true);
+  assert.equal(computeLock(tabs, NOW + CHECK_MS).locked, false);
 });

@@ -29,6 +29,17 @@ export function parseClock(comment) {
   return Number(m[1] || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]);
 }
 
+// Seconds spent on one move. chess.com's [%clk] is the clock after the move, increment
+// already added, so: before − after + increment. 3+2: 182.0 → 175.0 means 9 s. A small
+// negative (rounding) counts as 0; a larger one means the clocks don't add up (the
+// time control was changed, or the record is damaged), so the time is unknown (null)
+// rather than a fake premove.
+export function timeSpent(before, after, inc = 0) {
+  const raw = Math.round((before - after + inc) * 10) / 10;
+  if (!Number.isFinite(raw) || raw < -0.5) return null;
+  return Math.max(0, raw);
+}
+
 // "[%timestamp 37]" -> 3.7 seconds (some chess.com exports give the time per move this way).
 export function parseTimestamp(comment) {
   const m = String(comment || "").match(/\[%timestamp\s+(\d+)\]/);
@@ -111,8 +122,10 @@ export function parseGame(json) {
     if (tc.kind === "live") {
       const stamp = parseTimestamp(raw.comment);
       if (stamp !== null) spent = stamp;
-      else if (clock !== null && lastClock[color] !== null) spent = Math.max(0, Math.round((lastClock[color] - clock + tc.inc) * 10) / 10);
-      if (clock !== null) lastClock[color] = clock;
+      else if (clock !== null && lastClock[color] !== null) spent = timeSpent(lastClock[color], clock, tc.inc);
+      // A move without a clock breaks the chain: the next move's time is unknown, not
+      // "two moves' worth", which would look like a long pause.
+      lastClock[color] = clock;
     }
     seen[color]++;
     plies.push({

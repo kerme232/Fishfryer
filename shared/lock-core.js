@@ -7,6 +7,7 @@
 
 export const LIVE_TTL_MS = 180_000; // a live report is trusted for 3 minutes
 export const NAV_GRACE_MS = 10_000; // after a tab starts loading a new page, 10 s for it to report again
+export const CHECK_MS = 15_000; // a chess.com tab open before FishFryer started: locked until its guard reports
 
 // tabs: { [tabId]: { live: true, reason, path, at, ttl? } }
 export function isCurrent(entry, now) {
@@ -57,11 +58,14 @@ export const REASON_TEXT = {
   "clock-running": "a game clock is running",
   "play-page": "a chess.com play page with clocks is open",
   "page-loading": "a chess.com play page is loading",
+  checking: "checking a chess.com tab that was open before FishFryer started",
 };
 
 export function describeLock(lock) {
   if (!lock) return "Checking…";
   if (!lock.locked) return "No live game on screen.";
+  if (lock.error) return "Locked: FishFryer's background isn't answering, so it can't confirm that no live game is on screen.";
+  if (!lock.tabs || !lock.tabs.length) return "Locked: checking for a live game…";
   const reasons = [...new Set(lock.tabs.map((t) => REASON_TEXT[t.reason] || "a live game is on screen"))];
   const tabs = lock.tabs.length === 1 ? "a chess.com tab" : `${lock.tabs.length} chess.com tabs`;
   return `Locked: ${reasons.join("; ")} in ${tabs}.`;
