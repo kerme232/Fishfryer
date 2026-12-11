@@ -20,8 +20,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // ---- the design --------------------------------------------------------------------------
 // The grey: Rec. 709 luma, CONTRAST around mid-grey, then LIGHTEN toward white (Chrome's own
 // look for a disabled extension lightens by 0.2), then the opacity times ALPHA. The extra
-// contrast keeps the board and the fish readable once grey; at 72% opacity the icon looks
-// faded on light toolbars and is no brighter than the colour icon on dark ones.
+// contrast keeps the board and the fish readable once grey. At 72% opacity the icon has
+// about 60% of the colour icon's contrast on light toolbars; on dark ones it stands out
+// about as much as the colour icon (it is a little lighter), so there the amber padlock is
+// what says "locked".
 export const DIM = { contrast: 1.35, lighten: 0.2, alpha: 0.72 };
 
 // The padlock is the only colour left: the popup's "locked" amber with a dark brown outline.
