@@ -75,3 +75,50 @@ export function syntheticGame() {
   const game = parseGame(json);
   return { key: analysisKey(game.id, ENGINE_ID, DEPTH), positions, complete: true, game: json };
 }
+
+// A short made-up game from a set-up position that has a bit of everything the board shows:
+// en passant, castling, a capture, a promotion with check and checkmate. "Scripter" (White)
+// beats "Foil". The engine lines are invented: the played move is always best.
+export const SCRIPTED_FEN = "2r3k1/1P3ppp/8/3pP3/8/8/5PPP/R3K2R w KQ d6 0 1";
+export const SCRIPTED_MOVES = ["exd6", "Rd8", "O-O", "Rxd6", "b8=Q+", "Rd8", "Qxd8#"];
+
+export function scriptedGame() {
+  const chess = new Chess(SCRIPTED_FEN);
+  const left = { w: 600, b: 600 };
+  const text = SCRIPTED_MOVES.map((san, i) => {
+    const color = i % 2 ? "b" : "w";
+    left[color] -= 5;
+    chess.move(san);
+    return `${i % 2 ? `${Math.floor(i / 2) + 1}...` : `${i / 2 + 1}.`} ${san} {[%clk ${clk(left[color])}]}`;
+  }).join(" ");
+  const url = "https://www.chess.com/game/live/9002";
+  const json = {
+    url, end_time: 1_700_200_000, rated: true, time_class: "rapid", time_control: "600", rules: "chess",
+    white: { username: "Scripter", rating: 1500, result: "win" },
+    black: { username: "Foil", rating: 1500, result: "checkmated" },
+  };
+  json.pgn = [
+    `[Event "Live Chess"]`, `[Site "Chess.com"]`, `[White "Scripter"]`, `[Black "Foil"]`, `[Result "1-0"]`,
+    `[WhiteElo "1500"]`, `[BlackElo "1500"]`, `[TimeControl "600"]`, `[SetUp "1"]`, `[FEN "${SCRIPTED_FEN}"]`,
+    `[Termination "Scripter won by checkmate"]`, `[Link "${url}"]`, "", `${text} 1-0`, "",
+  ].join("\n");
+
+  const replay = new Chess(SCRIPTED_FEN);
+  const positions = [];
+  for (let i = 0; i <= SCRIPTED_MOVES.length; i++) {
+    const toMove = replay.turn();
+    const legal = replay.moves({ verbose: true });
+    if (i === SCRIPTED_MOVES.length) {
+      positions.push({ depth: DEPTH, legal: 0, terminal: "checkmate", sideToMove: toMove, lines: [] });
+      break;
+    }
+    const played = legal.find((m) => m.san === SCRIPTED_MOVES[i]);
+    const others = legal.filter((m) => m.lan !== played.lan).map((m) => m.lan);
+    const s = toMove === "w" ? 1 : -1;
+    const lines = [[played.lan, 30], ...others.slice(0, 2).map((uci, k) => [uci, 10 - 10 * k])].map(([uci, cp]) => ({ uci, score: { cp: s * cp } }));
+    positions.push({ depth: DEPTH, legal: legal.length, terminal: null, sideToMove: toMove, lines });
+    replay.move(played.san);
+  }
+  const game = parseGame(json);
+  return { key: analysisKey(game.id, ENGINE_ID, DEPTH), positions, complete: true, game: json };
+}

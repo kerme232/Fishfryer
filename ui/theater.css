@@ -120,9 +120,22 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .sq { position: relative; }
 .sq.light { background: #dee3e6; }
 .sq.dark { background: #8ca2ad; }
-.sq.last::before { content: ""; position: absolute; inset: 0; background: rgba(205, 210, 106, .55); }
-.sq img { position: relative; display: block; width: 100%; height: 100%; pointer-events: none; }
-.coord { position: absolute; font-family: var(--mono); font-size: 9px; font-weight: 600; line-height: 1; pointer-events: none; z-index: 1; }
+.sq.last::before { content: ""; position: absolute; inset: 0; background: rgba(205, 210, 106, .55); animation: sq-in .16s ease-out; }
+/* A king in check: a red square under it that flashes as the check lands; deeper red for mate. */
+.sq.check::after { content: ""; position: absolute; inset: 0; background: rgba(220, 60, 61, .55); animation: check-in .5s ease-out; }
+.sq.mate::after { background: rgba(220, 60, 61, .85); }
+/* Layers: square marks, then pieces, then coordinates, then a piece in flight, then the result. */
+.sq img { position: relative; z-index: 1; display: block; width: 100%; height: 100%; pointer-events: none; will-change: transform; }
+.sq img.ghost { position: absolute; inset: 0; }
+.sq img.moving { z-index: 3; }
+.coord { position: absolute; font-family: var(--mono); font-size: 9px; font-weight: 600; line-height: 1; pointer-events: none; z-index: 2; }
+.mark { position: absolute; top: 2px; right: 2px; z-index: 4; min-width: 15px; padding: 2px 3px; border-radius: 2px; font: 600 10px/1 var(--mono); text-align: center; color: #fff; pointer-events: none; animation: mark-in .25s ease-out; }
+.mark.win { background: var(--shift); }
+.mark.loss { background: var(--crit); }
+.mark.draw { background: #52525b; }
+@keyframes sq-in { from { opacity: 0; } }
+@keyframes check-in { 0% { opacity: 0; } 30% { opacity: 1; } 60% { opacity: .45; } 100% { opacity: 1; } }
+@keyframes mark-in { from { opacity: 0; transform: scale(.6); } }
 .coord.rank { top: 2px; left: 2px; }
 .coord.file { bottom: 2px; right: 3px; }
 .sq.light .coord { color: #8ca2ad; }
@@ -152,8 +165,11 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .transport svg { width: 12px; height: 12px; fill: currentColor; display: block; }
 .transport .playbtn { display: inline-flex; align-items: center; gap: 6px; min-width: 76px; justify-content: center; font-weight: 600; }
 .transport .sep { width: 1px; height: 18px; background: var(--rule); margin: 0 6px; }
-.transport .grow { flex: 1; }
-.transport .keys { font-size: 10px; font-family: var(--mono); margin-right: 8px; }
+.transport .grow { flex: 1 1 0; }
+.transport .keys { font-size: 10px; font-family: var(--mono); margin-right: 8px; white-space: nowrap; }
+.transport > * { flex-shrink: 0; }
+/* Under about 1360 px the transport has no room for the key hint (the buttons' titles say it). */
+@media (max-width: 1359px) { .transport .keys { display: none; } }
 #plyText { font-size: 11px; min-width: 72px; text-align: right; }
 
 .toggle { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 12px; cursor: pointer; user-select: none; color: var(--dim); }
@@ -262,4 +278,5 @@ dialog::backdrop { background: rgba(9, 9, 11, .72); }
 
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; }
+  .sq.last::before, .sq.check::after, .mark { animation: none; }
 }

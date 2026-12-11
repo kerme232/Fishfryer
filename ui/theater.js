@@ -22,13 +22,15 @@ import { buildRow, loadPlayerGames, outcome } from "./player-data.js";
 import { latestGames, findGame, analyseOne, SCAN_GAMES, INSPECT_MONTHS, INSPECT_DEPTH } from "./scan.js";
 import { levelTag } from "./levels.js";
 import { remember, refreshRecent, gameRefOf, sameGame } from "../shared/recent.js";
-import { Board } from "./board.js";
+import { Board, SLIDE_MS, JUMP_MS } from "./board.js";
+import { Sounds, soundOf } from "./sounds.js";
 import { Telemetry } from "./telemetry.js";
 
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
 api.useLock(lock); // every chess.com request waits for, and is cancelled by, the live-game lock
 const engine = new Engine();
+const sounds = new Sounds();
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const PACE_MS = 700; // per ordinary move
@@ -52,6 +54,7 @@ const state = {
   raf: 0,
   note: "",
   slow: true,
+  sound: true,
   scan: null,
   board: null,
   telemetry: null,
@@ -106,6 +109,7 @@ const row = () => (item() ? item().row : null);
 lock.onChange((l) => {
   if (l.locked) {
     pause();
+    sounds.silence();
     engine.kill(); // a running scan waits for the game to end, then searches the same position again
   }
   $("app").hidden = l.locked;
@@ -144,7 +148,7 @@ function pause(note = "") {
 function play() {
   if (lock.locked || !row()) return;
   const n = row().game.plies.length;
-  if (state.ply >= n && nextDone(state.gi) < 0) setPly(0); // start over
+  if (state.ply >= n && nextDone(state.gi) < 0) setPly(0, { animate: true }); // start over
   state.playing = true;
   $("playText").textContent = "Pause";
   $("playIcon").setAttribute("d", "M4 3h3v10H4zM9 3h3v10H9z");
@@ -173,11 +177,11 @@ function tick() {
     const spent = upcoming.first ? null : upcoming.spent;
     const hold = spent === null ? MIN_HOLD : Math.max(MIN_HOLD, Math.min(spent, REAL_TIME_CAP));
     think(upcoming, hold, () => {
-      setPly(state.ply + 1);
+      setPly(state.ply + 1, MOVE);
       later(AFTER_STOP_MS, tick);
     });
   } else {
-    setPly(state.ply + 1);
+    setPly(state.ply + 1, MOVE);
     later(PACE_MS, tick);
   }
 }
@@ -214,14 +218,14 @@ function think(ply, hold, done) {
 function step(d) {
   if (!row()) return;
   pause();
-  setPly(state.ply + d);
+  setPly(state.ply + d, MOVE);
 }
 
 function jump(dir) {
   if (!row()) return;
   pause();
   const target = dir > 0 ? stopAfter(state.anom.stops, state.ply) : stopBefore(state.anom.stops, state.ply);
-  if (target !== null) setPly(target);
+  if (target !== null) setPly(target, MOVE);
 }
 
 function gameStep(dir) {
@@ -307,14 +311,44 @@ function evalOf(pos) {
   return pos.lines.length ? winPercent(valueOf(pos)) : null;
 }
 
-function setPly(ply) {
+// How a game ended, as marks on the kings at the final position.
+function resultMarks(game) {
+  const marks = { "1-0": { w: "1", b: "0" }, "0-1": { w: "0", b: "1" }, "1/2-1/2": { w: "½", b: "½" } }[game.result];
+  return marks ? { ...marks, title: game.termination || game.result } : null;
+}
+
+// Stepping, playing and jumping move the pieces and make the move's sound; picking a game
+// or scrubbing the timeline just shows the position.
+const MOVE = { animate: true, sound: true };
+
+function setPly(ply, { animate = false, sound = false } = {}) {
   const r = row();
   if (!r) return;
   const n = r.game.plies.length;
+  const was = state.ply;
   state.ply = Math.max(0, Math.min(ply, n));
   state.note = "";
-  const played = state.ply ? r.game.plies[state.ply - 1] : null;
-  state.board.show(played ? played.fenAfter : r.game.startFen, played ? { from: played.uci.slice(0, 2), to: played.uci.slice(2, 4) } : null);
+  const d = state.ply - was;
+  const plies = r.game.plies;
+  const played = state.ply ? plies[state.ply - 1] : null;
+  const span = (p) => ({ from: p.uci.slice(0, 2), to: p.uci.slice(2, 4) });
+  // The move that leads from the board as it is to the new position: the one played, or
+  // (a step back) the one undone, in reverse.
+  const undone = d === -1 ? plies[was - 1] : null;
+  const move = d === 1 ? span(played) : undone ? { from: span(undone).to, to: span(undone).from } : null;
+  const check = played && /#$/.test(played.san) ? "mate" : played && /\+$/.test(played.san) ? "check" : null;
+  state.board.show(played ? played.fenAfter : r.game.startFen, played ? span(played) : null, {
+    animate: animate && d !== 0,
+    move,
+    duration: Math.abs(d) === 1 ? SLIDE_MS : JUMP_MS,
+    check,
+    result: state.ply === n ? resultMarks(r.game) : null,
+  });
+  if (sound && d !== 0) {
+    if (d > 0 && played) sounds.play(soundOf(played.san));
+    else sounds.play("move", { volume: 0.7 });
+    if (d > 0 && state.ply === n) setTimeout(() => row() === r && state.ply === n && sounds.play("end"), 280);
+  }
   $("board").setAttribute("aria-label", played ? `Position after ${moveLabel(played)}` : "Starting position");
   $("plyText").textContent = `PLY ${state.ply}/${n}`;
   $("first").disabled = $("prev").disabled = state.ply === 0;
@@ -858,10 +892,18 @@ $("play").addEventListener("click", () => toggle());
 $("next").addEventListener("click", () => step(1));
 $("last").addEventListener("click", () => step(Infinity));
 $("flip").addEventListener("click", () => flip());
+const saveSettings = () => chrome.storage.sync.set({ theater: { slow: state.slow, sound: state.sound } }).catch(() => {});
 $("slow").addEventListener("change", () => {
   state.slow = $("slow").checked;
-  chrome.storage.sync.set({ theater: { slow: state.slow } }).catch(() => {});
+  saveSettings();
 });
+function setSound(on) {
+  state.sound = on;
+  sounds.enabled = on;
+  $("sound").checked = on;
+  saveSettings();
+}
+$("sound").addEventListener("change", () => setSound($("sound").checked));
 $("reportGuide").addEventListener("click", () => openGuide());
 $("about").addEventListener("click", () => $("aboutDlg").showModal());
 $("games").addEventListener("click", (e) => {
@@ -876,7 +918,7 @@ $("pgn").addEventListener("click", (e) => {
   if (!b) return;
   b.blur();
   pause();
-  setPly(Number(b.dataset.ply));
+  setPly(Number(b.dataset.ply), MOVE);
 });
 
 addEventListener("keydown", (e) => {
@@ -892,6 +934,8 @@ addEventListener("keydown", (e) => {
     " ": toggle,
     f: flip,
     F: flip,
+    m: () => setSound(!state.sound),
+    M: () => setSound(!state.sound),
     Home: () => step(-Infinity),
     End: () => step(Infinity),
     "[": () => gameStep(-1),
@@ -910,6 +954,9 @@ addEventListener("keydown", (e) => {
   const saved = await chrome.storage.sync.get({ theater: null, username: "" });
   state.slow = !(saved.theater && saved.theater.slow === false);
   $("slow").checked = state.slow;
+  state.sound = !(saved.theater && saved.theater.sound === false);
+  sounds.enabled = state.sound;
+  $("sound").checked = state.sound;
   state.own = String(saved.username || "").toLowerCase();
   state.board = new Board($("board"), { orientation: "w" });
   state.telemetry = new Telemetry($("tracks"), {
