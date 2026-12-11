@@ -21,9 +21,9 @@ reasons (which isn't necessarily cheating) and accounts chess.com no longer list
 full-size engine with its full neural network, WebAssembly, in your browser) over every position
 with the top 3 lines, at depth 16, 18 (standard) or 20. For each move it shows
 the time taken (from the game's clock), the evaluation, the engine's best move, where the move
-ranked, the centipawns it lost, and how far the engine's best move was ahead of its second best.
-Results are saved, so a game is only analysed once per depth. The ban tracker links each game
-straight to this page.
+ranked, the centipawns it lost, how far the engine's best move was ahead of its second best,
+and whether the move counts (and if not, why not). Results are saved after every position, so a
+game is only analysed once per depth. The ban tracker links each game straight to this page.
 
 **Compared with the rating.** Once every position is analysed, each player's numbers are
 compared with what's typical at their rating and time control, and the page says whether they
@@ -200,10 +200,10 @@ ordinary than they are.
 - *Opening theory.* Moves that stay inside the 3,865 named lines of Lichess's
   [chess-openings](https://github.com/lichess-org/chess-openings) list (CC0, bundled). The
   game leaves the book at its first move into a position that isn't on any of those lines. The opening's name is
-  shown, and book moves are dimmed in the move list.
+  shown, and book moves are dimmed in the move list (`no: book` in its Counted column).
 - *Moves 1–12*, even past the named lines: prepared players know 10–15 moves of theory and
   the standard traps, and memorised moves look exactly like engine moves. They are marked
-  `1–12` in the analysis page's move list and `MOVES 1–12` in the theater.
+  `no: moves 1–12` in the analysis page's move list and `MOVES 1–12` in the theater.
 - *Forced moves*, with only one legal option.
 - *Decided positions*: once one side has a 90% win chance or more (by the engine's
   evaluation, turned into win chances the way Lichess does), almost any move looks accurate.

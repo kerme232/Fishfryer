@@ -3,7 +3,8 @@
 // player's numbers with what's typical for their rating.
 //
 // The engine lives in this tab only. A live game anywhere on chess.com kills it at
-// once (lock.onChange below); the analysis resumes from the same position afterwards.
+// once and hides the page (lock.onChange below); the analysis resumes from the same
+// position afterwards.
 
 import * as api from "../api/chesscom.js";
 import { LockClient } from "../shared/lock-client.js";
@@ -14,27 +15,40 @@ import { moveStats, sideTotals } from "../forensics/moves.js";
 import { formatEval } from "../forensics/evals.js";
 import { bookInfo, load as loadBook } from "../forensics/book.js";
 import { assessPlayer, MIN_MOVES } from "../forensics/score.js";
-import { longThinkLimit } from "../forensics/timing.js";
-import { knownTitles } from "../api/profiles.js";
-import { baselineNote, honestRatesText, basisText } from "./calibration-notes.js";
-import { el, resultFor, describeTc, dayOf, RESULT_MARK, fmtPct, fmtCp, fmtTime, fmtSecs, rawList, levelBadge, patternText, signalsTable } from "./verdict.js";
+import { timing } from "../forensics/timing.js";
+import { anomalies, FREEZE_SECONDS } from "../forensics/moments.js";
+import { knownTitles, lookUp } from "../api/profiles.js";
+import { baselineNote, levelRatesText, basisText } from "./calibration-notes.js";
+import { zText, rarityText } from "./forensic-text.js";
+import { el, resultFor, tcLabel, tcShort, dayOf, fmtPct, fmtCp, fmtTime, fmtSecs, levelPhrase, pendingPhrase, notCountedWhy, patternText, statRows, statsTable } from "./verdict.js";
 import { Engine, ENGINE_ID } from "../engine/uci.js";
 import { analyseGame, DEPTHS } from "../engine/analyse.js";
-import { analysisKey, getAnalysis, putAnalysis } from "../api/cache.js";
+import { analysisKey, getAnalysis, putAnalysis, analysedGame } from "../api/cache.js";
 
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
 api.useLock(lock); // every chess.com request waits for, and is cancelled by, the live-game lock
 const engine = new Engine();
 const NO_BOOK = { plies: 0, opening: "" };
-const state = { user: "", list: [], game: null, json: null, book: NO_BOOK, positions: [], key: "", run: null };
+const DEPTH_NAME = Object.fromEntries(Object.entries(DEPTHS).map(([k, d]) => [d, k[0].toUpperCase() + k.slice(1)]));
+const state = {
+  user: "", list: [], listing: 0,
+  game: null, json: null, book: NO_BOOK,
+  key: "", depth: 0, positions: [], // the chosen depth: what Analyse / Continue fills in
+  alt: null, // { depth, positions }: a complete analysis at another depth, shown until the chosen one is complete
+  run: null, titles: {}, lookup: null, said: "", loading: false,
+};
 
 // ---- the killswitch -------------------------------------------------------------
 
 lock.onChange((l) => {
   if (l.locked) engine.kill();
+  $("app").hidden = l.locked;
   $("lock").hidden = !l.locked || !!l.pending;
   $("lockText").textContent = describeLock(l);
+  // Say what will really happen once the game is over: only a running analysis carries on.
+  $("lockMore").textContent = runText("carries on by itself once the game is over")
+    || "Nothing is running: the engine is off. This page comes back as you left it once the game is over.";
   showProgress();
 });
 addEventListener("pagehide", () => engine.kill());
@@ -48,35 +62,84 @@ setInterval(() => {
   }
 }, 200);
 
-// ---- picking a game -------------------------------------------------------------
-
-function showList(user, games, selectedUrl) {
-  $("games").replaceChildren(...games.map((g) => {
-    const opp = [g.white, g.black].find((s) => s && String(s.username).toLowerCase() !== user.toLowerCase()) || g.black;
-    const res = resultFor(g, user);
-    const button = el("button", { type: "button", "aria-current": g.url === selectedUrl ? "true" : "false" },
-      el("span", { className: `res ${res || ""}`, textContent: RESULT_MARK[res] || "·" }),
-      el("span", { className: "opp", textContent: `vs ${opp.username}${opp.rating ? ` (${opp.rating})` : ""}` }),
-      el("span", { className: "info", textContent: `${g.time_class || ""} ${describeTc(g)} · ${dayOf(g.end_time)}${g.rated === false ? " · unrated" : ""}` }));
-    button.addEventListener("click", () => selectGame(g));
-    return el("li", {}, button);
-  }));
+// "The analysis of White vs Black stopped at position n of N and <then>." while a run is going.
+function runText(then) {
+  const run = state.run;
+  if (!run) return "";
+  const total = run.game.plies.length + 1;
+  const done = Math.min(total, count(run.positions) + 1);
+  return `The engine is off. The analysis of ${run.game.white.name} vs ${run.game.black.name} stopped at position ${done} of ${total} and ${then}.`;
 }
 
-async function listGames(user, { gameUrl = "", end = 0 } = {}) {
-  if (!api.validUsername(user)) {
-    $("pickStatus").textContent = "That doesn't look like a chess.com username.";
+// ---- picking a game -------------------------------------------------------------
+
+const lower = (s) => String(s || "").toLowerCase();
+const RES = { win: ["W", "Won"], loss: ["L", "Lost"], draw: ["D", "Drawn"] };
+
+function gameItem(g, user, current) {
+  const me = [g.white, g.black].find((s) => s && lower(s.username) === lower(user));
+  const opp = [g.white, g.black].find((s) => s && lower(s.username) !== lower(user)) || g.black;
+  const res = resultFor(g, user);
+  const date = [dayOf(g.end_time), me ? (me === g.white ? "white" : "black") : "", g.rated === false ? "unrated" : ""].filter(Boolean).join(" · ");
+  const button = el("button", { type: "button", className: "g", "aria-current": current ? "true" : "false", title: tcLabel(g) },
+    el("span", { className: `res ${res || ""}`, textContent: res ? RES[res][0] : "·", title: res ? RES[res][1] : "" }),
+    el("span", { className: "opp" }, opp.username, " ", el("span", { className: "rt", textContent: opp.rating ? String(opp.rating) : "" })),
+    el("span", { className: "tc", textContent: tcShort(g) }),
+    el("span", { className: "date", textContent: date }));
+  button.addEventListener("click", () => selectGame(g));
+  return el("li", {}, button);
+}
+
+function markList() {
+  state.list.forEach((g, i) => {
+    const b = $("games").children[i] && $("games").children[i].firstChild;
+    if (b) b.setAttribute("aria-current", g === state.json ? "true" : "false");
+  });
+}
+
+function pickStatus(text, invalid = false) {
+  $("pickStatus").textContent = text;
+  if (invalid) $("user").setAttribute("aria-invalid", "true");
+  else $("user").removeAttribute("aria-invalid");
+}
+
+// "Oct–Nov 2023", "Nov 2023", "Dec 2023–Jan 2024".
+function monthsText(games) {
+  const ends = games.map((g) => g.end_time).filter(Boolean);
+  if (!ends.length) return "";
+  const f = (sec, opts) => new Date(sec * 1000).toLocaleDateString(undefined, { timeZone: "UTC", ...opts });
+  const lo = Math.min(...ends);
+  const hi = Math.max(...ends);
+  const [ly, hy] = [f(lo, { year: "numeric" }), f(hi, { year: "numeric" })];
+  const [lm, hm] = [f(lo, { month: "short" }), f(hi, { month: "short" })];
+  if (ly === hy) return lm === hm ? `${hm} ${hy}` : `${lm}–${hm} ${hy}`;
+  return `${lm} ${ly}–${hm} ${hy}`;
+}
+
+// save: the user typed this name (it becomes "you" for the popup and the overview); a name
+// that came with a link is never saved.
+async function listGames(user, { gameUrl = "", end = 0, save = false } = {}) {
+  const token = ++state.listing;
+  const still = () => token === state.listing;
+  if (!user) {
+    pickStatus("Type a chess.com username first.", true);
+    $("user").focus();
     return;
   }
-  state.user = user;
-  await chrome.storage.sync.set({ username: user });
-  $("pickStatus").textContent = lock.locked ? "Waiting for the live game to end…" : "Loading games…";
+  if (!api.validUsername(user)) {
+    pickStatus("That doesn't look like a chess.com username.", true);
+    return;
+  }
+  pickStatus(lock.locked && !lock.lock.pending ? "Waiting for the live game to end…" : "Loading games…");
+  if (save) await chrome.storage.sync.set({ username: user });
   try {
     await lock.waitUnlocked();
-    $("pickStatus").textContent = "Loading games…";
+    if (!still()) return;
+    pickStatus("Loading games…");
     const archives = await api.archives(user);
+    if (!still()) return;
     if (archives === null) {
-      $("pickStatus").textContent = `chess.com has no player named “${user}”.`;
+      pickStatus(`chess.com has no player named “${user}”.`, true);
       return;
     }
     // The two latest months, plus the month of a game we were sent to (and the one after,
@@ -92,26 +155,34 @@ async function listGames(user, { gameUrl = "", end = 0 } = {}) {
       urls = [...new Set([...extra, ...urls])];
     }
     const all = [];
-    for (const url of urls) all.push(...(await api.monthGames(url)));
+    for (const url of urls) {
+      all.push(...(await api.monthGames(url)));
+      if (!still()) return;
+    }
     const games = all
       .filter((g) => g && g.pgn && (g.rules || "chess") === "chess")
       .sort((a, b) => (b.end_time || 0) - (a.end_time || 0));
     const shown = games.slice(0, 60);
     const target = gameUrl ? games.find((g) => g.url === gameUrl) : null;
     if (target && !shown.includes(target)) shown.unshift(target);
+    state.user = user;
     state.list = shown;
-    $("pickStatus").textContent = shown.length ? `${shown.length} finished games, newest first.` : "No finished standard games in the last two months.";
-    showList(user, shown, target && target.url);
+    const months = monthsText(shown);
+    pickStatus(!shown.length ? `No finished standard games in ${user}'s two latest months on chess.com.`
+      : games.length > shown.length ? `The newest ${shown.length} of ${games.length} finished games from ${months}.`
+        : `${shown.length} finished game${shown.length === 1 ? "" : "s"} from ${months}, newest first.`);
+    $("games").replaceChildren(...shown.map((g) => gameItem(g, user, g === state.json)));
+    if (!state.game) $("emptyText").textContent = shown.length ? "Pick a finished game on the left." : "Type another chess.com username and press Show games.";
     if (target) selectGame(target);
-    else if (gameUrl) showError("That game wasn't found in the player's archives.");
+    else if (gameUrl) showError(`That game isn't among ${user}'s finished games from ${months || "their latest months"}.`);
   } catch (err) {
-    $("pickStatus").textContent = err.message || String(err);
+    if (still()) pickStatus(err.message || String(err));
   }
 }
 
 $("pick").addEventListener("submit", (e) => {
   e.preventDefault();
-  listGames($("user").value.trim());
+  listGames($("user").value.trim(), { save: true });
 });
 
 // ---- one game -------------------------------------------------------------------
@@ -121,20 +192,37 @@ function showError(text) {
   $("error").textContent = text || "";
 }
 
+const count = (positions) => positions.filter(Boolean).length;
+const isDone = (positions) => !!state.game && count(positions) >= state.game.plies.length + 1;
+
+// Stops a running analysis (what's done is saved). Returns the run it stopped, if any.
 function stopRun() {
-  if (state.run) state.run.controller.abort(new DOMException("Stopped", "AbortError"));
+  const run = state.run;
+  if (run) {
+    run.controller.abort(new DOMException("Stopped", "AbortError"));
+    state.run = null;
+    setRunning(false);
+  }
   engine.kill();
+  return run;
 }
 
 async function selectGame(json) {
-  stopRun();
+  if (json === state.json && state.run) return; // already analysing this one
+  const stopped = stopRun();
+  if (stopped) {
+    const total = stopped.game.plies.length + 1;
+    pickStatus(`Stopped analysing ${stopped.game.white.name} vs ${stopped.game.black.name} at position ${Math.min(total, count(stopped.positions) + 1)} of ${total}: pick it again and press Continue to finish it.`);
+  }
   showError(null);
   let game;
   try {
     game = parseGame(json);
   } catch (err) {
+    state.game = null;
+    state.json = null;
     $("game").hidden = true;
-    $("empty").hidden = true;
+    $("empty").hidden = false;
     showError(err.message);
     return;
   }
@@ -142,42 +230,84 @@ async function selectGame(json) {
   state.json = json;
   state.book = NO_BOOK;
   state.positions = [];
-  for (const b of $("games").querySelectorAll("button")) b.setAttribute("aria-current", "false");
-  const index = state.list.indexOf(json);
-  if (index >= 0) $("games").children[index].firstChild.setAttribute("aria-current", "true");
+  state.alt = null;
+  state.titles = {};
+  state.loading = true; // until its saved analysis is read: no progress line or button yet
+  markList();
 
   $("empty").hidden = true;
   $("game").hidden = false;
-  $("whiteName").textContent = `${game.white.name}${game.white.rating ? ` (${game.white.rating})` : ""}`;
-  $("blackName").textContent = `${game.black.name}${game.black.rating ? ` (${game.black.rating})` : ""}`;
-  const meta = [game.result.replace("1/2-1/2", "½-½"), game.termination, `${game.timeClass} ${describeTc(json)}`.trim(), dayOf(game.end), game.rated ? "rated" : "unrated"].filter(Boolean);
-  $("meta").replaceChildren(meta.join(" · "));
-  if (game.url) $("meta").append(" · ", el("a", { href: game.url, target: "_blank", rel: "noopener noreferrer", textContent: "Open on chess.com" }));
+  // Nothing of the previous game stays on screen while this one loads.
+  for (const id of ["verdictW", "verdictB", "howto", "rates", "basis", "opening", "progressText", "progressCount"]) $(id).replaceChildren();
+  $("moves").tBodies[0].replaceChildren();
+  $("bar").style.width = "0";
+  $("go").hidden = true;
+  nameInto($("whiteName"), game.white);
+  nameInto($("blackName"), game.black);
+  const meta = [game.result.replace("1/2-1/2", "½-½"), game.termination, tcLabel(json), dayOf(game.end), game.rated ? "rated" : "unrated"].filter(Boolean);
+  $("meta").textContent = meta.join(" · ");
+  $("gameLink").hidden = !game.url;
+  if (game.url) $("gameLink").href = game.url;
   const book = await bookInfo(game).catch(() => NO_BOOK);
   if (state.game !== game) return;
   state.book = book;
-  $("opening").textContent = book.opening
-    ? `${book.opening}. The first ${book.plies} ${book.plies === 1 ? "move is" : "half-moves are"} known theory and left out of every number.`
-    : "No known opening line: every move counts.";
+  $("opening").textContent = openingText(game, book);
   await loadSaved();
+}
+
+function nameInto(node, player) {
+  node.replaceChildren(player.name, " ", el("span", { className: "rt", textContent: player.rating ? String(player.rating) : "unrated" }));
+}
+
+function openingText(game, book) {
+  const first = moveStats(game, [], { bookPlies: book.plies })[0];
+  if (first && !first.opening) return "Set-up position: no opening book, and moves 1–12 can count.";
+  if (book.opening) {
+    return `${book.opening}. The first ${book.plies} ${book.plies === 1 ? "half-move is" : "half-moves are"} known opening theory (book moves). Book moves and moves 1–12 never count.`;
+  }
+  return "No named opening. Moves 1–12 never count.";
 }
 
 async function loadSaved() {
   const game = state.game;
   const depth = DEPTHS[$("depth").value];
-  state.key = analysisKey(game.id, ENGINE_ID, depth);
-  const saved = await getAnalysis(state.key).catch(() => null);
-  if (state.game !== game) return;
+  const key = analysisKey(game.id, ENGINE_ID, depth);
+  state.key = key;
+  state.depth = depth;
+  state.loading = true;
+  const still = () => state.game === game && state.key === key;
+  const saved = await getAnalysis(key).catch(() => null);
+  if (!still()) return;
   state.positions = saved ? saved.positions : [];
+  state.alt = null;
   // Analyses saved before the player overview existed carry no game: add it once.
-  if (saved && saved.complete && !saved.game) putAnalysis({ key: state.key, positions: saved.positions, complete: true, game: state.json }).catch(() => {});
+  if (saved && saved.complete && !saved.game) putAnalysis({ key, positions: saved.positions, complete: true, game: state.json }).catch(() => {});
+  if (!isDone(state.positions)) {
+    // A complete analysis at another depth (a Replay Theater scan, say) shows at once.
+    const other = await analysedGame(game.id).catch(() => null);
+    if (!still()) return;
+    if (other && other.depth !== depth && isDone(other.analysis.positions)) state.alt = { depth: other.depth, positions: other.analysis.positions };
+  }
   state.titles = await knownTitles().catch(() => ({}));
-  if (state.game !== game) return;
+  if (!still()) return;
+  state.loading = false;
   render();
+  lookUpTitles(game);
 }
 
-function isComplete() {
-  return !!state.game && state.positions.filter(Boolean).length >= state.game.plies.length + 1;
+// Titled players are never judged: look both players up on chess.com (cached), as the Replay
+// Theater does, and draw again if that changes anything.
+function lookUpTitles(game) {
+  if (state.lookup) state.lookup.abort();
+  const controller = new AbortController();
+  state.lookup = controller;
+  const names = [game.white.name, game.black.name];
+  const mine = (titles) => names.map((n) => titles[lower(n)] || "").join("|");
+  lookUp(names, { signal: controller.signal }).then((titles) => {
+    if (state.game !== game || mine(titles) === mine(state.titles)) return;
+    state.titles = titles;
+    render();
+  }).catch(() => {});
 }
 
 $("depth").addEventListener("change", async () => {
@@ -188,20 +318,26 @@ $("depth").addEventListener("change", async () => {
 });
 
 $("go").addEventListener("click", () => analyse());
-$("stop").addEventListener("click", () => stopRun());
+$("stop").addEventListener("click", () => {
+  stopRun();
+  render();
+  $("go").focus();
+});
 
 async function analyse() {
   const game = state.game;
   if (!game || state.run) return;
-  const depth = DEPTHS[$("depth").value];
+  const depth = state.depth;
   const key = state.key;
   const json = state.json;
   const positions = state.positions;
   const fens = positionsOf(game);
-  const run = { controller: new AbortController() };
+  const run = { controller: new AbortController(), game, positions };
   state.run = run;
   setRunning(true);
-  let unsaved = 0;
+  render();
+  $("stop").focus();
+  const save = (complete) => putAnalysis({ key, positions, complete, game: json });
   try {
     await analyseGame(fens, {
       engine,
@@ -210,96 +346,211 @@ async function analyse() {
       signal: run.controller.signal,
       results: positions,
       onPosition: () => {
-        if (++unsaved >= 8) {
-          unsaved = 0;
-          putAnalysis({ key, positions, complete: false, game: json }).catch(() => {});
-        }
+        save(false).catch(() => {}); // after every position: a reload loses at most one
         if (state.game === game) render();
       },
     });
-    await putAnalysis({ key, positions, complete: true, game: json });
-    if (state.game === game) render();
+    await save(true);
   } catch (err) {
-    putAnalysis({ key, positions, complete: false, game: json }).catch(() => {});
+    save(false).catch(() => {});
     if (!run.controller.signal.aborted) showError(err.message || String(err));
   } finally {
-    engine.kill(); // nothing left to search: free the worker
-    if (state.run === run) state.run = null;
-    setRunning(false);
+    if (state.run === run) {
+      engine.kill(); // nothing left to search: free the worker
+      state.run = null;
+      setRunning(false);
+    }
     if (state.game === game) render();
   }
 }
 
 function setRunning(running) {
-  $("go").hidden = running;
   $("stop").hidden = !running;
   $("depth").disabled = running;
 }
 
 // ---- drawing ----------------------------------------------------------------------
 
+// What the page shows: the chosen depth, or while that isn't complete (and isn't running),
+// a complete analysis at another depth.
+function shown() {
+  if (!state.run && state.alt && !isDone(state.positions)) return state.alt;
+  return { depth: state.depth, positions: state.positions };
+}
+
+function say(text) {
+  if (text === state.said) return;
+  state.said = text;
+  $("announce").textContent = text;
+}
+
 function showProgress() {
+  const engineTag = $("engineState");
   const game = state.game;
-  if (!game) return;
-  const total = game.plies.length + 1;
-  const done = state.positions.filter(Boolean).length;
-  $("bar").style.width = `${Math.round((done / total) * 100)}%`;
-  let text;
-  if (done >= total) text = state.run ? "Finishing…" : `Analysed all ${total} positions.`;
-  else if (state.run && lock.locked) text = `Paused at position ${done + 1} of ${total}: a live game is on screen.`;
-  else if (state.run) text = `Position ${done + 1} of ${total}…`;
-  else text = done ? `${done} of ${total} positions analysed. Press Analyse to finish.` : `${total} positions to analyse.`;
-  $("progressText").textContent = text;
-  $("go").textContent = done && done < total ? "Continue" : done >= total ? "Analysed" : "Analyse";
-  $("go").disabled = done >= total;
-  $("engineState").textContent = engine.running ? "Engine running" : "";
-}
-
-function cardHead(color, player, level, z) {
-  const badge = levelBadge(level, z);
-  return el("h3", {},
-    el("span", { className: `dot ${color}` }),
-    `${player.name}${player.rating ? ` (${player.rating})` : ""}`,
-    el("a", { className: "overview", href: `player.html?${new URLSearchParams({ user: player.name, game: state.game.id })}`, textContent: "overview" }),
-    el("a", { href: `https://www.chess.com/member/${encodeURIComponent(player.name)}`, target: "_blank", rel: "noopener noreferrer", textContent: "profile" }),
-    badge);
-}
-
-// While the engine is still going: the numbers so far, nothing compared.
-function partialCard(target, color, player, totals) {
-  target.replaceChildren(
-    cardHead(color, player, null),
-    rawList([
-      ["Telling moves so far", String(totals.moves), "After the opening, with a real choice, before the game was decided"],
-      ["Engine's top move", fmtPct(totals.topMove)],
-      ["Average loss (centipawns)", fmtCp(totals.avgLoss)],
-    ]),
-    el("p", { className: "foot", textContent: "Finish the analysis to compare these with the player's rating." }));
-}
-
-function verdictCard(target, color, a, game) {
-  const parts = [cardHead(color, a.player, a.level, a.z)];
-  if (a.signals.length) {
-    parts.push(signalsTable(a.signals, ["This game", `Typical at ${a.player.rating}`, a.expected.positions
-      ? `What a typical ${game.timeClass || ""} player rated ${a.player.rating} would score on these same moves, in these positions, ± one standard deviation`
-      : `For ${game.timeClass || "this time control"} games at this rating, ± one standard deviation`]));
-    const rows = [["Telling moves", String(a.moves), "After the opening, with a real choice, before the game was decided"]];
-    const t = a.timing;
-    if (t && t.calmMoves) {
-      rows.push(["Median time, easy moves", fmtSecs(t.medianEasy)]);
-      if (t.hard) rows.push(["Hard only-moves found", `${t.found} of ${t.hard}${t.found ? `, median ${fmtSecs(t.medianFound)}` : ""}`]);
-      rows.push([`Long thinks (${fmtSecs(t.limit)}+)`, String(t.longThinks.length)]);
-    }
-    parts.push(rawList(rows));
+  const total = game ? game.plies.length + 1 : 0;
+  const done = game ? count(state.positions) : 0;
+  if (state.run && engine.running) {
+    engineTag.textContent = `ENGINE ON • ${done}/${total}`;
+    engineTag.className = "stag on";
+  } else if (lock.lock.pending) {
+    engineTag.textContent = "CHECKING…";
+    engineTag.className = "stag";
+  } else if (lock.locked) {
+    engineTag.textContent = "LOCKED • LIVE GAME";
+    engineTag.className = "stag locked";
+  } else {
+    engineTag.textContent = "IDLE • READY";
+    engineTag.className = "stag ready";
   }
+  if (!game || state.loading) return;
+
+  const depth = state.depth;
+  const view = shown();
+  const name = `${DEPTH_NAME[depth] || "Depth"} (${depth})`;
+  let text;
+  if (state.run) {
+    if (done >= total) text = "Saving…";
+    else if (lock.locked) text = `Paused at position ${done + 1} of ${total}: a live game is on screen. It carries on by itself once the game is over.`;
+    else text = `Analysing position ${done + 1} of ${total} at depth ${depth}…`;
+  } else if (done >= total) text = `Analysed all ${total} positions at depth ${depth}.`;
+  else if (view !== state.alt || !state.alt) {
+    text = done ? `${done} of ${total} positions analysed at depth ${depth}. Press Continue to finish.` : `${total} positions to analyse at depth ${depth}. Press Analyse to start.`;
+  } else {
+    text = `Analysed all ${total} positions at depth ${view.depth}. ${name}: `
+      + (done ? `${done} of ${total} positions analysed; press Continue to finish.` : "not analysed yet; press Analyse to run it.");
+  }
+  $("progressText").textContent = text;
+  $("progressCount").textContent = view === state.alt ? "" : `${done}/${total}`;
+  $("bar").style.width = `${Math.round((done / total) * 100)}%`;
+  $("meter").setAttribute("aria-valuemax", String(total));
+  $("meter").setAttribute("aria-valuenow", String(done));
+  $("meter").classList.toggle("done", done >= total);
+  $("go").hidden = !!state.run || done >= total;
+  $("go").textContent = done ? "Continue" : "Analyse";
+  say(state.run ? (lock.locked ? "Paused: a live game is on screen." : "Analysing.") : done >= total ? `Analysis finished: ${total} positions.` : "");
+}
+
+// ---- the two player cards ------------------------------------------------------------
+
+function cardHead(color, player, title) {
+  const tc = state.game.timeClass;
+  return el("div", { className: "phead" },
+    el("span", { className: `sw ${color}` }),
+    el("span", { className: "pname", textContent: player.name }),
+    el("span", { className: "rt", textContent: player.rating ? String(player.rating) : "unrated" }),
+    title ? el("span", { className: "tag", textContent: title, title: "chess.com title" }) : "",
+    el("span", { className: "grow" }),
+    el("span", { className: "subject", textContent: `${color === "w" ? "White" : "Black"}${tc ? ` · ${tc}` : ""}` }));
+}
+
+function headline(phrase, text, { shift = false, title = "" } = {}) {
+  return el("div", { className: "headline" }, phrase, el("span", { className: `vtext${shift ? " shift" : ""}`, textContent: text, title }));
+}
+
+function links(player, complete) {
+  const q = new URLSearchParams({ user: player.name, game: state.game.id });
+  return el("nav", { className: "links", "aria-label": `${player.name}: more` },
+    el("a", { className: "overview", href: `player.html?${q}`, textContent: "Player overview", title: "This player's analysed games together; this game is included once it is fully analysed" }),
+    complete ? el("a", { className: "replay", href: `theater.html?${q}`, textContent: "Replay Theater", title: "Replay this game move by move from this player's side" }) : "",
+    el("a", { className: "ext", href: `https://www.chess.com/member/${encodeURIComponent(player.name)}`, target: "_blank", rel: "noopener noreferrer", textContent: "chess.com profile" }));
+}
+
+// Label (plain words, then the Replay Theater's code), value; title explains.
+function kv(rows) {
+  const dl = el("dl", { className: "kv" });
+  for (const [label, code, value, title] of rows) {
+    dl.append(el("dt", { title: title || "" }, label, code ? el("span", { className: "code", textContent: code }) : ""), el("dd", { textContent: value, title: title || "" }));
+  }
+  return dl;
+}
+
+// "Combined score +2.4 SD: about 1 in 120 ordinary players of this rating score this high or higher in a game."
+function zLine(a) {
+  const r = rarityText(a.rarity);
+  const who = `ordinary ${state.game.timeClass ? `${state.game.timeClass} ` : ""}players rated ${a.player.rating}`;
+  const how = r === "common" ? `more than half of ${who} score this high or higher in a game`
+    : `${/^under/.test(r) ? r : `about ${r}`} ${who} score this high or higher in a game`;
+  return el("p", { className: "vsum" },
+    "Combined score ", el("b", { className: "num", textContent: `${zText(a.z)} SD` }), `: ${how}. Unusual starts at +2, very unusual at +3.`);
+}
+
+// The clock: usual time on easy moves, hard only-moves found, freezes (the Replay Theater's
+// FREEZE: 45 s or more and at least 4 times the player's usual time).
+function clockPart(a, anom, color) {
+  const tc = state.game.timeControl;
+  if (!tc || tc.kind !== "live") return el("p", { className: "foot", textContent: "Daily game: no clock times." });
+  const t = a.timing;
+  if (!t || !t.calmMoves) return "";
+  let freezes = 0;
+  for (const s of a.stats) if (s.color === color && (anom.byPly.get(s.ply) || []).includes("freeze")) freezes++;
+  return kv([
+    ["Usual time on easy moves", "", fmtSecs(t.medianEasy), "Median time on moves where several options were about equally good (after move 12, with time in hand)"],
+    ["Hard only-moves found, with time to think", "", t.hard ? `${t.found} of ${t.hard}${t.found ? ` · median ${fmtSecs(t.medianFound)}` : ""}` : "none faced",
+      "Only moves (one move kept the balance, and not an obvious one) played with time in hand: how many were found, and how long they took. Most players slow down for these and miss some."],
+    [`Freezes: ${FREEZE_SECONDS} s or more, 4× the usual`, "FREEZE", String(freezes), `Thinks of ${FREEZE_SECONDS} seconds or more that were also at least 4 times this player's usual time, marked FREEZE in the moves below`],
+  ]);
+}
+
+function notesPart(a) {
   const items = [
-    ...a.patterns.map((p) => el("li", { className: "pattern", textContent: patternText(p) })),
+    ...a.patterns.map((p) => el("li", { className: "pattern" },
+      el("span", { className: `tag${p.id === "flat-time" ? "" : " k-shift"}`, textContent: p.id === "flat-time" ? "Flat timing" : "Shift" }), " ", patternText(p))),
     ...a.notes.map((n) => el("li", { className: "note", textContent: n })),
   ];
-  if (items.length) parts.push(el("ul", {}, ...items));
-  if (a.signals.length) parts.push(el("p", { className: "foot", textContent: baselineNote(game.timeClass) }));
+  return items.length ? el("ul", { className: "notes" }, ...items) : "";
+}
+
+// Complete: compared with the rating (or, if not judged, the player's own numbers and why).
+function verdictCard(target, color, a, anom) {
+  const game = state.game;
+  const player = a.player;
+  const parts = [cardHead(color, player, a.title)];
+  if (a.z !== null && a.z !== undefined) {
+    const win = anom.windows.find((w) => w.color === color);
+    if (win) {
+      const typTop = win.expTop ?? (a.expected ? a.expected.top : null);
+      parts.push(headline(levelPhrase(a.level, a.z), `Moves ${win.fromMove}–${win.toMove} · TOP-1 ${fmtPct(win.top / win.n)}${typTop !== null ? ` (typ ${fmtPct(typTop)})` : ""}`, {
+        shift: true,
+        title: `A sudden lasting improvement from move ${win.fromMove}: ${fmtCp(win.before)} → ${fmtCp(win.after)} cp lost per telling move over ${win.n} moves. TOP-1: how often the engine's first choice was played in that stretch.`,
+      }));
+    } else {
+      parts.push(headline(levelPhrase(a.level, a.z), `Whole game · ${a.moves} telling moves${a.setAside.length ? " · shift set aside" : ""}`));
+    }
+    parts.push(zLine(a));
+    const rows = statRows(a);
+    parts.push(statsTable(rows, ["This game", `Typical at ${player.rating}`, a.expected.positions
+      ? `What a typical ${game.timeClass || ""} player rated ${player.rating} would score on these same moves, in these positions, ± one standard deviation`
+      : `For ${game.timeClass || "this time control"} games at this rating, ± one standard deviation`], { codes: true }));
+    parts.push(el("p", { className: "key", textContent: `+ means more engine-like than typical: less loss, more of the engine's moves.${rows.some((r) => !r.typical) ? " A blank typical value: nothing to compare with (none measured yet, or nothing faced)." : ""}` }));
+  } else {
+    parts.push(headline(levelPhrase(a.level), a.level === "not-enough" ? `${a.moves} of ${MIN_MOVES} needed` : `${a.moves} telling moves`));
+    const rows = statRows(a);
+    if (a.totals.n && rows.length) parts.push(statsTable(rows, ["This game"], { codes: true, compare: false }));
+  }
+  parts.push(clockPart(a, anom, color), notesPart(a), links(player, true));
+  target.setAttribute("aria-label", `${color === "w" ? "White" : "Black"}: ${player.name}`);
   target.replaceChildren(...parts);
 }
+
+// Not complete yet: the numbers so far, nothing compared.
+function pendingCard(target, color, player, stats, done, total) {
+  const totals = sideTotals(stats, color);
+  const parts = [
+    cardHead(color, player, ""),
+    headline(pendingPhrase(done ? `${done} of ${total} positions analysed` : "not analysed yet"), `So far · ${totals.moves} telling moves`),
+  ];
+  if (!totals.moves && stats[0] && stats[0].opening) parts.push(el("p", { className: "vsum", textContent: "Book moves and moves 1–12 never count: counting starts at move 13 at the earliest." }));
+  parts.push(kv([
+    ["Telling moves so far", "", String(totals.moves), "After the opening, with a real choice, before the game was decided"],
+    ["Average loss", "CPL", totals.avgLoss == null ? "–" : `${fmtCp(totals.avgLoss)} cp`, "Centipawns lost per telling move so far (100 is about a pawn)"],
+    ["Engine's top move", "TOP-1", fmtPct(totals.topMove), "Share of telling moves so far where the engine's first choice was played"],
+  ]));
+  parts.push(el("p", { className: "foot", textContent: `Compared with the rating once all ${total} positions are analysed.` }), links(player, false));
+  target.setAttribute("aria-label", `${color === "w" ? "White" : "Black"}: ${player.name}`);
+  target.replaceChildren(...parts);
+}
+
+// ---- the moves ------------------------------------------------------------------------
 
 function evalText(s) {
   if (!s.evalAfter) return "";
@@ -308,67 +559,97 @@ function evalText(s) {
   return formatEval(s.evalAfter);
 }
 
-// Moves that took far longer than the player's usual (live games only).
-function longThinkPlies(game, stats) {
-  const out = new Set();
-  if (!game.timeControl || game.timeControl.kind !== "live") return out;
-  for (const color of ["w", "b"]) {
-    const mine = stats.filter((s) => s.color === color && !s.book && !s.first && s.spent !== null);
-    const limit = longThinkLimit(mine.map((s) => s.spent));
-    for (const s of mine) if (s.spent >= limit) out.add(s.ply);
-  }
-  return out;
+const WHY_SHORT = { "book move": "book", "opening (moves 1–12)": "moves 1–12", "only legal move": "one legal move", "position already decided": "decided", "no score": "no score" };
+
+function countedCell(s, why) {
+  if (why) return el("td", { className: "why", textContent: `no: ${WHY_SHORT[why] || why}`, title: `Not counted: ${why}` });
+  if (s.pending) return el("td", { className: "why" });
+  return el("td", { className: "why yes", textContent: "yes", title: "A telling move: it counts" });
 }
 
-function moveCell(s, long) {
+function moveCell(s, kinds, win) {
   const td = el("td", { className: "mv" }, s.san);
-  if (s.book) td.append(el("span", { className: "tag book", textContent: "book", title: "Known opening theory: left out of every number" }));
-  else if (s.opening) td.append(el("span", { className: "tag book", textContent: "1–12", title: "Moves 1–12 are left out of every number: memorised theory looks like engine play" }));
-  else if (!s.pending && s.onlyMove && !s.obvious && !s.forced) {
-    td.append(el("span", {
-      className: `tag only${s.rank === 1 ? " found" : ""}`,
-      textContent: s.rank === 1 ? "only move" : "missed only move",
-      title: "Only one move kept the position, and it wasn't an obvious one",
-    }));
+  for (const k of kinds) {
+    if (k === "only") {
+      td.append(el("span", {
+        className: `tag k-only${s.rank === 1 ? "" : " missed"}`,
+        textContent: s.rank === 1 ? "Only found" : "Only missed",
+        title: `Only one move kept the balance, and it wasn't an obvious one: ${s.rank === 1 ? "found" : "missed"}`,
+      }));
+    } else if (k === "freeze") {
+      td.append(el("span", { className: "tag k-freeze", textContent: "Freeze", title: `${fmtSecs(s.spent)} on this move: ${FREEZE_SECONDS} s or more, and at least 4 times this player's usual time` }));
+    } else if (k === "shift" && win && win.fromPly === s.ply) {
+      td.append(el("span", { className: "tag k-shift", textContent: "Shift", title: `A sudden lasting improvement starts here (moves ${win.fromMove}–${win.toMove})` }));
+    }
   }
-  if (long) td.append(el("span", { className: "tag think", textContent: "long think", title: "Far longer than this player's usual time per move" }));
   return td;
+}
+
+function moveRow(s, anom) {
+  const kinds = anom.byPly.get(s.ply) || [];
+  const win = kinds.includes("shift") ? anom.windows.find((w) => w.color === s.color && w.plies.includes(s.ply)) : null;
+  const why = notCountedWhy(s);
+  const cls = [s.color, s.pending && "pending", s.book && "book", why && "off", kinds[0] && `k-${kinds[0]}`].filter(Boolean).join(" ");
+  const lossClass = s.loss == null ? "" : s.loss >= 300 ? "bad" : s.loss >= 100 ? "meh" : "";
+  const rank = s.pending ? "" : s.rank ? String(s.rank) : s.bestSan ? ">3" : "–";
+  return el("tr", { className: cls, dataset: { ply: String(s.ply) }, title: win && win.fromPly !== s.ply ? `In the shift window, moves ${win.fromMove}–${win.toMove}` : "" },
+    el("td", { className: "n num", textContent: s.color === "w" ? `${s.moveNumber}.` : `${s.moveNumber}…` }),
+    moveCell(s, kinds, win),
+    el("td", {
+      className: `num t${s.first ? " first" : ""}${kinds.includes("freeze") ? " long" : ""}`,
+      textContent: s.spent == null ? "" : fmtTime(s.spent),
+      title: s.first && s.spent != null ? "Each side's first move: the clock hardly runs for it, so this time means little" : "",
+    }),
+    el("td", { className: "num", textContent: s.pending ? "" : evalText(s) }),
+    el("td", { className: `best${s.rank === 1 ? " match" : ""}`, textContent: s.pending ? "" : s.bestSan || "" }),
+    el("td", { className: `num${s.rank === 1 ? " r1" : ""}`, textContent: rank }),
+    el("td", { className: `num ${lossClass}`, textContent: s.pending || s.loss == null ? "" : String(Math.round(s.loss)) }),
+    el("td", { className: "num gap", textContent: s.pending || s.forced || s.gap == null ? "" : String(Math.round(s.gap)) }),
+    countedCell(s, why));
 }
 
 function render() {
   const game = state.game;
   if (!game) return;
-  const stats = moveStats(game, state.positions, { bookPlies: state.book.plies });
-  const complete = isComplete();
-  for (const [color, id] of [["w", "verdictW"], ["b", "verdictB"]]) {
-    const player = color === "w" ? game.white : game.black;
-    if (complete) verdictCard($(id), color, assessPlayer({ stats, color, game, key: `${game.id}|${color}`, titles: state.titles || {} }), game);
-    else partialCard($(id), color, player, sideTotals(stats, color));
+  const view = shown();
+  const stats = moveStats(game, view.positions, { bookPlies: state.book.plies });
+  const total = game.plies.length + 1;
+  const complete = isDone(view.positions);
+  const assess = {};
+  for (const color of ["w", "b"]) {
+    assess[color] = complete
+      ? { ...assessPlayer({ stats, color, game, key: `${game.id}|${color}`, titles: state.titles || {} }), stats }
+      : { patterns: [], timing: timing(stats, color, game) }; // ONLY and FREEZE show as positions come in
   }
-
-  const long = longThinkPlies(game, stats);
-  $("moves").tBodies[0].replaceChildren(...stats.map((s) => {
-    const lossClass = s.loss == null ? "" : s.loss >= 300 ? "bad" : s.loss >= 100 ? "meh" : "";
-    const gapText = s.pending ? "" : s.forced ? "forced" : s.gap == null ? "" : String(Math.round(s.gap));
-    return el("tr", { className: `${s.color}${s.pending ? " pending" : ""}${s.book ? " book" : ""}`, dataset: { ply: String(s.ply) } },
-      el("td", { className: "n", textContent: s.color === "w" ? `${s.moveNumber}.` : `${s.moveNumber}…` }),
-      moveCell(s, long.has(s.ply)),
-      el("td", { className: "num t", textContent: s.spent == null ? "" : fmtTime(s.spent) }),
-      el("td", { className: "num", textContent: s.pending ? "" : evalText(s) }),
-      el("td", { className: s.rank === 1 ? "match" : "", textContent: s.pending ? "" : s.bestSan }),
-      el("td", { className: "num", textContent: s.pending ? "" : s.rank ? String(s.rank) : "–" }),
-      el("td", { className: `num ${lossClass}`, textContent: s.pending || s.loss == null ? "" : String(Math.round(s.loss)) }),
-      el("td", { className: `num${s.forced ? " dim" : ""}`, textContent: gapText }));
-  }));
+  const anom = anomalies(stats, assess);
+  for (const [color, id] of [["w", "verdictW"], ["b", "verdictB"]]) {
+    if (complete) verdictCard($(id), color, assess[color], anom);
+    else pendingCard($(id), color, color === "w" ? game.white : game.black, stats, count(view.positions), total);
+  }
+  $("moves").tBodies[0].replaceChildren(...stats.map((s) => moveRow(s, anom)));
+  if (!$("howto").firstChild) $("howto").replaceChildren(...howto());
+  $("rates").textContent = levelRatesText();
+  $("basis").textContent = baselineNote(game.timeClass);
   showProgress();
 }
 
-// ---- start --------------------------------------------------------------------------
+// ---- reading this ---------------------------------------------------------------------
 
-$("howto").textContent = [`How to read this: each player is compared with ${basisText()}, using only telling moves `
-  + `(after the opening, with a real choice, before the game was decided; at least ${MIN_MOVES} are needed).`,
-honestRatesText(),
-"One game is never proof. If an account worries you, use the Report option on their chess.com profile: chess.com's Fair Play team can see far more than this page."].filter(Boolean).join(" ");
+function howto() {
+  return [
+    el("b", { textContent: "Statistics, not proof." }),
+    ` Each player is compared with ${basisText()}, on telling moves only: moves after the opening book and after move 12, with more than one legal move, `
+    + `played before the game was decided (neither side 90% sure to win). At least ${MIN_MOVES} are needed. `
+    + "One game proves nothing: strong players have great games, and a player who is better than their rating will often look unusual. "
+    + "If an account worries you, use the Report option on their chess.com profile: chess.com's Fair Play team can see far more than this page.",
+  ];
+}
+
+$("movesKey").textContent = "One row per move. Counted: whether the move is a telling move, and if not, why not (those rows are dimmed). "
+  + "Eval is from White's side. Loss and gap are in centipawns, 100 being about a pawn: loss is how much worse the move was than the engine's best, "
+  + "gap how far the best was ahead of the second best. Rank 1 is the engine's first choice; >3 means not one of its top 3.";
+
+// ---- start --------------------------------------------------------------------------
 
 loadBook().catch(() => {});
 

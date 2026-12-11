@@ -5,90 +5,136 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FishFryer · Game analysis</title>
   <link rel="icon" href="../icons/icon32.png">
-  <link rel="stylesheet" href="theme.css">
-  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="house.css">
   <link rel="stylesheet" href="game.css">
   <script type="module" src="game.js"></script>
 </head>
 <body data-engine="off">
-  <main>
-    <header class="top">
-      <img src="../icons/icon128.png" alt="" width="48" height="48">
-      <div>
-        <h1>Game analysis</h1>
-        <p class="sub">Stockfish on finished chess.com games, move by move, for both players.</p>
+  <!-- A live game on screen: the engine is killed and the page hides behind this box. -->
+  <div id="lock" class="lock" role="alert" hidden>
+    <div class="lockbox">
+      <div class="lockhead">LOCKED · LIVE GAME ON SCREEN</div>
+      <p id="lockText"></p>
+      <p id="lockMore">Nothing is running: the engine is off. This page comes back as you left it once the game is over.</p>
+    </div>
+  </div>
+
+  <div id="app" hidden>
+    <header class="topbar">
+      <img src="../icons/icon32.png" alt="" width="18" height="18">
+      <div class="title">
+        <span class="brand">FishFryer</span><span class="slash">/</span><h1>Game analysis</h1>
+        <span class="sub">Stockfish on finished chess.com games, move by move, for both players.</span>
       </div>
+      <span id="engineState" class="stag" title="Whether the engine is running in this tab">CHECKING…</span>
     </header>
 
-    <div id="lock" class="lockbar" hidden>
-      <strong>Engine off.</strong> <span id="lockText"></span> Analysis carries on once the game is over.
-    </div>
-
-    <div class="layout">
-      <aside class="picker">
-        <form id="pick" class="pick">
-          <label class="field">chess.com username
-            <input id="user" autocomplete="off" spellcheck="false" required>
-          </label>
-          <button type="submit">Show games</button>
-        </form>
-        <p id="pickStatus" class="muted small"></p>
-        <ol id="games" class="games"></ol>
+    <div class="shell">
+      <aside class="side" aria-label="Pick a game">
+        <div class="side-in">
+          <form id="pick" class="search" novalidate>
+            <input id="user" name="user" placeholder="chess.com username" autocomplete="off" spellcheck="false" aria-label="chess.com username">
+            <button type="submit">Show games</button>
+          </form>
+          <p id="pickStatus" class="status"></p>
+          <div class="scroll grow">
+            <ol id="games" class="games" aria-label="Finished games, newest first"></ol>
+          </div>
+        </div>
       </aside>
 
-      <section class="view">
-        <p id="empty" class="empty">Pick a finished game to analyse.</p>
-        <p id="error" class="error" role="alert" hidden></p>
+      <main class="main">
+        <p id="error" class="err" role="alert" hidden></p>
 
-        <div id="game" hidden>
-          <div class="head">
+        <div id="empty" class="empty grow">
+          <span class="what">NO GAME LOADED</span>
+          <span id="emptyText">Type a chess.com username and press Show games, then pick one of their finished games.</span>
+          FishFryer runs Stockfish on it, move by move, for both players, in this tab.
+        </div>
+
+        <div id="game" class="grow" hidden>
+          <!-- The game: who played, how it ended, the opening. -->
+          <section class="band ghead" aria-label="The game">
             <div class="players">
-              <span class="side"><span class="dot w"></span><span id="whiteName"></span></span>
+              <span class="pl"><span class="sw w" title="White"></span><span class="sr">White: </span><span id="whiteName" class="pname"></span></span>
               <span class="vs">vs</span>
-              <span class="side"><span class="dot b"></span><span id="blackName"></span></span>
+              <span class="pl"><span class="sw b" title="Black"></span><span class="sr">Black: </span><span id="blackName" class="pname"></span></span>
+              <a id="gameLink" class="ext glink" target="_blank" rel="noopener noreferrer" hidden>Game on chess.com</a>
             </div>
-            <p id="meta" class="muted"></p>
-            <p id="opening" class="muted small"></p>
-            <div class="controls">
-              <label class="inline">Depth
-                <select id="depth">
+            <p id="meta" class="meta"></p>
+            <p id="opening" class="opening"></p>
+          </section>
+
+          <!-- The engine run: depth, start / continue / stop, progress in positions. -->
+          <section class="band run" aria-label="Engine">
+            <div class="runrow">
+              <label class="depth"><span class="lbl">Depth</span>
+                <select id="depth" title="How far Stockfish looks ahead. Deeper is slower; each depth is saved separately.">
                   <option value="quick">Quick (16)</option>
                   <option value="standard" selected>Standard (18)</option>
                   <option value="deep">Deep (20)</option>
                 </select>
               </label>
-              <button id="go" class="primary">Analyse</button>
-              <button id="stop" hidden>Stop</button>
-              <span id="engineState" class="muted small"></span>
+              <button id="go" type="button" class="primary">Analyse</button>
+              <button id="stop" type="button" hidden>Stop</button>
+              <p id="progressText" class="progress"></p>
+              <span id="progressCount" class="count" aria-hidden="true"></span>
             </div>
-            <div class="progress"><div class="bar"><span id="bar"></span></div><span id="progressText" class="muted small"></span></div>
-          </div>
+            <div id="meter" class="meter" role="progressbar" aria-label="Positions analysed" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><span id="bar"></span></div>
+            <p id="announce" class="sr" aria-live="polite"></p>
+          </section>
 
+          <!-- Each player compared with what's typical for their rating, once every position is analysed. -->
           <div class="sides">
-            <div class="verdict" id="verdictW"></div>
-            <div class="verdict" id="verdictB"></div>
+            <section class="card" id="verdictW" aria-label="White"></section>
+            <section class="card" id="verdictB" aria-label="Black"></section>
           </div>
-          <p id="howto" class="note small"></p>
 
-          <table id="moves" class="rows moves">
-            <thead>
-              <tr>
-                <th></th><th>Move</th><th class="num">Time</th><th class="num">Eval after</th>
-                <th>Engine's best</th><th class="num" title="Where the move ranked among the engine's top 3">Rank</th>
-                <th class="num" title="Centipawns lost compared with the engine's best move">Loss</th>
-                <th class="num" title="How much better the engine's best move was than its second best, in centipawns">Gap 1→2</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
+          <section class="band reading" aria-labelledby="readingHead">
+            <h2 id="readingHead" class="sechead">Reading this</h2>
+            <div class="inset">
+              <p id="howto" class="note"></p>
+              <p id="rates" class="note"></p>
+              <p id="basis" class="foot"></p>
+            </div>
+          </section>
+
+          <section class="movesec" aria-labelledby="movesHead">
+            <div class="sechead">
+              <h2 id="movesHead">Moves</h2>
+              <span class="meta legend">
+                <span title="Only one move kept the balance, and it wasn't an obvious one (found or missed)"><span class="sw only"></span>Only move</span>
+                <span title="A think of 45 s or more that was also at least 4 times the player's usual time"><span class="sw freeze"></span>Freeze</span>
+                <span title="A sudden lasting improvement: the moves after it"><span class="sw shift"></span>Shift</span>
+              </span>
+            </div>
+            <p id="movesKey" class="note key"></p>
+            <table id="moves" class="dt moves">
+              <thead>
+                <tr>
+                  <th class="num" title="Move number: 14. is White's move, 14… Black's">#</th>
+                  <th>Move</th>
+                  <th class="num" title="Time the player spent on the move, from the game's clock. Each side's first move is dimmed: the clock hardly runs for it.">Time</th>
+                  <th class="num" title="The engine's evaluation after the move, from White's side: +1.00 is about a pawn better for White, −1.00 for Black, #3 mate in 3.">Eval</th>
+                  <th title="The engine's first choice in the position before the move">Best</th>
+                  <th class="num" title="Where the move ranked among the engine's top 3 choices; >3 means it wasn't one of them">Rank</th>
+                  <th class="num" title="Loss in centipawns (CPL): how much worse the move was than the engine's best; 100 is about a pawn">Loss</th>
+                  <th class="num" title="Gap 1→2: how much better the engine's best move was than its second best, in centipawns. A big gap means only one good move.">Gap</th>
+                  <th title="Whether the move is one of the telling moves the comparison uses, and if not, why not">Counted</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </section>
         </div>
-      </section>
-    </div>
 
-    <footer class="muted small">
-      Finished games only, read from chess.com's public API. The engine runs in this tab and
-      is switched off whenever a live game is on screen. Engine: Stockfish 19, full size (GPL-3.0).
-    </footer>
-  </main>
+        <footer class="pagefoot">
+          Finished games only, read from chess.com's public API. The engine runs in this tab and
+          is switched off whenever a live game is on screen. Engine: Stockfish 19, full size (GPL-3.0).
+        </footer>
+      </main>
+    </div>
+  </div>
 </body>
 </html>

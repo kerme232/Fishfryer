@@ -6,7 +6,10 @@ export default async function player({ context, ext, check, until, sleep, shots,
   const progress = () => page.textContent("#progressText");
 
   // ---- analyse the second bot game (quick depth) ------------------------------------------------
-  await page.goto(ext("ui/game.html?user=student"));
+  // Typed in, so "student" becomes your username (a name that comes with a link never does).
+  await page.goto(ext("ui/game.html"));
+  await page.fill("#user", "student");
+  await page.click("#pick button[type=submit]");
   await until(async () => (await page.$$("#games li")).length === 2, 8000);
   await page.click("#games li:nth-child(2) button");
   await page.selectOption("#depth", "quick");
