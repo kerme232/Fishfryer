@@ -5,11 +5,22 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   const bans = await context.newPage();
   await bans.goto(ext("ui/bans.html"));
   const lockShown = () => bans.evaluate(() => !document.getElementById("lock").hidden);
-  const badge = () => bans.evaluate(() => chrome.action.getBadgeText({}));
+  // The toolbar: which icon Chrome last took (noted by the background once Chrome accepts
+  // it), the tooltip, and any badge text (there should never be any).
+  const toolbar = (tabId) => bans.evaluate(async (tabId) => ({
+    icon: (await chrome.storage.session.get("toolbarIcon")).toolbarIcon,
+    title: await chrome.action.getTitle({}),
+    badge: await chrome.action.getBadgeText({}) + (tabId == null ? "" : await chrome.action.getBadgeText({ tabId })),
+  }), tabId);
+  const toolbarIs = (icon, tabId) => until(async () => {
+    const t = await toolbar(tabId);
+    return t.icon === icon && t.badge === "" && (icon === "locked" ? /locked while a live game/.test(t.title) : t.title === "FishFryer");
+  }, 3000);
   const lockState = () => bans.evaluate(() => chrome.runtime.sendMessage({ type: "get-lock" }));
 
   check("starts unlocked with no chess.com tabs", await until(async () => (await lockState()).locked === false));
   check("lock bar hidden when unlocked", !(await lockShown()));
+  check("the toolbar shows the full-colour icon", await toolbarIs("active"), JSON.stringify(await toolbar()));
 
   // ---- a profile page does not lock ----------------------------------------------
   const member = await context.newPage();
@@ -24,7 +35,8 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   check("a live game locks within 2 s", await until(async () => (await lockState()).locked, 2000));
   const lock1 = await lockState();
   check("the lock names the live tab and why", lock1.tabs.length === 1 && /^\/game\/live\/111$/.test(lock1.tabs[0].path), JSON.stringify(lock1));
-  check("toolbar badge reads LIVE", (await badge()) === "LIVE");
+  check("the toolbar icon turns grey with the padlock, no badge", await toolbarIs("locked", lock1.tabs[0] && lock1.tabs[0].tabId),
+    JSON.stringify(await toolbar(lock1.tabs[0] && lock1.tabs[0].tabId)));
   check("the ban tracker shows the pause bar", await until(lockShown, 3000));
 
   // ---- a scan started while locked waits -------------------------------------------
@@ -43,7 +55,7 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   // ---- the game ends: unlock, scan runs -----------------------------------------------
   await live.evaluate(() => window.endGame());
   check("game over unlocks within 6 s", await until(async () => !(await lockState()).locked, 6000));
-  check("badge cleared", (await badge()) === "");
+  check("the toolbar icon is back in full colour", await toolbarIs("active"), JSON.stringify(await toolbar()));
   check("scan finishes", await until(async () => /^Done\./.test(await bans.textContent("#progress")), 15000), await bans.textContent("#progress"));
 
   const table = (id) => bans.$$eval(`#${id} tbody tr`, (rows) => rows.map((r) => [...r.cells].map((c) => c.textContent.trim())));
@@ -98,11 +110,13 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   await finished.goto("https://www.chess.com/game/live/222");
   await sleep(2000);
   check("a finished game page does not lock", (await lockState()).locked === false, JSON.stringify(await lockState()));
+  check("…and the toolbar icon stays in full colour", await toolbarIs("active"), JSON.stringify(await toolbar()));
   await finished.close();
 
   const lobby = await context.newPage();
   await lobby.goto("https://www.chess.com/play/online");
   check("the play lobby with clocks locks", await until(async () => (await lockState()).locked, 2000));
+  check("…and the toolbar icon turns grey", await toolbarIs("locked"), JSON.stringify(await toolbar()));
   check("…for the play-page reason", (await lockState()).tabs.some((t) => t.reason === "play-page"));
   await lobby.goto("https://example.org/");
   check("leaving chess.com unlocks", await until(async () => !(await lockState()).locked, 12000));

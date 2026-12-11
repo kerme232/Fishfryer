@@ -92,8 +92,9 @@ and stays paused, and a scan pauses and carries on from the same position once t
 over. Open it from the toolbar popup or from the player overview.
 
 **Killswitch.** Whenever a live game is on screen in any chess.com tab, FishFryer locks:
-nothing runs, scans pause, the engine is switched off mid-search, and the toolbar badge reads
-`LIVE`. Work continues from the same position once the game is over.
+nothing runs, scans pause, the engine is switched off mid-search, and the toolbar icon turns
+grey with a small padlock (its tooltip says why; nothing is drawn over the icon). Work
+continues from the same position once the game is over, and the icon is back in full colour.
 
 **Toolbar popup.** 320 pixels wide, in the Replay Theater's style. The tag at the top right
 reads `IDLE • READY`, or `LOCKED • LIVE GAME` while a live game is on screen in any tab; then
@@ -369,6 +370,13 @@ screen, use `xvfb-run`. Set `E2E_SHOTS=<folder>` to save screenshots, and
 The engine and chess.js are committed so the extension loads as-is. To update them:
 `npm install`, then `npm run vendor` (see `engine/NOTICE.md`).
 
+The toolbar icon's two states, `icons/icon-active.png` (full colour) and
+`icons/icon-locked.png` (dimmed grey with a padlock), each come with a `@2x` copy at 32
+pixels: Chrome shows the 16 px image pixel for pixel on screens at 100%, the 32 px one at
+200%, and shrinks the 32 px one in between. `node scripts/build-icons.js` makes them from
+`icons/icon16.png` and `icon32.png`; the padlock is drawn pixel by pixel for each size in
+that script.
+
 The opening list is generated from Lichess's chess-openings TSV files:
 `node scripts/build-book.js [folder with a.tsv … e.tsv]` (without a folder it downloads them
 from GitHub) writes `forensics/book-data.js`.
@@ -390,7 +398,8 @@ hasn't been analysed yet.
 
 ```
 manifest.json
-background/service-worker.js   killswitch state, badge, answers "get-lock"
+background/service-worker.js   killswitch state, answers "get-lock"
+background/toolbar-icon.js     the toolbar icon: full colour, or grey with a padlock while locked
 content/live-guard.js          reports live games from chess.com tabs
 shared/lock-core.js            the lock rule (pure, unit-tested)
 shared/lock-client.js          used by FishFryer pages to wait for / react to the lock
@@ -430,11 +439,13 @@ ui/charts.js                   SVG charts: loss per move, time by difficulty (ho
 ui/verdict.js, common.css      level badges, signals table, shared page styles
 ui/theme.css                   colours and base styles
 popup/                         toolbar popup: status, the game in the active tab, lookup, recent games
-icons/, docs/logo.png
+icons/                         the logo at 16-128 px; the toolbar's two states (icon-active*, icon-locked*)
+docs/logo.png                  the logo
 test/unit/                     node:test
 test/e2e/                      Playwright with mock pages and API (suites/ holds the scenarios)
 scripts/vendor.js              copies the engine and chess.js from node_modules
 scripts/build-book.js          builds forensics/book-data.js from Lichess's opening list
+scripts/build-icons.js         makes the toolbar icons (full colour and locked) from the logo
 tools/calibrate/               measuring the typical values on real games (docs/calibration.md):
                                collect.js, status.js, analyse.js (native Stockfish), fit.js, report.js
 ```

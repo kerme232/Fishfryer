@@ -4,8 +4,10 @@
 // reports in chrome.storage.session (so they survive the worker being put to sleep),
 // works out whether FishFryer is locked, and tells every open FishFryer page. Pages
 // check with "get-lock" before any work and stop the moment a "lock" message arrives.
+// The toolbar icon shows the lock too: grey with a padlock while locked.
 
 import { computeLock, prune, nextExpiry, markNavigating, sameLock, CHECK_MS } from "../shared/lock-core.js";
+import { iconFor, toolbarSwitcher } from "./toolbar-icon.js";
 
 const CHESS_URL = /^https:\/\/(?:www\.)?chess\.com\//;
 const CHESS_TABS = ["https://www.chess.com/*", "https://chess.com/*"];
@@ -38,7 +40,7 @@ async function saveTabs(tabs) {
     await chrome.storage.session.set({ lock });
     chrome.runtime.sendMessage({ type: "lock", lock }).catch(() => {}); // no page open: nothing to tell
   }
-  showBadge(lock);
+  showOnToolbar(iconFor(lock));
 
   clearTimeout(expiryTimer);
   const expiry = nextExpiry(kept, now);
@@ -46,12 +48,12 @@ async function saveTabs(tabs) {
   return lock;
 }
 
-function showBadge(lock) {
-  const locked = !!(lock && lock.locked);
-  chrome.action.setBadgeText({ text: locked ? "LIVE" : "" });
-  chrome.action.setBadgeBackgroundColor({ color: "#c62828" });
-  chrome.action.setTitle({ title: locked ? "FishFryer is locked while a live game is on screen" : "FishFryer" });
-}
+// Full-colour icon, or the grey one with a padlock (background/toolbar-icon.js). Which one
+// Chrome has taken last is noted in storage.session, where the tests read it.
+const showOnToolbar = toolbarSwitcher(chrome.action, {
+  onShown: (state) => chrome.storage.session.set({ toolbarIcon: state }),
+  onError: (err, state) => console.warn(`FishFryer: the ${state} toolbar icon could not be set:`, err),
+});
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || sender.id !== chrome.runtime.id) return;

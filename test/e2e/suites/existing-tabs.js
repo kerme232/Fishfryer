@@ -17,6 +17,7 @@ export default async function existingTabs({ context, ext, check, until, sleep }
   const probe = await context.newPage();
   await probe.goto(ext("ui/bans.html"));
   const lockState = () => probe.evaluate(() => chrome.runtime.sendMessage({ type: "get-lock" }));
+  const toolbarIcon = () => probe.evaluate(async () => (await chrome.storage.session.get("toolbarIcon")).toolbarIcon);
   check("before: the live game locks", await until(async () => (await lockState()).locked, 3000));
 
   // Cut every chess.com tab off from the extension and wipe the background's memory.
@@ -35,6 +36,7 @@ export default async function existingTabs({ context, ext, check, until, sleep }
 
   const first = await lockState(); // wakes the worker: it starts from scratch
   check("after a restart with tabs already open: locked straight away", first.locked === true, JSON.stringify(first));
+  check("…and the restarted background puts the grey icon up again", await until(async () => (await toolbarIcon()) === "locked", 3000), await toolbarIcon());
   check("the live tab is locked by its re-added guard within 3 s", await until(async () => {
     const l = await lockState();
     return l.locked && l.tabs.some((t) => t.path === "/game/live/111" && t.reason !== "checking");
@@ -43,6 +45,7 @@ export default async function existingTabs({ context, ext, check, until, sleep }
 
   await live.evaluate(() => window.endGame());
   check("the re-added guard sees the game end: unlocks within 6 s", await until(async () => !(await lockState()).locked, 6000), JSON.stringify(await lockState()));
+  check("…and the toolbar icon is back in full colour", await until(async () => (await toolbarIcon()) === "active", 3000), await toolbarIcon());
 
   // Injecting into a tab whose guard works hands over instead of starting a second one.
   const again = await probe.evaluate(async () => {
