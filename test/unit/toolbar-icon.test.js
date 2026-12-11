@@ -95,6 +95,26 @@ function padlockCells(size) {
   return cells;
 }
 
+// A see-through padlock pixel must be its colour laid over the grey icon (or over nothing).
+// Over a grey, a colour's channel differences (red minus blue, green minus blue) survive,
+// all scaled by one factor: its share of the result, which times the result's opacity is
+// the colour's own opacity (Porter-Duff "over").
+function seeThrough(want, got, where) {
+  const [r, g, b, a] = got;
+  const sa = want[3] / 255;
+  assert.ok(a >= want[3] - 1, `${where}: at least as opaque as the padlock colour (${a})`);
+  const wantDiff = [want[0] - want[2], want[1] - want[2]];
+  const gotDiff = [r - b, g - b];
+  const big = Math.abs(wantDiff[0]) >= Math.abs(wantDiff[1]) ? 0 : 1;
+  if (wantDiff[big] === 0) {
+    assert.ok(Math.abs(gotDiff[0]) <= 1 && Math.abs(gotDiff[1]) <= 1, `${where}: a grey over grey stays grey (${got})`);
+    return;
+  }
+  const share = gotDiff[big] / wantDiff[big];
+  assert.ok(Math.abs((share * a) / 255 - sa) <= 0.04, `${where}: the padlock colour makes up ${share.toFixed(2)} of it at opacity ${(a / 255).toFixed(2)} (its own opacity is ${sa.toFixed(2)})`);
+  assert.ok(Math.abs(gotDiff[1 - big] - share * wantDiff[1 - big]) <= 2, `${where}: the padlock colour over grey (${got})`);
+}
+
 test("locked: a small padlock in the bottom-right corner, drawn as designed", () => {
   const share = {};
   for (const size of [16, 32]) {
@@ -111,6 +131,7 @@ test("locked: a small padlock in the bottom-right corner, drawn as designed", ()
       const want = PALETTE[ch];
       if (want === "clear") assert.deepEqual(got, [0, 0, 0, 0], `${size} px: cut away at ${px},${py}`);
       else if ((want[3] ?? 255) === 255) assert.deepEqual(got, [want[0], want[1], want[2], 255], `${size} px: padlock pixel ${px},${py}`);
+      else seeThrough(want, got, `${size} px: edge pixel "${ch}" at ${px},${py}`);
     }
     assert.ok(cells.length <= size * size * 0.3, `${size} px: the padlock is small (${cells.length} of ${size * size} pixels)`);
     assert.ok(x1 >= size - 2 && y1 >= size - 2, `${size} px: the padlock sits in the bottom-right corner`);
