@@ -81,7 +81,6 @@ export async function analyseOne({ json, game }, { engine, lock, signal, onProgr
   const fens = positionsOf(game);
   const count = () => positions.filter(Boolean).length;
   onProgress?.(count(), fens.length);
-  let unsaved = 0;
   try {
     await analyseGame(fens, {
       engine,
@@ -91,10 +90,7 @@ export async function analyseOne({ json, game }, { engine, lock, signal, onProgr
       results: positions,
       onPosition: () => {
         onProgress?.(count(), fens.length);
-        if (++unsaved >= 8) {
-          unsaved = 0;
-          putAnalysis({ key, positions, complete: false, game: json }).catch(() => {});
-        }
+        putAnalysis({ key, positions, complete: false, game: json }).catch(() => {}); // after every position: a reload loses at most one
       },
     });
   } catch (err) {
