@@ -1,0 +1,134 @@
+// Per-move numbers from the engine's view of every position in a game.
+//
+// positions[i] is the analysis of the position before ply i+1 (positions[N] is the
+// final position): { depth, legal, terminal: null | "checkmate" | "draw", sideToMove,
+// lines: [{ uci, score: { cp } | { mate } }] } with scores from White's point of view.
+
+import { Chess } from "../vendor/chess.js";
+import { MATE, cpOf, clamp, winPercent } from "./evals.js";
+
+// Thresholds, in win-chance points (0–100) for the side to move.
+export const SHARP_GAP = 8; // best move is clearly better than the second best
+export const ONLY_GAP = 15; // only one move keeps the position: an "only move"
+export const DECIDED = 90; // at or above 90% (or at or below 10%) the game is already decided
+
+// Engine moves -> SAN, for showing.
+export function sanOf(fen, uci) {
+  if (!uci) return "";
+  try {
+    const c = new Chess(fen);
+    return c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined }).san;
+  } catch {
+    return uci;
+  }
+}
+
+// Is there a piece on this square (e.g. "e4") in this FEN?
+export function occupied(fen, square) {
+  const rows = fen.split(" ")[0].split("/");
+  const file = square.charCodeAt(0) - 97;
+  const row = rows[8 - Number(square[1])] || "";
+  let col = 0;
+  for (const ch of row) {
+    if (/\d/.test(ch)) col += Number(ch);
+    else {
+      if (col === file) return true;
+      col++;
+    }
+    if (col > file) return false;
+  }
+  return false;
+}
+
+// White's-view score of a position as a number (terminal positions included).
+export function valueOf(position) {
+  if (!position) return null;
+  if (position.terminal === "checkmate") return position.sideToMove === "w" ? -MATE : MATE;
+  if (position.terminal === "draw") return 0;
+  return position.lines.length ? cpOf(position.lines[0].score) : null;
+}
+
+// options.bookPlies: how many plies from the start were opening theory.
+export function moveStats(game, positions, { bookPlies = 0 } = {}) {
+  return game.plies.map((ply, i) => {
+    const before = positions[i];
+    const after = positions[i + 1];
+    const base = {
+      ply: ply.ply, moveNumber: ply.moveNumber, color: ply.color, san: ply.san, uci: ply.uci,
+      spent: ply.spent, clock: ply.clock, clockBefore: ply.clockBefore, first: ply.first,
+      forced: ply.legal === 1, book: i < bookPlies,
+    };
+    if (!before || !after) return { ...base, pending: true };
+
+    const sign = ply.color === "w" ? 1 : -1; // turn White's view into the mover's view
+    const lines = before.lines.map((l) => ({ uci: l.uci, v: sign * cpOf(l.score) }));
+    const best = lines[0];
+    const rankIndex = lines.findIndex((l) => l.uci === ply.uci);
+
+    // How good the move played was, for the mover. If the engine listed it, use that
+    // line's score so a top move costs exactly nothing; otherwise the position after it.
+    let played;
+    if (rankIndex >= 0) played = lines[rankIndex].v;
+    else {
+      const v = valueOf(after);
+      played = v === null ? null : sign * v;
+    }
+
+    const loss = best && played !== null ? Math.max(0, clamp(best.v) - clamp(played)) : null;
+    const winLoss = best && played !== null ? Math.max(0, winPercent(best.v) - winPercent(played)) : null;
+    const gap = lines.length >= 2 ? clamp(lines[0].v) - clamp(lines[1].v) : null;
+    const winGap = lines.length >= 2 ? winPercent(lines[0].v) - winPercent(lines[1].v) : null;
+    const winBefore = best ? winPercent(best.v) : null;
+
+    // An only move that any player finds without calculating: getting out of check with
+    // few choices, or taking back a piece that was just taken.
+    const prev = game.plies[i - 1];
+    const recapture = !!(best && prev && prev.capture && best.uci.slice(2, 4) === prev.uci.slice(2, 4) && occupied(ply.fenBefore, best.uci.slice(2, 4)));
+    const obvious = (ply.inCheck && ply.legal <= 3) || ply.legal === 2 || recapture;
+
+    return {
+      ...base,
+      depth: before.depth,
+      rank: rankIndex >= 0 ? rankIndex + 1 : null,
+      best: best ? best.uci : null,
+      bestSan: best ? sanOf(ply.fenBefore, best.uci) : "",
+      loss,
+      winLoss,
+      gap,
+      winGap,
+      winBefore,
+      sharp: winGap !== null && winGap >= SHARP_GAP,
+      onlyMove: winGap !== null && winGap >= ONLY_GAP,
+      obvious,
+      contested: winBefore !== null && winBefore > 100 - DECIDED && winBefore < DECIDED,
+      evalAfter: after.terminal ? { terminal: after.terminal, value: valueOf(after) } : after.lines[0] ? after.lines[0].score : null,
+    };
+  });
+}
+
+// The moves that say something about a player: after the book, with a real choice,
+// in a position that isn't already decided.
+export function telling(stats, color) {
+  return stats.filter((s) => s.color === color && !s.pending && !s.book && !s.forced && s.contested && s.loss !== null);
+}
+
+export function median(xs) {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+// Plain per-side totals for one game.
+export function sideTotals(stats, color) {
+  const mine = telling(stats, color);
+  const n = mine.length;
+  const times = stats.filter((s) => s.color === color && s.spent !== null && !s.first && !s.book).map((s) => s.spent);
+  return {
+    moves: n,
+    topMove: n ? mine.filter((s) => s.rank === 1).length / n : null,
+    top3: n ? mine.filter((s) => s.rank !== null).length / n : null,
+    avgLoss: n ? mine.reduce((a, s) => a + s.loss, 0) / n : null,
+    medianTime: median(times),
+  };
+}

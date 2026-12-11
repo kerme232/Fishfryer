@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FishFryer · Game analysis</title>
+  <link rel="icon" href="../icons/icon32.png">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="game.css">
+  <script type="module" src="game.js"></script>
+</head>
+<body data-engine="off">
+  <main>
+    <header class="top">
+      <img src="../icons/icon128.png" alt="" width="48" height="48">
+      <div>
+        <h1>Game analysis</h1>
+        <p class="sub">Stockfish on finished chess.com games, move by move, for both players.</p>
+      </div>
+    </header>
+
+    <div id="lock" class="lockbar" hidden>
+      <strong>Engine off.</strong> <span id="lockText"></span> Analysis carries on once the game is over.
+    </div>
+
+    <div class="layout">
+      <aside class="picker">
+        <form id="pick" class="pick">
+          <label class="field">chess.com username
+            <input id="user" autocomplete="off" spellcheck="false" required>
+          </label>
+          <button type="submit">Show games</button>
+        </form>
+        <p id="pickStatus" class="muted small"></p>
+        <ol id="games" class="games"></ol>
+      </aside>
+
+      <section class="view">
+        <p id="empty" class="empty">Pick a finished game to analyse.</p>
+        <p id="error" class="error" role="alert" hidden></p>
+
+        <div id="game" hidden>
+          <div class="head">
+            <div class="players">
+              <span class="side"><span class="dot w"></span><span id="whiteName"></span></span>
+              <span class="vs">vs</span>
+              <span class="side"><span class="dot b"></span><span id="blackName"></span></span>
+            </div>
+            <p id="meta" class="muted"></p>
+            <p id="opening" class="muted small"></p>
+            <div class="controls">
+              <label class="inline">Depth
+                <select id="depth">
+                  <option value="quick">Quick (12)</option>
+                  <option value="standard" selected>Standard (14)</option>
+                  <option value="deep">Deep (16)</option>
+                </select>
+              </label>
+              <button id="go" class="primary">Analyse</button>
+              <button id="stop" hidden>Stop</button>
+              <span id="engineState" class="muted small"></span>
+            </div>
+            <div class="progress"><div class="bar"><span id="bar"></span></div><span id="progressText" class="muted small"></span></div>
+          </div>
+
+          <div class="sides">
+            <div class="verdict" id="verdictW"></div>
+            <div class="verdict" id="verdictB"></div>
+          </div>
+          <p id="howto" class="note small"></p>
+
+          <table id="moves" class="rows moves">
+            <thead>
+              <tr>
+                <th></th><th>Move</th><th class="num">Time</th><th class="num">Eval after</th>
+                <th>Engine's best</th><th class="num" title="Where the move ranked among the engine's top 3">Rank</th>
+                <th class="num" title="Centipawns lost compared with the engine's best move">Loss</th>
+                <th class="num" title="How much better the engine's best move was than its second best, in centipawns">Gap 1→2</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <footer class="muted small">
+      Finished games only, read from chess.com's public API. The engine runs in this tab and
+      is switched off whenever a live game is on screen. Engine: Stockfish 19 lite (GPL-3.0).
+    </footer>
+  </main>
+</body>
+</html>

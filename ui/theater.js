@@ -1,0 +1,848 @@
+// Replay Theater: a fixed-height forensics workstation for one player's finished games.
+//
+//   left    archive scanner: the player's latest finished games, each analysed once
+//   center  board with player bars, transport, and three telemetry tracks on one ply axis
+//   right   this game's numbers against the player's rating, and the move table
+//
+// Finished games only. While a live game is on screen the page hides, playback stops (and
+// stays stopped), and the engine is switched off; a scan carries on once the game is over.
+// The board only ever shows moves that were played: the engine's choice is text.
+
+import * as api from "../api/chesscom.js";
+import { LockClient } from "../shared/lock-client.js";
+import { describeLock } from "../shared/lock-core.js";
+import { analysedPlayers } from "../api/cache.js";
+import { loadSamples } from "../api/baseline-store.js";
+import { telling, valueOf, median } from "../forensics/moves.js";
+import { winPercent, formatEval } from "../forensics/evals.js";
+import { assessAcross, MIN_MOVES } from "../forensics/score.js";
+import { anomalies, stopBefore, stopAfter, KINDS, FREEZE_SECONDS } from "../forensics/moments.js";
+import { Engine } from "../engine/uci.js";
+import { buildRow, assessRow, loadPlayerGames, outcome } from "./player-data.js";
+import { latestGames, analyseOne, SCAN_GAMES } from "./scan.js";
+import { Board } from "./board.js";
+import { Telemetry } from "./telemetry.js";
+
+const $ = (id) => document.getElementById(id);
+const lock = new LockClient();
+const engine = new Engine();
+
+const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const PACE_MS = 700; // per ordinary move
+const REAL_TIME_CAP = 15; // seconds: an anomaly's think is replayed for at most this long
+const MIN_HOLD = 1.5; // seconds: and at least this long
+const AFTER_STOP_MS = 1600;
+const END_OF_GAME_MS = 2000;
+
+const state = {
+  user: "",
+  own: "", // the username saved in the popup: your own games get no report advice
+  items: [], // [{ id, end, json, game, color, status: queued|analysing|done|error, done, total, row, error }]
+  gi: -1,
+  ply: 0,
+  anom: null,
+  clocks: [],
+  spentTo: [],
+  orientation: "w",
+  playing: false,
+  timer: 0,
+  raf: 0,
+  note: "",
+  slow: true,
+  scan: null,
+  board: null,
+  telemetry: null,
+};
+
+// ---- small helpers ----------------------------------------------------------------------------
+
+function el(tag, props = {}, ...children) {
+  const n = Object.assign(document.createElement(tag), props);
+  for (const c of children) if (c !== null && c !== undefined && c !== false) n.append(c);
+  return n;
+}
+const other = (c) => (c === "w" ? "b" : "w");
+const pct = (x) => (x === null || x === undefined || Number.isNaN(x) ? "–" : `${Math.round(x * 100)}%`);
+const cp = (x) => (x === null || x === undefined || Number.isNaN(x) ? "–" : String(Math.round(x)));
+const moveLabel = (s) => `${s.moveNumber}${s.color === "w" ? "." : "…"} ${s.san}`;
+
+function spentText(x) {
+  if (x === null || x === undefined) return "";
+  if (x < 10) return `${x.toFixed(1)}s`;
+  if (x < 60) return `${Math.round(x)}s`;
+  return `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, "0")}`;
+}
+
+function clockText(sec) {
+  if (sec === null || sec === undefined) return "–";
+  const s = Math.max(0, sec);
+  if (s < 20) return `0:${s.toFixed(1).padStart(4, "0")}`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor(s / 60) % 60;
+  const ss = String(Math.floor(s % 60)).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+function tcText(game) {
+  const tc = game.timeControl || {};
+  if (tc.kind === "live") {
+    const base = tc.base >= 60 ? `${+(tc.base / 60).toFixed(1)}` : `${tc.base}s`;
+    return `${base}+${tc.inc || 0}`;
+  }
+  if (tc.kind === "daily") return `${Math.round((tc.perMove || 86400) / 86400)}d`;
+  return "–";
+}
+
+const shortDay = (sec) => (sec ? new Date(sec * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit" }) : "");
+
+const LEVEL_TAG = {
+  typical: ["TYPICAL", "lvl-typical"],
+  unusual: ["UNUSUAL", "lvl-unusual"],
+  "very-unusual": ["V.UNUSUAL", "lvl-very-unusual"],
+  "not-enough": ["FEW MOVES", "lvl-none"],
+  "no-rating": ["NO RATING", "lvl-none"],
+};
+const LEVEL_TITLE = {
+  typical: "Typical for this rating",
+  unusual: "Unusual for this rating: 2 or more standard deviations from typical",
+  "very-unusual": "Very unusual for this rating: 3 or more standard deviations from typical",
+  "not-enough": `Fewer than ${MIN_MOVES} telling moves: nothing to say`,
+  "no-rating": "No rating to compare with",
+};
+function levelTag(level, z = null) {
+  const [text, cls] = LEVEL_TAG[level] || ["–", "lvl-none"];
+  return el("span", { className: `tag ${cls}`, textContent: text, title: `${LEVEL_TITLE[level] || ""}${z !== null && z !== undefined ? ` (z ${z.toFixed(1)})` : ""}` });
+}
+
+const item = () => state.items[state.gi] || null;
+const row = () => (item() ? item().row : null);
+
+// ---- the killswitch -----------------------------------------------------------------------------
+
+lock.onChange((l) => {
+  if (l.locked) {
+    pause();
+    engine.kill(); // a running scan waits for the game to end, then searches the same position again
+  }
+  $("app").hidden = l.locked;
+  $("lock").hidden = !l.locked || !!l.pending;
+  $("lockText").textContent = describeLock(l);
+});
+addEventListener("pagehide", () => {
+  pause();
+  engine.kill();
+});
+
+// ---- playback -------------------------------------------------------------------------------------
+
+function later(ms, fn) {
+  clearTimeout(state.timer);
+  state.timer = setTimeout(() => {
+    if (state.playing && !lock.locked) fn();
+  }, ms);
+}
+
+function pause(note = "") {
+  const was = state.playing || state.raf;
+  state.playing = false;
+  clearTimeout(state.timer);
+  cancelAnimationFrame(state.raf);
+  state.timer = 0;
+  state.raf = 0;
+  $("playText").textContent = "Play";
+  $("playIcon").setAttribute("d", "M5 3v10l8-5z");
+  if (row() && (was || note)) {
+    setPly(state.ply); // drop any half-run think
+    if (note) showNote(note);
+  }
+}
+
+function play() {
+  if (lock.locked || !row()) return;
+  const n = row().game.plies.length;
+  if (state.ply >= n && nextDone(state.gi) < 0) setPly(0); // start over
+  state.playing = true;
+  $("playText").textContent = "Pause";
+  $("playIcon").setAttribute("d", "M4 3h3v10H4zM9 3h3v10H9z");
+  tick();
+}
+
+const toggle = () => (state.playing ? pause() : play());
+
+function nextDone(from, dir = 1) {
+  for (let i = from + dir; i >= 0 && i < state.items.length; i += dir) if (state.items[i].status === "done") return i;
+  return -1;
+}
+
+function tick() {
+  if (!state.playing) return;
+  const r = row();
+  const plies = r.game.plies;
+  if (state.ply >= plies.length) {
+    const next = nextDone(state.gi);
+    if (next >= 0) later(END_OF_GAME_MS, () => { select(next); tick(); });
+    else pause("END OF LIST");
+    return;
+  }
+  const upcoming = plies[state.ply];
+  if (state.slow && state.anom.stops.includes(upcoming.ply)) {
+    const spent = upcoming.first ? null : upcoming.spent;
+    const hold = spent === null ? MIN_HOLD : Math.max(MIN_HOLD, Math.min(spent, REAL_TIME_CAP));
+    think(upcoming, hold, () => {
+      setPly(state.ply + 1);
+      later(AFTER_STOP_MS, tick);
+    });
+  } else {
+    setPly(state.ply + 1);
+    later(PACE_MS, tick);
+  }
+}
+
+// Before an anomaly the mover's clock runs down for `hold` seconds: in real time when the
+// whole think fits, sped up to fit when it doesn't.
+function think(ply, hold, done) {
+  const bar = document.querySelector(`.pbar[data-color="${ply.color}"]`);
+  const clockEl = bar && bar.querySelector(".pclock");
+  const lastEl = bar && bar.querySelector(".plast");
+  const spent = ply.first ? 0 : ply.spent || 0;
+  const kinds = (state.anom.byPly.get(ply.ply) || []).map((k) => KINDS[k]).join(" · ");
+  const start = performance.now();
+  if (clockEl) clockEl.classList.add("thinking");
+  const frame = (now) => {
+    if (!state.playing) return;
+    const f = Math.min(1, (now - start) / (hold * 1000));
+    const thought = spent * f;
+    if (clockEl && ply.clockBefore !== null && ply.clockBefore !== undefined) clockEl.textContent = clockText(ply.clockBefore - thought);
+    if (lastEl) lastEl.textContent = `${thought.toFixed(1)}s`;
+    $("readout").replaceChildren(el("b", { textContent: `${ply.moveNumber}${ply.color === "w" ? "." : "…"} THINKING` }),
+      el("span", { className: "k", textContent: `${thought.toFixed(1)}s of ${spent.toFixed(1)}s` }),
+      el("span", { className: "k", textContent: `${kinds} AHEAD` }));
+    if (f < 1) state.raf = requestAnimationFrame(frame);
+    else {
+      state.raf = 0;
+      if (clockEl) clockEl.classList.remove("thinking");
+      done();
+    }
+  };
+  state.raf = requestAnimationFrame(frame);
+}
+
+function step(d) {
+  if (!row()) return;
+  pause();
+  setPly(state.ply + d);
+}
+
+function jump(dir) {
+  if (!row()) return;
+  pause();
+  const target = dir > 0 ? stopAfter(state.anom.stops, state.ply) : stopBefore(state.anom.stops, state.ply);
+  if (target !== null) setPly(target);
+}
+
+function gameStep(dir) {
+  const next = nextDone(state.gi, dir);
+  if (next < 0) return;
+  pause();
+  select(next);
+}
+
+function flip() {
+  if (!state.board) return;
+  state.orientation = other(state.orientation);
+  state.board.flip(state.orientation);
+  renderBars();
+}
+
+// ---- one game -------------------------------------------------------------------------------------
+
+// Seconds left for each side after each number of moves (live games only).
+function clocksOf(game) {
+  const tc = game.timeControl;
+  if (!tc || tc.kind !== "live") return [];
+  const out = [{ w: tc.base, b: tc.base }];
+  for (const p of game.plies) {
+    const last = out[out.length - 1];
+    out.push({ ...last, [p.color]: p.clock !== null && p.clock !== undefined ? p.clock : last[p.color] });
+  }
+  return out;
+}
+
+// Each side's time on their latest move, after each number of moves.
+function spentToOf(game) {
+  const out = [{ w: null, b: null }];
+  for (const p of game.plies) out.push({ ...out[out.length - 1], [p.color]: p.first ? null : p.spent });
+  return out;
+}
+
+function select(i, ply = 0) {
+  const it = state.items[i];
+  if (!it || it.status !== "done") return;
+  state.gi = i;
+  const r = it.row;
+  if (!r.anom) r.anom = anomalies(r.stats, r.assess);
+  state.anom = r.anom;
+  state.clocks = clocksOf(r.game);
+  state.spentTo = spentToOf(r.game);
+  state.orientation = r.color;
+  state.board.flip(state.orientation);
+  state.counted = new Set(["w", "b"].flatMap((c) => telling(r.stats, c).map((s) => s.ply)));
+
+  const url = new URL(location.href);
+  url.searchParams.set("user", state.user);
+  url.searchParams.set("game", r.game.id);
+  history.replaceState(null, "", url);
+
+  markList();
+  renderVerdict();
+  renderPgn();
+  state.telemetry.set({
+    n: r.game.plies.length,
+    evals: r.positions.map(evalOf),
+    moves: r.stats.map((s) => ({
+      ply: s.ply,
+      loss: s.pending ? null : s.loss,
+      spent: s.first ? null : s.spent,
+      counted: state.counted.has(s.ply),
+      kinds: r.anom.byPly.get(s.ply) || [],
+    })),
+    windows: r.anom.windows,
+    plateaus: r.anom.plateaus,
+    freezeAt: r.game.timeControl && r.game.timeControl.kind === "live" ? FREEZE_SECONDS : null,
+  });
+  setPly(ply);
+}
+
+// White's winning chance after a position, 0–100.
+function evalOf(pos) {
+  if (!pos) return null;
+  if (pos.terminal === "checkmate") return pos.sideToMove === "w" ? 0 : 100;
+  if (pos.terminal === "draw") return 50;
+  return pos.lines.length ? winPercent(valueOf(pos)) : null;
+}
+
+function setPly(ply) {
+  const r = row();
+  if (!r) return;
+  const n = r.game.plies.length;
+  state.ply = Math.max(0, Math.min(ply, n));
+  state.note = "";
+  const played = state.ply ? r.game.plies[state.ply - 1] : null;
+  state.board.show(played ? played.fenAfter : r.game.startFen, played ? { from: played.uci.slice(0, 2), to: played.uci.slice(2, 4) } : null);
+  $("board").setAttribute("aria-label", played ? `Position after ${moveLabel(played)}` : "Starting position");
+  $("plyText").textContent = `PLY ${state.ply}/${n}`;
+  $("first").disabled = $("prev").disabled = state.ply === 0;
+  $("next").disabled = $("last").disabled = state.ply === n;
+  renderBars();
+  renderReadout(state.ply, false);
+  state.telemetry.cursor(state.ply);
+  markPgn();
+}
+
+function showNote(text) {
+  state.note = text;
+  $("readout").replaceChildren(el("b", { textContent: text }));
+}
+
+// ---- drawing: center --------------------------------------------------------------------------------
+
+function renderBars() {
+  const r = row();
+  for (const [id, color] of [["barBottom", state.orientation], ["barTop", other(state.orientation)]]) {
+    const bar = $(id);
+    bar.dataset.color = color;
+    if (!r) {
+      bar.replaceChildren();
+      continue;
+    }
+    const side = color === "w" ? r.game.white : r.game.black;
+    const clocks = state.clocks[state.ply];
+    const last = state.spentTo[state.ply] ? state.spentTo[state.ply][color] : null;
+    const nextPly = r.game.plies[state.ply];
+    const toMove = nextPly ? nextPly.color : null;
+    bar.replaceChildren(
+      el("span", { className: `chip ${color}` }),
+      el("span", { className: "pname", textContent: side.name }),
+      el("span", { className: "prating", textContent: side.rating ? String(side.rating) : "unrated" }),
+      el("span", { className: "grow" }),
+      el("span", { className: "plast", textContent: last === null || last === undefined ? "" : spentText(last), title: "Time spent on their latest move" }),
+      el("span", { className: `pclock${toMove === color ? " active" : ""}`, textContent: clocks ? clockText(clocks[color]) : "–", title: clocks ? "Time left on the clock" : "No clock in this game" }));
+  }
+}
+
+// The line above the tracks: the current move, or the one under the pointer.
+function renderReadout(ply, hovering) {
+  const r = row();
+  const out = $("readout");
+  out.classList.toggle("hovering", hovering);
+  if (!r) {
+    out.replaceChildren(el("b", { textContent: "NO GAME LOADED" }));
+    return;
+  }
+  if (!hovering && state.note) return showNote(state.note);
+  const k = (label, value) => el("span", { className: "k" }, `${label} `, el("b", { textContent: value }));
+  if (ply === 0) {
+    out.replaceChildren(el("b", { textContent: "START" }), k("PLIES", String(r.game.plies.length)),
+      ...(r.book.plies ? [k("BOOK", `${r.book.plies} · ${r.book.opening}`)] : []));
+    return;
+  }
+  const s = r.stats[ply - 1];
+  const pos = r.positions[ply];
+  const evalText = !pos ? "–" : pos.terminal === "checkmate" ? "#" : pos.terminal === "draw" ? "½" : pos.lines.length ? formatEval(pos.lines[0].score) : "–";
+  const parts = [el("b", { textContent: moveLabel(s) }), k("EVAL", evalText)];
+  if (!s.pending) {
+    parts.push(k("BEST", s.bestSan || "–"));
+    parts.push(k("RANK", s.rank ? `#${s.rank}` : ">3"));
+    parts.push(k("CPL", cp(s.loss)));
+    if (s.gap !== null) parts.push(k("Δ1→2", cp(s.gap)));
+  }
+  if (!s.first && s.spent !== null) parts.push(k("TIME", spentText(s.spent)));
+  const kinds = state.anom.byPly.get(s.ply) || [];
+  for (const kind of kinds) parts.push(el("span", { className: `k flag ${kind}`, textContent: kind === "only" ? `ONLY ${s.rank === 1 ? "FOUND" : "MISSED"}` : KINDS[kind] }));
+  const why = s.book ? "BOOK" : s.forced ? "FORCED" : s.pending ? "PENDING" : !s.contested ? "DECIDED" : "";
+  if (why) parts.push(el("span", { className: "k", textContent: why }));
+  out.replaceChildren(...parts);
+}
+
+// ---- drawing: right ---------------------------------------------------------------------------------
+
+function renderVerdict() {
+  const r = row();
+  const metrics = $("metrics");
+  if (!r) {
+    $("vSubject").textContent = "No game loaded";
+    $("vTag").replaceWith(Object.assign(el("span", { id: "vTag", className: "tag lvl-none", textContent: "–" })));
+    $("vText").textContent = "SCAN A PLAYER TO BEGIN";
+    $("vText").className = "vtext num";
+    metrics.replaceChildren(...["CPL", "TOP-1", "ONLY-MOVES", "CLK SD"].map((l) => metric(l, "–", "")));
+    $("reportGuide").disabled = true;
+    return;
+  }
+  const a = r.a;
+  const side = a.player;
+  const opp = r.color === "w" ? r.game.black : r.game.white;
+  $("vSubject").textContent = `${side.name} · ${r.color === "w" ? "White" : "Black"} · ${r.game.timeClass || "game"} ${side.rating || "unrated"}`;
+  $("vSubject").title = `${side.name} (${r.color === "w" ? "White" : "Black"}) against ${opp.name}`;
+  const tag = levelTag(a.level, a.z);
+  tag.id = "vTag";
+  $("vTag").replaceWith(tag);
+
+  const exp = side.rating ? a.expected : null;
+  const win = state.anom.windows.find((w) => w.color === r.color);
+  const text = $("vText");
+  text.className = "vtext num";
+  text.title = "";
+  if (win) {
+    text.textContent = `MOVES ${win.fromMove}–${win.toMove} · TOP-1 ${pct(win.top / win.n)}${exp ? ` (TYP ${pct(exp.top)})` : ""}`;
+    text.classList.add("shift");
+    text.title = `A sudden lasting improvement from move ${win.fromMove}: ${cp(win.before)} → ${cp(win.after)} cp lost per telling move over ${win.n} moves (permutation test p = ${win.p.toFixed(3)})${win.pause ? ", right after a long think in a worse position" : ""}.`;
+  } else if (a.level === "not-enough") text.textContent = `${a.moves} TELLING MOVES · NEEDS ${MIN_MOVES}`;
+  else if (a.level === "no-rating") text.textContent = "NO RATING TO COMPARE WITH";
+  else text.textContent = `WHOLE GAME · ${a.moves} TELLING MOVES`;
+
+  const t = a.totals;
+  const times = r.stats.filter((s) => s.color === r.color && !s.first && !s.book && s.spent !== null).map((s) => s.spent);
+  const sd = times.length >= 3 ? Math.sqrt(times.reduce((acc, x, _, xs) => acc + (x - xs.reduce((p, q) => p + q, 0) / xs.length) ** 2, 0) / (times.length - 1)) : null;
+  metrics.replaceChildren(
+    metric("CPL", t.n ? cp(t.lossSum / t.n) : "–", exp ? `typ ${cp(exp.loss)}` : `${t.n} moves`, "Average centipawns lost per telling move"),
+    metric("TOP-1", t.n ? pct(t.top / t.n) : "–", exp ? `typ ${pct(exp.top)}` : "", "How often the engine's first choice was played, on telling moves"),
+    metric("ONLY-MOVES", t.faced ? `${t.found}/${t.faced}` : "0/0", exp && t.faced ? `typ ${pct(exp.only)}` : "", "Only moves found, of those faced (not obvious ones)"),
+    metric("CLK SD", sd === null ? "–" : spentText(sd), times.length ? `median ${spentText(median(times))}` : "no clock", "Spread of the player's time per move (standard deviation)"),
+  );
+  $("reportGuide").disabled = false;
+}
+
+function metric(label, value, typ, title = "") {
+  return el("div", { title }, el("dt", { textContent: label }), el("dd", { textContent: value }), el("span", { className: "typ", textContent: typ || " " }));
+}
+
+function renderPgn() {
+  const r = row();
+  const body = $("pgn");
+  if (!r) {
+    body.replaceChildren(el("tr", { className: "empty" }, el("td", { colSpan: 3, textContent: "Moves appear here once a game is loaded." })));
+    return;
+  }
+  const rows = [];
+  let tr = null;
+  for (const s of r.stats) {
+    if (s.color === "w" || !tr) {
+      tr = el("tr", {}, el("td", { className: "no", textContent: String(s.moveNumber) }));
+      if (s.color === "b") tr.append(el("td", {}, el("span", { className: "mv", textContent: "…" })));
+      rows.push(tr);
+    }
+    tr.append(el("td", {}, moveButton(s)));
+  }
+  if (tr && tr.children.length === 2) tr.append(el("td"));
+  rows.push(el("tr", { className: "result" }, el("td", { colSpan: 3, textContent: `${r.game.result.replace("1/2-1/2", "½-½")}${r.game.termination ? ` · ${r.game.termination}` : ""}` })));
+  body.replaceChildren(...rows);
+  $("pgnWrap").scrollTop = 0;
+}
+
+function moveButton(s) {
+  const kinds = state.anom.byPly.get(s.ply) || [];
+  const counted = state.counted.has(s.ply);
+  const b = el("button", { type: "button", className: `mv${kinds.length ? ` k-${kinds[0]}` : ""}`, tabIndex: -1 });
+  b.dataset.ply = String(s.ply);
+  const cpl = s.pending || s.loss === null ? "" : cp(s.loss);
+  b.append(
+    el("span", { className: "san", textContent: s.san }),
+    el("span", { className: `cpl${counted ? "" : " off"}${counted && s.loss >= 100 ? " big" : ""}`, textContent: cpl }),
+    el("span", { className: "t", textContent: s.first ? "" : spentText(s.spent) }));
+  const notes = kinds.map((k) => (k === "only" ? `ONLY move ${s.rank === 1 ? "found" : "missed"} (Δ1→2 ${cp(s.gap)} cp)` : k === "freeze" ? `FREEZE: ${spentText(s.spent)}` : "SHIFT window"));
+  if (!counted && !s.pending) notes.push(s.book ? "book move: not counted" : s.forced ? "forced: not counted" : "decided position: not counted");
+  b.title = notes.join("\n");
+  return b;
+}
+
+function markPgn() {
+  const body = $("pgn");
+  const old = body.querySelector(".mv.cur");
+  if (old) old.classList.remove("cur");
+  if (!state.ply) {
+    $("pgnWrap").scrollTop = 0;
+    return;
+  }
+  const cur = body.querySelector(`.mv[data-ply="${state.ply}"]`);
+  if (!cur) return;
+  cur.classList.add("cur");
+  reveal($("pgnWrap"), cur, 26);
+}
+
+// Scrolls `scroller` (and nothing else) so that `target` is visible below a sticky header.
+function reveal(scroller, target, head = 0) {
+  const s = scroller.getBoundingClientRect();
+  const t = target.getBoundingClientRect();
+  if (t.top < s.top + head) scroller.scrollTop -= s.top + head - t.top;
+  else if (t.bottom > s.bottom) scroller.scrollTop += t.bottom - s.bottom;
+}
+
+// ---- drawing: left ------------------------------------------------------------------------------------
+
+function itemTag(it) {
+  if (it.status === "done") return levelTag(it.row.a.level, it.row.a.z);
+  if (it.status === "analysing") return el("span", { className: "tag pending", textContent: it.total ? `${it.done}/${it.total}` : "…", title: "Analysing" });
+  if (it.status === "error") return el("span", { className: "tag error", textContent: "ERROR", title: it.error || "" });
+  return el("span", { className: "tag pending", textContent: "QUEUED" });
+}
+
+function itemNode(it, i) {
+  const g = it.game;
+  const opp = it.color === "w" ? g.black : g.white;
+  const res = outcome(g, it.color);
+  const btn = el("button", { type: "button", className: "g", disabled: it.status !== "done", title: g.termination || "" },
+    el("span", { className: `res ${res}`, textContent: res === "win" ? "W" : res === "loss" ? "L" : "D" }),
+    el("span", { className: "opp" }, opp.name, el("span", { className: "rt", textContent: opp.rating ? String(opp.rating) : "" })),
+    el("span", { className: "tc", textContent: tcText(g) }),
+    el("span", { className: "date", textContent: `${shortDay(g.end)} · ${it.color === "w" ? "white" : "black"}` }),
+    itemTag(it));
+  btn.dataset.i = String(i);
+  btn.setAttribute("aria-current", i === state.gi ? "true" : "false");
+  return el("li", {}, btn);
+}
+
+function renderList() {
+  $("players").hidden = true;
+  $("games").hidden = false;
+  $("games").replaceChildren(...state.items.map(itemNode));
+  renderPooled();
+}
+
+function renderItem(it) {
+  const i = state.items.indexOf(it);
+  const li = $("games").children[i];
+  if (li) li.replaceWith(itemNode(it, i));
+}
+
+function markList() {
+  for (const b of $("games").querySelectorAll(".g")) b.setAttribute("aria-current", Number(b.dataset.i) === state.gi ? "true" : "false");
+  const cur = $("games").querySelector('.g[aria-current="true"]');
+  if (cur) reveal($("games"), cur);
+}
+
+function renderPooled() {
+  const rows = state.items.filter((it) => it.status === "done").map((it) => it.row);
+  const box = $("pooled");
+  box.hidden = !rows.length;
+  if (!rows.length) return;
+  const p = assessAcross(rows.map((r) => r.a));
+  box.replaceChildren(
+    el("span", { textContent: `ACROSS ${p.games} GAME${p.games === 1 ? "" : "S"}` }),
+    levelTag(p.level, p.z),
+    el("span", { className: "dim", textContent: p.skipped ? `+${p.skipped} too short` : `${p.moves} moves` }));
+}
+
+function status(text) {
+  $("scanStatus").textContent = text;
+}
+
+// ---- players and scanning ------------------------------------------------------------------------------
+
+const colorIn = (game, user) => (String(game.white.name).toLowerCase() === String(user).toLowerCase() ? "w" : "b");
+
+function sortItems() {
+  const cur = item();
+  state.items.sort((x, y) => y.end - x.end);
+  state.gi = cur ? state.items.indexOf(cur) : -1;
+}
+
+async function openPlayer(user, focusId = null) {
+  stopScan();
+  pause();
+  state.user = user;
+  state.items = [];
+  state.gi = -1;
+  $("user").value = user;
+  document.title = `FishFryer · Replay Theater · ${user}`;
+  const url = new URL(location.href);
+  url.search = new URLSearchParams({ user }).toString();
+  history.replaceState(null, "", url);
+  status("Loading…");
+  const rows = await loadPlayerGames(user).catch(() => []);
+  if (state.user !== user) return;
+  state.items = rows.map((r) => ({ id: r.game.id, end: r.game.end, json: r.json, game: r.game, color: r.color, status: "done", row: r }));
+  sortItems();
+  renderList();
+  status(rows.length ? `${rows.length} analysed game${rows.length === 1 ? "" : "s"} on this computer. Scan reads the latest ${SCAN_GAMES} from chess.com.` : `Nothing analysed for ${user} yet. Scan reads their latest ${SCAN_GAMES} games from chess.com.`);
+  const i = Math.max(0, state.items.findIndex((it) => it.id === focusId));
+  if (state.items.length) select(i);
+  else clearGame();
+}
+
+function clearGame() {
+  state.gi = -1;
+  state.anom = { byPly: new Map(), windows: [], plateaus: [], stops: [] };
+  state.board.flip("w");
+  state.board.show(START_FEN);
+  state.telemetry.set(null);
+  renderBars();
+  renderReadout(0, false);
+  renderVerdict();
+  renderPgn();
+  $("plyText").textContent = "–";
+  for (const id of ["first", "prev", "next", "last"]) $(id).disabled = true;
+}
+
+function stopScan() {
+  if (state.scan) state.scan.controller.abort(new DOMException("Stopped", "AbortError"));
+  state.scan = null;
+  engine.kill();
+}
+
+function setScanning(on) {
+  $("scan").hidden = on;
+  $("stopScan").hidden = !on;
+  $("user").disabled = on;
+}
+
+async function scan(user) {
+  if (!api.validUsername(user)) {
+    status("That doesn't look like a chess.com username.");
+    return;
+  }
+  if (user.toLowerCase() !== state.user.toLowerCase() || !state.items.length) await openPlayer(user);
+  stopScan();
+  const run = { controller: new AbortController() };
+  const signal = run.controller.signal;
+  state.scan = run;
+  setScanning(true);
+  let fresh = 0;
+  let reused = 0;
+  try {
+    status(lock.locked ? "Waiting for the live game to end…" : "Reading the archive…");
+    await lock.waitUnlocked(signal);
+    status("Reading the archive…");
+    const archives = await api.archives(user, { signal });
+    if (archives === null) {
+      status(`chess.com has no player named “${user}”.`);
+      return;
+    }
+    const latest = await latestGames(archives, (u) => api.monthGames(u, { signal }));
+    if (!latest.length) {
+      status("No finished standard games in their archive.");
+      return;
+    }
+    const queue = [];
+    for (const { json, game } of latest) {
+      let it = state.items.find((x) => x.id === game.id);
+      if (!it) {
+        it = { id: game.id, end: game.end, json, game, color: colorIn(game, user), status: "queued", done: 0, total: 0, row: null };
+        state.items.push(it);
+      }
+      if (it.status !== "done") queue.push(it);
+      else reused++;
+    }
+    sortItems();
+    renderList();
+    for (const [k, it] of queue.entries()) {
+      signal.throwIfAborted();
+      it.status = "analysing";
+      renderItem(it);
+      const progress = (done, total) => {
+        it.done = done;
+        it.total = total;
+        renderItem(it);
+        status(`Analysing game ${k + 1} of ${queue.length} · position ${Math.min(done + 1, total)}/${total}`);
+      };
+      try {
+        const res = await analyseOne({ json: it.json, game: it.game }, { engine, lock, signal, onProgress: progress });
+        if (res.cached) reused++;
+        else fresh++;
+        it.row = await buildRow(res, user, await loadSamples().catch(() => ({})), res.game);
+        it.status = "done";
+      } catch (err) {
+        if (signal.aborted) throw err;
+        it.status = "error";
+        it.error = err.message || String(err);
+      }
+      renderItem(it);
+      renderPooled();
+      if (state.gi < 0 && it.status === "done") select(state.items.indexOf(it));
+    }
+    // The new games refined the baselines: judge every game again with them.
+    const samples = await loadSamples().catch(() => ({}));
+    for (const it of state.items) if (it.row) assessRow(it.row, samples);
+    renderList();
+    if (row()) renderVerdict();
+    status(`Latest ${latest.length} games: ${fresh} analysed now, ${reused} already analysed.`);
+  } catch (err) {
+    if (signal.aborted) status("Scan stopped. Analysed positions are kept.");
+    else status(err.message || String(err));
+    for (const it of state.items) if (it.status === "analysing") {
+      it.status = "queued";
+      renderItem(it);
+    }
+  } finally {
+    engine.kill(); // nothing left to search: free the worker
+    if (state.scan === run) state.scan = null;
+    setScanning(false);
+  }
+}
+
+async function showPlayers() {
+  const players = await analysedPlayers().catch(() => []);
+  $("games").hidden = true;
+  $("players").hidden = !players.length;
+  status(players.length ? "Enter a username and press Scan, or pick a player below." : `Enter a chess.com username and press Scan to analyse their latest ${SCAN_GAMES} games.`);
+  $("playerList").replaceChildren(...players.map((p) => {
+    const b = el("button", { type: "button" }, el("span", { textContent: p.name }), el("span", { className: "count", textContent: String(p.games) }));
+    b.addEventListener("click", () => openPlayer(p.name));
+    return el("li", {}, b);
+  }));
+}
+
+// ---- dialogs ---------------------------------------------------------------------------------------------
+
+function openGuide() {
+  const r = row();
+  if (!r) return;
+  const name = r.a.player.name;
+  const body = $("guideBody");
+  if (state.own && name.toLowerCase() === state.own) {
+    body.replaceChildren(el("p", { textContent: "These are your own games. FishFryer measures them exactly like anyone else's; there's nothing to report." }));
+  } else {
+    const profile = `https://www.chess.com/member/${encodeURIComponent(name)}`;
+    body.replaceChildren(
+      el("p", { textContent: "FishFryer never reports anyone, and nothing it shows is proof. chess.com runs its own fair-play checks on far more data than one browser has, and only chess.com can decide." }),
+      el("ol", {},
+        el("li", {}, "Open the player's profile on chess.com: ", el("a", { href: profile, target: "_blank", rel: "noopener noreferrer", textContent: `chess.com/member/${name}` }), "."),
+        el("li", { textContent: "Use the Report option on the profile (or on the game page) and choose the fair-play / cheating reason." }),
+        el("li", {}, "Add the game: ", r.game.url ? el("a", { href: r.game.url, target: "_blank", rel: "noopener noreferrer", textContent: r.game.url.replace("https://www.", "") }) : "the game link", ". You don't need to explain these numbers.")),
+      el("p", { textContent: "Please don't accuse anyone in chat, the forums or on social media. chess.com's rules don't allow it, and a great game is not proof of anything." }),
+      el("p", { className: "dim", textContent: "If chess.com has already closed the account, there's nothing left to report. The player overview shows the account's status." }));
+  }
+  $("guideDlg").showModal();
+}
+
+for (const d of document.querySelectorAll("dialog")) {
+  d.querySelector(".close").addEventListener("click", () => d.close());
+  d.addEventListener("click", (e) => {
+    if (e.target === d) d.close(); // a click on the backdrop
+  });
+}
+
+// ---- events ---------------------------------------------------------------------------------------------
+
+$("scanForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  scan($("user").value.trim());
+});
+$("stopScan").addEventListener("click", () => stopScan());
+$("first").addEventListener("click", () => step(-Infinity));
+$("prev").addEventListener("click", () => step(-1));
+$("play").addEventListener("click", () => toggle());
+$("next").addEventListener("click", () => step(1));
+$("last").addEventListener("click", () => step(Infinity));
+$("flip").addEventListener("click", () => flip());
+$("slow").addEventListener("change", () => {
+  state.slow = $("slow").checked;
+  chrome.storage.sync.set({ theater: { slow: state.slow } }).catch(() => {});
+});
+$("reportGuide").addEventListener("click", () => openGuide());
+$("about").addEventListener("click", () => $("aboutDlg").showModal());
+$("games").addEventListener("click", (e) => {
+  const b = e.target.closest(".g");
+  if (!b || b.disabled) return;
+  b.blur();
+  pause();
+  select(Number(b.dataset.i));
+});
+$("pgn").addEventListener("click", (e) => {
+  const b = e.target.closest("button.mv");
+  if (!b) return;
+  b.blur();
+  pause();
+  setPly(Number(b.dataset.ply));
+});
+
+addEventListener("keydown", (e) => {
+  if ($("app").hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (document.querySelector("dialog[open]")) return;
+  const t = e.target;
+  const tag = t && t.tagName;
+  if (tag === "INPUT" && t.type !== "checkbox") return;
+  if ((tag === "BUTTON" || tag === "INPUT") && (e.key === " " || e.key === "Enter")) return;
+  const actions = {
+    ArrowLeft: () => (e.shiftKey ? jump(-1) : step(-1)),
+    ArrowRight: () => (e.shiftKey ? jump(1) : step(1)),
+    " ": toggle,
+    f: flip,
+    F: flip,
+    Home: () => step(-Infinity),
+    End: () => step(Infinity),
+    "[": () => gameStep(-1),
+    "]": () => gameStep(1),
+  };
+  const fn = actions[e.key];
+  if (fn) {
+    e.preventDefault();
+    fn();
+  }
+});
+
+// ---- start ----------------------------------------------------------------------------------------------
+
+(async () => {
+  const saved = await chrome.storage.sync.get({ theater: null, username: "" });
+  state.slow = !(saved.theater && saved.theater.slow === false);
+  $("slow").checked = state.slow;
+  state.own = String(saved.username || "").toLowerCase();
+  state.board = new Board($("board"), { orientation: "w" });
+  state.telemetry = new Telemetry($("tracks"), {
+    onScrub: (p) => {
+      if (!row()) return;
+      pause();
+      setPly(p);
+    },
+    onHover: (p) => {
+      if (!row() || state.raf) return;
+      if (p === null) renderReadout(state.ply, false);
+      else renderReadout(p, true);
+    },
+  });
+  clearGame();
+  const params = new URLSearchParams(location.search);
+  const user = (params.get("user") || "").trim();
+  if (user && api.validUsername(user)) openPlayer(user, params.get("game"));
+  else showPlayers();
+})();

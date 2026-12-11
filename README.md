@@ -5,8 +5,10 @@
 Post-game fair-play checks for finished chess.com games, as a Chrome extension.
 Open source under GPL-3.0. Not affiliated with chess.com.
 
-> **Status: step 1 of 6.** The killswitch and the ban tracker work. Game forensics
-> (Stockfish analysis of finished games) and the Replay Theater come next.
+> **Status: all six steps built.** The killswitch, the ban tracker, Stockfish analysis of
+> finished games, the comparison with each player's rating, the player overview, and the
+> Replay Theater with its 15-game archive scan work. Nothing has been tested against real
+> chess.com pages yet, only against mock pages that imitate them.
 
 ## What it does today
 
@@ -15,9 +17,77 @@ every opponent's account status. It lists the ones chess.com has closed for fair
 violations, with your record against each of them. It also shows accounts closed for other
 reasons (which isn't necessarily cheating) and accounts chess.com no longer lists.
 
+**Game analysis.** Pick any player's finished game and FishFryer runs Stockfish 19 (lite,
+WebAssembly, in your browser) over every position with the top 3 lines. For each move it shows
+the time taken (from the game's clock), the evaluation, the engine's best move, where the move
+ranked, the centipawns it lost, and how far the engine's best move was ahead of its second best.
+Results are saved, so a game is only analysed once per depth. The ban tracker links each game
+straight to this page.
+
+**Compared with the rating.** Once every position is analysed, each player's numbers are
+compared with what's typical at their rating and time control, and the page says whether they
+are *typical*, *unusual* or *very unusual* for that rating. See [How the comparison
+works](#how-the-comparison-works). Both players always get exactly the same treatment.
+
+**Player overview.** Every game analysed on this computer for one player, in one place: each
+game's level, the same numbers pooled across all their games (more games, less chance; see
+[Across several games](#across-several-games)), the account's status on chess.com, and two
+charts for any one game: centipawns lost move by move (with the typical value for the
+rating, and any sudden change marked), and time per move grouped by how hard the move was.
+Each chart has a table view. It ends by pointing to the Report option on the player's
+chess.com profile; FishFryer itself reports nothing and exports nothing.
+
+**Replay Theater.** A one-screen workstation for a player's finished games, in three panes.
+
+- **Left, archive scanner.** Enter a username and press Scan: FishFryer reads the player's
+  latest 15 finished standard games from chess.com's monthly archives and analyses each one
+  that hasn't been analysed yet (Stockfish, depth 12, top 3 lines), one at a time. Each row
+  shows the opponent, time control, result and the game's level as a square tag
+  (`TYPICAL`, `UNUSUAL`, `V.UNUSUAL`, or `FEW MOVES` when there's too little to judge). Above the
+  list, the same numbers pooled across every analysed game.
+- **Center, board and telemetry.** Player bars above and below the board (name, rating, time
+  left, time on the latest move), transport controls, and three tracks on one shared ply axis:
+  the evaluation, the centipawns lost on each move, and the seconds spent on each move. Click
+  or drag on any track to scrub the board. Hover to read any move.
+- **Right, this game.** A pinned strip with the game's level, a headline, and four raw
+  numbers for the player against what's typical at their rating: average loss (CPL), engine
+  top-move share (TOP-1), only moves found (ONLY-MOVES) and how much their time per move varied
+  (CLK SD). Below it, the moves in two columns, each with its centipawn loss and time.
+
+*Anomalies* are moves worth a second look, for both players alike. Book and forced moves
+never count:
+
+- **ONLY**: one move kept the balance (the next best was at least 15 win-chance points worse,
+  which is always more than 150 cp), the position wasn't decided, and the move wasn't an
+  obvious one (a recapture, one of only two legal moves, a way out of check with three choices
+  or fewer). Found or missed.
+- **FREEZE**: a think of 45 seconds or more that is also at least 4 times the player's usual
+  time.
+- **SHIFT**: the moves after a sudden, lasting drop in centipawn loss, when the game has one
+  (the change point from [How the comparison works](#how-the-comparison-works)). The headline
+  then reads, for example, `MOVES 31–42 · TOP-1 92% (TYP 37%)`; otherwise it describes the whole
+  game.
+
+The move table marks anomalies with a thin accent bar, and the tracks mark them too. Runs
+of six or more moves at a steady 3 to 8 seconds are bracketed on the clock track, but they
+aren't anomalies: plenty of people play like that. With *Slow on anomalies* on, playback
+stops before each one and runs the mover's clock down for as long as they really thought
+(up to 15 seconds), then moves on; at the end of a game it continues with the next.
+
+Keyboard: ← and → step, Shift+← and Shift+→ jump to the previous or next anomaly, Space plays
+and pauses, F flips the board, Home and End go to either end, `[` and `]` change game.
+
+The labels describe what was measured, never why: there is no "engine", "cheater" or "clean"
+label anywhere. *Report guide* explains how to use the Report option on chess.com (or, for
+your own games, that there's nothing to report); *?* explains every number and its limits.
+The board only ever shows moves that were played (no arrows, nothing drawn on it; the
+engine's choice is text). The page hides whenever a live game is on screen: playback stops
+and stays paused, and a scan pauses and carries on from the same position once the game is
+over. Open it from the toolbar popup or from the player overview.
+
 **Killswitch.** Whenever a live game is on screen in any chess.com tab, FishFryer locks:
-nothing runs, scans pause, and the toolbar badge reads `LIVE`. Work continues once the game
-is over.
+nothing runs, scans pause, the engine is switched off mid-search, and the toolbar badge reads
+`LIVE`. Work continues from the same position once the game is over.
 
 ## Ground rules
 
@@ -27,10 +97,12 @@ These are part of the design, not settings:
    which only ever contain finished games. It never looks at a game in progress.
 2. **Locked during live games.** See the next section.
 3. **No live help.** No arrows, no hints, no evaluations of a position you're playing.
-4. **Statistics, not verdicts.** Once forensics arrive, numbers are compared to what's normal
-   for the player's rating, with the sample size shown. One game proves nothing.
-5. **No accusation exports.** chess.com doesn't allow public cheating accusations. If you
-   suspect someone, use chess.com's own Report button.
+4. **Statistics, not verdicts.** Numbers are compared with what's typical for the player's
+   rating, with the number of moves behind them shown. The page says how unusual the numbers
+   are, never why. One game proves nothing.
+5. **No accusation exports.** chess.com doesn't allow public cheating accusations. There is
+   no export, copy or share button anywhere. If you suspect someone, use the Report option on
+   their chess.com profile.
 6. **Same numbers for everyone, and no tips.** Your own games are measured exactly like your
    opponents'. FishFryer never suggests how to make play look less engine-like.
 
@@ -54,10 +126,114 @@ can't lapse while the game tab is open.
 
 The background (`background/service-worker.js`) keeps the reports in session storage and is
 the single source of truth. FishFryer's own pages start out locked, check with the background
-before every request, and stop the moment a lock arrives.
+before every request or engine search, and stop the moment a lock arrives. The analysis page
+terminates the engine's worker outright; the position it was on is searched again from scratch
+after the game. The player overview hides everything while a live game is on screen.
 
 The killswitch is the second layer. The first is that FishFryer only ever works with finished
 games, so even an unlocked FishFryer has nothing to say about a game in progress.
+
+## How the comparison works
+
+**Telling moves.** Most moves say nothing about engine use, so they are left out:
+
+- *Opening theory.* Moves that stay inside the 3,865 named lines of Lichess's
+  [chess-openings](https://github.com/lichess-org/chess-openings) list (CC0, bundled). The
+  game leaves the book at its first move into a position that isn't on any of those lines. The opening's name is
+  shown, and book moves are dimmed in the move list.
+- *Forced moves*, with only one legal option.
+- *Decided positions*: once one side has a 90% win chance or more (by the engine's
+  evaluation, turned into win chances the way Lichess does), almost any move looks accurate.
+
+What's left are the telling moves. At least 8 are needed for a player to get a level.
+
+**Three signals**, each compared with the typical value for the rating:
+
+| Signal | What it measures |
+|---|---|
+| Average loss | Centipawns lost per telling move compared with the engine's best |
+| Engine's top move | Share of telling moves where the engine's first choice was played |
+| Only moves found | Of the positions where only one move kept the balance (a gap of 15 win-chance points or more to the second best), how many were found. Obvious ones don't count: getting out of check with three or fewer options, or taking back a piece that was just taken. Needs at least 3. |
+
+Each becomes a z-score (standard deviations more engine-like than typical). They are combined
+assuming they are strongly related, so three moderate signals don't add up to more than
+they're worth. A combined 2 or more is *unusual*, 3 or more is *very unusual*.
+
+**Two patterns** are reported alongside, without changing the level:
+
+- *A sudden lasting change*: a CUSUM change-point in the per-move losses, checked with a
+  permutation test (999 shuffles, seeded so results don't change between runs). It's only
+  reported if a change this clear turns up by chance less than 1 time in 100, the better
+  stretch averages 15 cp or less, and it lasts at least 8 telling moves. When a long think
+  (at least 30 s, and at least 4× the player's usual time) in a worse position comes just
+  before it, that is said too.
+- *Flat timing on hard moves* (live games): finding at least 5 hard only-moves, and at least
+  80% of them, at a steady pace no slower than easy moves. Moves in time trouble and
+  premoves are left out.
+
+**What "typical" means.** FishFryer starts from rough estimates for each rating, which are
+guesses, not measurements. Every fully analysed game then refines them for its time control
+and 200-point rating band, on your computer only. The estimates count as 200 moves, so a
+few real games soon outweigh them. The game being judged is never part of its own baseline,
+and players whose accounts chess.com has closed are dropped from it as soon as the ban tracker
+sees the closure. The page says how many games the baseline is built on.
+
+**How often it's wrong.** In simulations of honest players built from the same model
+(3,000 games, ratings 800–2200):
+
+| | Share of honest games |
+|---|---|
+| Unusual or very unusual | about 2.5% (1 in 40) |
+| Very unusual | about 0.1% (1 in 1,000) |
+| A pattern reported | about 1.1% |
+
+And of simulated players using an engine on some of their telling moves:
+
+| Engine on | Unusual or more | Very unusual |
+|---|---|---|
+| 20% of moves | 9% | 0% |
+| 50% | 56% | 9% |
+| 80% | 93% | 59% |
+| 100% | 100% | 91% |
+
+These numbers only hold if real players behave like the model and the rating estimates
+are right, and neither is checked yet. Real players vary more, so expect more false flags
+until a good number of games have been analysed locally. Occasional engine use is mostly
+invisible in a single game. That is why the page never says "cheating", and why the
+right next step is the Report option on the player's chess.com profile: chess.com's Fair Play
+team sees far more data than any extension can.
+
+### Across several games
+
+The player overview pools a player's telling moves from every analysed game (each game
+compared with the typical value for the rating and time control it was played at). More
+games make chance matter less, but one thing doesn't average out: how strong a player
+really is compared with their rating. A fast improver or a new account plays above their
+rating in every game. So the spread FishFryer allows for has three parts: chance from move to
+move, good and bad days, and true strength versus rating (20% of the typical loss,
+roughly 200 to 300 rating points depending on the rating). A single game is judged exactly as before; the third part is what stops
+many games of a strong but honest player from adding up to "very unusual". Across games the
+three signals mostly measure the same thing (true strength), so they are treated as more
+closely related the more games there are.
+
+In simulations with all three parts (2,000 players per row, 12–41 telling moves per game):
+
+| Player | Games | Unusual or more | Very unusual |
+|---|---|---|---|
+| Honest | 1 | 2.0% | 0.0% |
+| Honest | 5 | 2.2% | 0.1% |
+| Honest | 15 | 2.5% | 0.1% |
+| Honest, really 400 points stronger than their rating | 5 | 5.1% | 0.1% |
+| Honest, really 400 points stronger than their rating | 15 | 3.1% | 0.0% |
+| Engine on 20% of moves | 15 | 34% | 5% |
+| Engine on 30% of moves | 15 | 71% | 24% |
+| Engine on 50% of moves | 5 | 95% | 61% |
+| Engine on 50% of moves | 15 | 99.5% | 91% |
+| Engine on every move in 3 of 15 games | 15 | 33% | 6% |
+
+The last row is why the overview also lists each game's own level: an engine used in a few
+games is diluted in the pooled numbers but can stand out game by game. The same caveats apply
+as above: these are the model checking itself, not real players.
 
 ## Install (unpacked)
 
@@ -71,8 +247,14 @@ Chrome 116 or later.
 ## Privacy
 
 FishFryer talks to one server: `api.chess.com`, one request at a time, as chess.com asks.
+The player overview reads only what's saved on this computer, plus one account-status lookup.
+The engine and the opening list run inside the extension; positions are never sent anywhere
+(this is why FishFryer bundles an opening list instead of querying the Lichess Opening
+Explorer). The per-player summaries that refine the rating baselines (counts and sums, plus
+the username, so closed accounts can be dropped) stay in your browser's extension storage.
 Your username and the statuses it looked up are stored in your browser only. Past months'
-games are cached so repeat scans are fast; the current month is always read fresh.
+games are cached so repeat scans are fast; the current month is always read fresh. The Replay
+Theater's font is bundled, so no page ever contacts a font service.
 
 ## Development
 
@@ -85,9 +267,30 @@ xvfb-run -a npm run e2e
 ```
 
 `npm test` runs the unit tests (Node 20+). `npm run e2e` loads the extension in Chromium with
-Playwright, serves mock chess.com pages and a mock chess.com API, and checks the killswitch and
-the ban tracker end to end. Extensions need a headed browser; on Linux without a screen, use
+Playwright, serves mock chess.com pages and a mock chess.com API, and checks the killswitch, the
+ban tracker, the analysis (with the real engine), the player overview and the Replay
+Theater (including its layout rules and a scan with the real engine) end to end. Extensions need a headed browser; on Linux without a screen, use
 `xvfb-run`. Set `E2E_SHOTS=<folder>` to save screenshots.
+
+The engine and chess.js are committed so the extension loads as-is. To update them:
+`npm install`, then `npm run vendor` (see `engine/NOTICE.md`).
+
+The opening list is generated from Lichess's chess-openings TSV files:
+`node scripts/build-book.js [folder with a.tsv … e.tsv]` (without a folder it downloads them
+from GitHub) writes `forensics/book-data.js`.
+
+`test/fixtures/bot-game.json` and `bot-game-2.json` are games generated with Stockfish in
+Node: "Student" picks among the engine's top three at a low depth, "BotF" always plays the
+engine's best move at a steady 3.5 to 4.5 seconds. The end-to-end tests use them to check that
+an engine-perfect player stands out and a human-like one doesn't. The second game is short
+and analysed at a lower depth, and on its own BotF comes out typical in it; pooled with the
+first, very unusual.
+
+The Replay Theater's tests use a game built in the browser (`test/e2e/synthetic.js`): random
+quiet moves with made-up engine lines, arranged so it has exactly one freeze, one only move
+found and one only move missed. It's saved straight into the extension's database, so most of
+the tests need no engine run. The scan test uses BotF's mock archive, where one short game
+hasn't been analysed yet.
 
 ## Layout
 
@@ -99,17 +302,47 @@ shared/lock-core.js            the lock rule (pure, unit-tested)
 shared/lock-client.js          used by FishFryer pages to wait for / react to the lock
 shared/bans-core.js            ban tracker logic (pure, unit-tested)
 api/chesscom.js                chess.com public API: one request at a time, waits out 429s
+api/cache.js                   IndexedDB: analyses (partial ones too) and analysed games by player
+engine/uci.js                  Stockfish in a Web Worker over UCI; kill() ends it at once
+engine/analyse.js              every position of a game, MultiPV 3, waits out the lock
+engine/stockfish-19-lite-*     the engine (GPL-3.0, see engine/NOTICE.md)
+forensics/pgn.js               finished games only: moves, positions, time per move from clocks
+forensics/evals.js             scores, mates, win chances
+forensics/moves.js             per-move loss, rank, gaps, only moves, obvious moves, telling moves
+forensics/book.js              opening theory from the bundled list (book-data.js, CC0, generated)
+forensics/baseline.js          typical values per rating: starting estimates + analysed games
+forensics/cusum.js             change-point in per-move losses, with a permutation test
+forensics/timing.js            time vs difficulty from the clocks, long thinks
+forensics/score.js             a player vs their rating, in one game or pooled across games
+forensics/moments.js           anomalies (only moves, freezes, shift windows) and 3–8 s runs
+api/baseline-store.js          keeps analysed games' summaries; drops closed accounts
+vendor/chess.js                move rules (BSD-2, see vendor/NOTICE.md)
 ui/bans.html, bans.js          the ban tracker
-ui/theme.css                   shared styles
+ui/game.html, game.js          the analysis page
+ui/player.html, player.js      the player overview
+ui/player-data.js              loads a player's analysed games (overview and theater)
+ui/theater.html, .js, .css     the Replay Theater
+ui/scan.js                     the theater's archive scan: latest games, analysed once each
+ui/telemetry.js                the three tracks under the board (SVG, click and drag to scrub)
+ui/fonts/                      JetBrains Mono (OFL-1.1, see ui/fonts/NOTICE.md)
+ui/board.js                    the board: pieces and last-move squares, nothing else
+ui/pieces/                     piece images (cburnett, GPL-2.0+, see ui/pieces/NOTICE.md)
+ui/charts.js                   SVG charts: loss per move, time by difficulty (hover + keyboard)
+ui/verdict.js, common.css      level badges, signals table, shared page styles
+ui/theme.css                   colours and base styles
 popup/                         toolbar popup
 icons/, docs/logo.png
 test/unit/                     node:test
-test/e2e/                      Playwright with mock pages and API
+test/e2e/                      Playwright with mock pages and API (suites/ holds the scenarios)
+scripts/vendor.js              copies the engine and chess.js from node_modules
+scripts/build-book.js          builds forensics/book-data.js from Lichess's opening list
 ```
 
-Coming next: `engine/` (Stockfish WASM worker), `forensics/` (centipawn loss, move sharpness,
-time vs complexity, CUSUM change-points, rating baselines) and the Replay Theater.
+Next: testing against real chess.com pages.
 
 ## License
 
-GPL-3.0. See [LICENSE](LICENSE).
+GPL-3.0. See [LICENSE](LICENSE). Bundles Stockfish (GPL-3.0), chess.js (BSD-2-Clause),
+opening names and positions from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)
+(CC0 1.0), the cburnett chess pieces by Colin M.L. Burnett as used by Lichess (GPL-2.0 or
+later), and the JetBrains Mono font (SIL Open Font License 1.1).

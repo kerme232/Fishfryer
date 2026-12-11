@@ -1,0 +1,97 @@
+// The player overview: a second bot game is analysed, then BotF's overview pools both,
+// draws the charts, and points to chess.com's own Report option. Hidden during live games.
+
+export default async function player({ context, ext, check, until, sleep, shots, path }) {
+  const page = await context.newPage();
+  const progress = () => page.textContent("#progressText");
+
+  // ---- analyse the second bot game (quick depth) ------------------------------------------------
+  await page.goto(ext("ui/game.html?user=student"));
+  await until(async () => (await page.$$("#games li")).length === 2, 8000);
+  await page.click("#games li:nth-child(2) button");
+  await page.selectOption("#depth", "quick");
+  await until(async () => /positions to analyse/.test(await progress()), 5000);
+  await page.click("#go");
+  check("second bot game analysed", await until(async () => /^Analysed all \d+ positions/.test(await progress()), 90000), await progress());
+
+  // ---- from the bot's card to its overview ----------------------------------------------------
+  const href = await page.getAttribute("#verdictB a.overview", "href");
+  check("the bot's card links to its overview", /^player\.html\?user=BotF&game=/.test(href || ""), href);
+  await page.click("#verdictB a.overview");
+  await page.waitForURL(/player\.html/);
+  const rows = () => page.$$("#games tbody tr");
+  check("both of BotF's games are listed", await until(async () => (await rows()).length === 2, 8000));
+  check("the linked game is the one shown", await page.$eval("#games tbody tr:nth-child(2)", (tr) => tr.getAttribute("aria-current") === "true"));
+  const summary = await page.textContent("#summary");
+  check("pooled over both games", /Across 2 analysed games/.test(summary) && /These games/.test(summary), summary.slice(0, 120));
+  check("…and very unusual for the rating", (await page.textContent("#summary .level")) === "Very unusual for this rating", await page.textContent("#summary .level"));
+  // Each game has its own level. The short second game (12 telling moves, quick depth) can
+  // come out typical on its own: that's why games are pooled.
+  const levels = await page.$$eval("#games tbody .level", (els) => els.map((e) => e.textContent));
+  check("each game has its own level", levels.length === 2 && levels.every((t) => /for this rating$/.test(t)) && /unusual/i.test(levels[0]), JSON.stringify(levels));
+  check("the account's status is shown", await until(async () => /lists this account as open/.test(await page.textContent("#account")), 5000), await page.textContent("#account"));
+
+  // ---- the charts ---------------------------------------------------------------------------------
+  const lossMarks = () => page.$$eval("#lossChart .mark", (els) => els.length);
+  const tableRows = () => page.$$eval("#lossTable tbody tr", (trs) => trs.length);
+  check("one column per move by BotF (25)", await until(async () => (await lossMarks()) === 25, 3000) && (await tableRows()) === 25, `${await lossMarks()} / ${await tableRows()}`);
+  const refText = await page.$$eval("#lossChart text.ref", (els) => els.map((e) => e.textContent).join(" | "));
+  check("reference lines: typical and this game", /Typical at 1180/.test(refText) && /This game/.test(refText), refText);
+  check("time chart: four kinds of move, with dots", (await page.$$eval("#timeChart text.row-label", (els) => els.length)) === 4 && (await page.$$eval("#timeChart circle.mark", (els) => els.length)) > 5);
+
+  await page.focus("#lossChart svg");
+  await page.keyboard.press("ArrowRight");
+  const tip = await page.$eval("#lossChart .chart-tip", (t) => (t.hidden ? "" : t.textContent));
+  check("arrow keys show a move's numbers", /cp lost/.test(tip), tip);
+  await page.locator("#timeChart svg").scrollIntoViewIfNeeded();
+  const box = await page.$eval("#timeChart circle.mark", (c) => { const r = c.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await page.mouse.move(box.x + 6, box.y + 3); // near, not on, the dot
+  check("hovering near a dot shows its time", await until(async () => /\d s/.test(await page.$eval("#timeChart .chart-tip", (t) => (t.hidden ? "" : t.textContent))), 1500));
+
+  const before = await page.textContent("#detailTitle");
+  await page.click("#games tbody tr:nth-child(1)");
+  check("picking another game redraws the detail", (await page.textContent("#detailTitle")) !== before && /game=/.test(page.url()));
+  check("…with one column per move (35)", await until(async () => (await lossMarks()) === 35, 3000), String(await lossMarks()));
+
+  // ---- what next: chess.com's own Report option, nothing to export ---------------------------------
+  const next = await page.textContent("#next");
+  check("points to the Report option on chess.com", /Report option/.test(next) && (await page.getAttribute("#next a.button", "href")) === "https://www.chess.com/member/BotF");
+  const exports = await page.$$eval("button, a", (els) => els.filter((e) => /export|download|copy|share|post/i.test(e.textContent)).map((e) => e.textContent));
+  check("no export, copy or share controls", exports.length === 0, JSON.stringify(exports));
+  if (shots) await page.screenshot({ path: path.join(shots, "player.png"), fullPage: true });
+
+  // ---- other players ---------------------------------------------------------------------------------
+  await page.goto(ext("ui/player.html?user=student"));
+  check("your own games: no report advice", await until(async () => /These are your own games/.test(await page.textContent("#next")), 5000));
+  await page.goto(ext("ui/player.html?user=CheatA"));
+  check("a fair-play closure is shown", await until(async () => /closed this account for fair-play violations/.test(await page.textContent("#account")), 5000));
+  check("…and there's nothing left to report", /Already dealt with/.test(await page.textContent("#next")));
+  check("…a game with too few telling moves has no level", (await page.textContent("#summary .level")) === "Too few telling moves");
+  await page.goto(ext("ui/player.html?user=nobody"));
+  check("a player with no analysed games says so", await until(async () => /No fully analysed games for “nobody”/.test(await page.textContent("#status")), 5000));
+  await page.goto(ext("ui/player.html"));
+  const listed = await (async () => {
+    await until(async () => (await page.$$("#playerList li")).length >= 4, 5000);
+    return page.$$eval("#playerList li", (lis) => lis.map((li) => li.textContent));
+  })();
+  check("the list shows everyone with analysed games", listed.some((t) => /^BotF2 games$/.test(t)) && listed.some((t) => /^Student2 games$/.test(t)), JSON.stringify(listed));
+
+  // ---- the killswitch hides it --------------------------------------------------------------------------
+  await page.goto(ext("ui/player.html?user=BotF"));
+  await until(async () => (await rows()).length === 2, 8000);
+  const live = await context.newPage();
+  await live.goto("https://www.chess.com/game/live/111"); // a game in progress (222 is a finished one)
+  await page.bringToFront();
+  check("live game: the overview is hidden", await until(async () => page.evaluate(() => document.getElementById("content").hidden && !document.getElementById("lock").hidden), 4000));
+  await live.close();
+  check("game over: it comes back", await until(async () => page.evaluate(() => !document.getElementById("content").hidden), 6000));
+
+  // ---- the popup opens it ----------------------------------------------------------------------------------
+  const popup = await context.newPage();
+  await popup.goto(ext("popup/popup.html"));
+  const [opened] = await Promise.all([context.waitForEvent("page"), popup.click("#player")]);
+  check("popup opens the overview's player list", opened.url() === ext("ui/player.html"), opened.url());
+  await opened.close();
+  await popup.close().catch(() => {});
+  await page.close();
+}

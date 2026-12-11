@@ -1,0 +1,74 @@
+.pick-row { display: flex; gap: 8px; align-items: end; max-width: 460px; }
+.pick-row .field { flex: 1; }
+.field { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+.field input { color: var(--text); font-size: 14px; }
+#status { min-height: 1.2em; margin: 10px 0; }
+
+.player-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.player-list a { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--text); text-decoration: none; }
+.player-list a:hover { border-color: var(--muted); }
+.player-list .count { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.who { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; margin-top: 8px; }
+.who h2 { margin: 0; font-size: 22px; }
+#account { margin: 4px 0 14px; }
+#account.closed { color: var(--hot); }
+
+.summary { max-width: 620px; }
+.summary .signals { margin-bottom: 10px; }
+
+.table-scroll { overflow-x: auto; }
+.game-rows td { white-space: nowrap; }
+.game-rows tbody tr { cursor: pointer; }
+.game-rows tbody tr:hover td { background: var(--panel); }
+.game-rows tbody tr[aria-current="true"] td { background: var(--panel-2); }
+.game-rows tbody tr[aria-current="true"] td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.game-rows button.pickgame { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.game-rows .typ { color: var(--muted); }
+.game-rows .level { margin-left: 0; }
+.res.win { color: var(--accent); }
+.res.loss { color: var(--hot); }
+.res.draw { color: var(--muted); }
+
+.detail { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-top: 18px; }
+.detail h2 { margin: 0 0 4px; }
+.detail h3 { font-size: 14px; margin: 18px 0 6px; }
+#detailMeta { margin: 0; }
+.legend { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 12px; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.swatch.counted { background: #26b083; }
+.swatch.context { background: #5d7266; }
+details { margin: 6px 0 0; }
+summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.small-rows { font-size: 12px; margin-top: 6px; }
+.small-rows th { background: var(--panel); }
+
+.chart { width: 100%; }
+.chart-wrap { position: relative; }
+.chart svg { display: block; overflow: visible; }
+.chart svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.chart .tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .ref { fill: var(--muted); font-size: 11px; }
+.chart .ref-value { fill: var(--text); font-weight: 600; }
+.chart .row-label { fill: var(--text); font-size: 12.5px; }
+.chart .mark { transition: opacity .1s; }
+.chart .mark.hot { filter: brightness(1.35); }
+.chart-tip {
+  position: absolute; pointer-events: none; z-index: 2; min-width: 120px;
+  background: #0a130e; border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35); font-size: 12px;
+}
+.tip-row { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; }
+.tip-row strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.tip-row span { color: var(--muted); }
+
+.next { margin-top: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; max-width: 760px; }
+.next h2 { margin: 0 0 6px; font-size: 15px; }
+.next p { margin: 0 0 10px; color: var(--muted); }
+.next a.button {
+  display: inline-block; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px;
+  color: var(--text); text-decoration: none;
+}
+.next a.button:hover { border-color: var(--muted); }
+#howto { max-width: 760px; }
