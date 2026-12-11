@@ -26,7 +26,9 @@ const ORDER = ["only", "freeze", "shift"];
 // stats: moveStats() for the game; assess: { w, b } from assessPlayer() (either may be missing).
 // Returns {
 //   byPly:    Map(ply -> kinds, in ORDER),
-//   windows:  [{ color, fromMove, toMove, fromPly, toPly, plies, n, top, before, after, p, pause }],
+//   windows:  [{ color, fromMove, toMove, fromPly, toPly, plies, n, top, expTop, before, after, p, pause }],
+//             (expTop: the share of top moves a typical player of this rating would play on
+//             those same moves, when there's a per-move model; else null)
 //   plateaus: [{ color, fromPly, toPly, plies }],
 //   stops:    plies where playback slows and Shift+arrow lands: only and freeze moves, and the
 //             first move of each shift window, in order
@@ -61,6 +63,7 @@ export function anomalies(stats, assess) {
           plies: inside.map((s) => s.ply),
           n: inside.length,
           top: inside.filter((s) => s.rank === 1).length,
+          expTop: expectedTop(a, inside),
           before: shift.before,
           after: shift.after,
           p: shift.p,
@@ -93,6 +96,15 @@ export function anomalies(stats, assess) {
     plateaus: plateaus.sort((x, y) => x.fromPly - y.fromPly),
     stops: [...stops].sort((x, y) => x - y),
   };
+}
+
+// The share of top moves a typical player would play on `moves`, from the assessment's
+// per-move chances, or null without them.
+function expectedTop(a, moves) {
+  if (!a.perMove || !moves.length) return null;
+  const at = new Map(a.perMove.map((m) => [m.ply, m.top]));
+  const ps = moves.map((s) => at.get(s.ply)).filter((p) => p !== undefined);
+  return ps.length === moves.length ? ps.reduce((x, y) => x + y, 0) / ps.length : null;
 }
 
 // Runs of at least PLATEAU.moves consecutive own moves, each taking PLATEAU.min to PLATEAU.max

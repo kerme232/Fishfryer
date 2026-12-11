@@ -16,6 +16,8 @@ import { loadPlayerGames, outcome, OUTCOME_TEXT } from "./player-data.js";
 import { timeGroups } from "../forensics/timing.js";
 import { lossChart, timeChart } from "./charts.js";
 import { el, describeTc, dayOf, fmtPct, rawList, levelBadge, patternText, signalsTable } from "./verdict.js";
+import { CALIBRATION } from "../forensics/calibration.js";
+import { basisText, honestRatesText, engineShareText } from "./calibration-notes.js";
 
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
@@ -87,7 +89,9 @@ function summaryCard(across, rows) {
     parts.push(signalsTable(across.signals, [
       across.games === 1 ? "This game" : "These games",
       "Typical",
-      "Each game's typical value for the player's rating and time control at the time, weighted by its moves, ± one standard deviation",
+      across.expected && across.expected.positions
+        ? "What a typical player of the same rating would score on these same moves, in these positions, ± one standard deviation"
+        : "Each game's typical value for the player's rating and time control at the time, weighted by its moves, ± one standard deviation",
     ]));
   }
   if (across.notJudged) {
@@ -272,12 +276,11 @@ function showNext(name, status) {
 
 // ---- start ------------------------------------------------------------------------------------------
 
-$("howto").textContent = "How to read this: each game counts only the player's telling moves "
-  + `(after the opening, with a real choice, before the game was decided; at least ${MIN_MOVES} per game). `
-  + "In FishFryer's simulations of honest players, about 1 in 40 came out “unusual” and about 1 in 1,000 “very unusual”, "
-  + "whether over 1, 5 or 15 games; honest players who were really 400 points stronger than their rating came out “unusual” 3 to 5% of the time. "
-  + "Real players vary more than simulations, and the typical values for each rating are rough estimates that improve as you analyse more games. "
-  + "Occasional engine use barely shows: using an engine on 20% of moves came out unusual in about a third of 15-game samples.";
+$("howto").textContent = [`How to read this: each game is compared with ${basisText()}, counting only the player's telling moves `
+  + `(after the opening, with a real choice, before the game was decided; at least ${MIN_MOVES} per game).`,
+honestRatesText(), honestRatesText(true), engineShareText(),
+CALIBRATION.measured ? "" : "These typical values are FishFryer's rough estimates.",
+"A handful of games is never proof, and a player who is better than their rating (a new account, a fast improver) can look unusual."].filter(Boolean).join(" ");
 
 $("pick").addEventListener("submit", (e) => {
   e.preventDefault();

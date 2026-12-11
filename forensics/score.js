@@ -31,6 +31,7 @@
 
 import { telling } from "./moves.js";
 import { typical } from "./baseline.js";
+import { moveExpectations } from "./movemodel.js";
 import { CALIBRATION } from "./calibration.js";
 import { changePoint, seedOf } from "./cusum.js";
 import { timing } from "./timing.js";
@@ -57,8 +58,9 @@ export const VETO = {
 export const SPREAD = CALIBRATION.spread;
 const RHO = CALIBRATION.rho;
 
-// Everything a judgement depends on; the calibration scripts pass their own.
-export const MODEL = { curves: CALIBRATION.curves, spread: SPREAD, rho: RHO, rhoGrowth: CALIBRATION.rhoGrowth };
+// Everything a judgement depends on; the calibration scripts pass their own. moves: the
+// per-move model (forensics/movemodel.js), when there is one.
+export const MODEL = { curves: CALIBRATION.curves, spread: SPREAD, rho: RHO, rhoGrowth: CALIBRATION.rhoGrowth, moves: CALIBRATION.moves || null };
 
 // Across games, the three signals increasingly measure the same thing (how strong the
 // player really is), so they are treated as more closely related the more games there are.
@@ -114,23 +116,69 @@ export function combine(zs, rho = RHO) {
   return zs.reduce((a, b) => a + b, 0) / Math.sqrt(k + k * (k - 1) * rho);
 }
 
-// The signals from counts: t = { n, lossSum, top, faced, found } over `games` games, and
-// the typical values exp = { loss, top, only } for the same moves.
+// What a typical player of this rating would score on these very moves (`tell`, and the
+// only-move positions among them, `faced`): with the per-move model, from each position
+// (finding a hard move counts for a lot, an obvious one for little); without it, the single
+// typical values `exp` for the rating. Sums, so they add up across games:
+//   pTop, vTop    expected top moves, and their chance variance (the sum of p(1 − p))
+//   pOnly, vOnly  the same on the only-move positions
+//   lossExp, lossExp2  expected centipawns lost, and the sum of the squared per-move values
+export function expectationsOf(tell, faced, rating, game, exp, model = MODEL) {
+  const per = moveExpectations(tell, rating, game, model);
+  const n = tell.length;
+  if (!per) {
+    return {
+      pTop: n * exp.top, vTop: n * exp.top * (1 - exp.top),
+      pOnly: faced.length * exp.only, vOnly: faced.length * exp.only * (1 - exp.only),
+      lossExp: n * exp.loss, lossExp2: n * exp.loss ** 2,
+      perMove: null,
+    };
+  }
+  const at = new Map(tell.map((s, i) => [s, per[i]]));
+  const out = { pTop: 0, vTop: 0, pOnly: 0, vOnly: 0, lossExp: 0, lossExp2: 0 };
+  for (const e of per) {
+    out.pTop += e.top;
+    out.vTop += e.top * (1 - e.top);
+    out.lossExp += e.loss;
+    out.lossExp2 += e.loss ** 2;
+  }
+  for (const s of faced) {
+    const p = at.get(s).top;
+    out.pOnly += p;
+    out.vOnly += p * (1 - p);
+  }
+  out.perMove = tell.map((s, i) => ({ ply: s.ply, top: per[i].top, loss: per[i].loss }));
+  return out;
+}
+
+const EXPECTATION_KEYS = ["pTop", "vTop", "pOnly", "vOnly", "lossExp", "lossExp2"];
+
+// The signals from counts: t = { n, lossSum, top, faced, found } over `games` games, with
+// the expectations from expectationsOf for the same moves (or, if t has none, from the
+// typical values exp = { loss, top, only }).
 export function signalsOf(t, exp, games = 1, spread = SPREAD) {
+  const e = t.pTop === undefined
+    ? { pTop: t.n * exp.top, vTop: t.n * exp.top * (1 - exp.top), pOnly: t.faced * exp.only, vOnly: t.faced * exp.only * (1 - exp.only), lossExp: t.n * exp.loss, lossExp2: t.n * exp.loss ** 2 }
+    : t;
   const out = [];
-  const lossShare = spread.lossMove ** 2 / t.n + spread.lossGame ** 2 / games + spread.lossPlayer ** 2;
+  // Per move, losses stray about lossMove times their own expected value; for the average,
+  // that's lossMove² · Σμ² / (Σμ)² as a share (1/n when every move expects the same).
+  const expLoss = e.lossExp / t.n;
+  const lossShare = (spread.lossMove ** 2 * e.lossExp2) / e.lossExp ** 2 + spread.lossGame ** 2 / games + spread.lossPlayer ** 2;
   const avgLoss = t.lossSum / t.n;
-  const sdLoss = exp.loss * Math.sqrt(lossShare);
-  out.push({ id: "loss", value: avgLoss, expected: exp.loss, sd: sdLoss, z: (exp.loss - avgLoss) / sdLoss });
+  const sdLoss = expLoss * Math.sqrt(lossShare);
+  out.push({ id: "loss", value: avgLoss, expected: expLoss, sd: sdLoss, z: (expLoss - avgLoss) / sdLoss });
 
   const top = t.top / t.n;
-  const sdTop = Math.sqrt((spread.topMove ** 2 * exp.top * (1 - exp.top)) / t.n + spread.topGame ** 2 / games + spread.topPlayer ** 2);
-  out.push({ id: "top", value: top, expected: exp.top, sd: sdTop, z: (top - exp.top) / sdTop });
+  const expTop = e.pTop / t.n;
+  const sdTop = Math.sqrt((spread.topMove ** 2 * e.vTop) / t.n ** 2 + spread.topGame ** 2 / games + spread.topPlayer ** 2);
+  out.push({ id: "top", value: top, expected: expTop, sd: sdTop, z: (top - expTop) / sdTop });
 
   if (t.faced >= 3) {
     const rate = t.found / t.faced;
-    const sdOnly = Math.sqrt((spread.onlyMove ** 2 * exp.only * (1 - exp.only)) / t.faced + spread.onlyGame ** 2 / games + spread.onlyPlayer ** 2);
-    out.push({ id: "only", value: rate, found: t.found, faced: t.faced, expected: exp.only, sd: sdOnly, z: (rate - exp.only) / sdOnly });
+    const expOnly = e.pOnly / t.faced;
+    const sdOnly = Math.sqrt((spread.onlyMove ** 2 * e.vOnly) / t.faced ** 2 + spread.onlyGame ** 2 / games + spread.onlyPlayer ** 2);
+    out.push({ id: "only", value: rate, found: t.found, faced: t.faced, expected: expOnly, sd: sdOnly, z: (rate - expOnly) / sdOnly });
   }
   return out;
 }
@@ -148,19 +196,26 @@ export function assessPlayer({ stats, color, game, key, titles = {}, model = MOD
   const side = color === "w" ? game.white : game.black;
   const tell = telling(stats, color);
   const n = tell.length;
-  const exp = typical(game.timeClass, side.rating, model.curves);
+  const typ = typical(game.timeClass, side.rating, model.curves);
   const time = timing(stats, color, game);
   const mine = stats.filter((s) => s.color === color && !s.pending && !s.book && !s.forced);
   const faced = tell.filter((s) => s.onlyMove && !s.obvious);
+  const { perMove, ...expectations } = side.rating && n ? expectationsOf(tell, faced, side.rating, game, typ, model) : { perMove: null };
   const totals = {
     n,
     lossSum: tell.reduce((a, s) => a + s.loss, 0),
     top: tell.filter((s) => s.rank === 1).length,
     faced: faced.length,
     found: faced.filter((s) => s.rank === 1).length,
+    ...expectations,
   };
+  // What a typical player of this rating would score on these moves (with the per-move
+  // model, in these very positions).
+  const exp = n && totals.pTop !== undefined
+    ? { loss: totals.lossExp / n, top: totals.pTop / n, only: faced.length ? totals.pOnly / faced.length : typ.only, positions: !!perMove }
+    : { ...typ, positions: false };
   const title = cleanTitle(titles[String(side.name).toLowerCase()]);
-  const out = { color, player: side, title, moves: n, totals, expected: exp, signals: [], patterns: [], setAside: [], notes: [], timing: time, z: null, level: "not-enough" };
+  const out = { color, player: side, title, moves: n, totals, expected: exp, perMove, signals: [], patterns: [], setAside: [], notes: [], timing: time, z: null, level: "not-enough" };
 
   if (!side.rating) {
     out.level = "no-rating";
@@ -246,16 +301,10 @@ export function assessAcross(assessments, model = MODEL) {
   }
   if (!used.length) return out;
 
-  const t = { n: 0, lossSum: 0, top: 0, faced: 0, found: 0 };
-  const w = { loss: 0, top: 0, only: 0 };
-  for (const a of used) {
-    for (const k of Object.keys(t)) t[k] += a.totals[k];
-    w.loss += a.expected.loss * a.totals.n;
-    w.top += a.expected.top * a.totals.n;
-    w.only += a.expected.only * a.totals.faced;
-  }
-  // Typical values for the same moves: each game's own typical value, weighted by its moves.
-  const exp = { loss: w.loss / t.n, top: w.top / t.n, only: t.faced ? w.only / t.faced : used[0].expected.only };
+  // Counts and expectations add up across games.
+  const t = Object.fromEntries(["n", "lossSum", "top", "faced", "found", ...EXPECTATION_KEYS].map((k) => [k, 0]));
+  for (const a of used) for (const k of Object.keys(t)) t[k] += a.totals[k];
+  const exp = { loss: t.lossExp / t.n, top: t.pTop / t.n, only: t.faced ? t.pOnly / t.faced : used[0].expected.only, positions: used.every((a) => a.expected.positions) };
   out.moves = t.n;
   out.expected = exp;
   out.signals = signalsOf(t, exp, used.length, model.spread);

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { changePoint, mulberry32, seedOf } from "../../forensics/cusum.js";
 import { typical, curveFor } from "../../forensics/baseline.js";
 import { CALIBRATION } from "../../forensics/calibration.js";
+import { FEATURES } from "../../forensics/movemodel.js";
 import { assessPlayer, assessAcross, combine, levelOf, rhoFor, vetoesFor, cleanTitle, VETO, STRONG_RATING } from "../../forensics/score.js";
 import { timing, timeGroups, longThinkLimit } from "../../forensics/timing.js";
 import { occupied, median, telling } from "../../forensics/moves.js";
@@ -80,6 +81,14 @@ test("the shipped typical values are measured and make sense", () => {
   }
   for (const [k, v] of Object.entries(C.spread)) assert.ok(Number.isFinite(v) && v >= 0, `${k} = ${v}`);
   assert.ok(C.rho >= 0 && C.rho < 1 && C.rho + C.rhoGrowth <= 0.95);
+  // The per-move model: fitted on the features FishFryer computes, for every live time class.
+  assert.equal(C.moves.features, FEATURES.length);
+  for (const tc of ["bullet", "blitz", "rapid"]) {
+    for (const part of ["top", "loss"]) {
+      const c = C.moves[part][tc];
+      assert.ok(Array.isArray(c) && c.length === FEATURES.length && c.every(Number.isFinite), `${part} ${tc}`);
+    }
+  }
 });
 
 test("combining signals and levels", () => {

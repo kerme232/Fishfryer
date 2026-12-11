@@ -66,7 +66,7 @@ export function moveStats(game, positions, { bookPlies = 0, openingMoves = OPENI
     const base = {
       ply: ply.ply, moveNumber: ply.moveNumber, color: ply.color, san: ply.san, uci: ply.uci,
       spent: ply.spent, clock: ply.clock, clockBefore: ply.clockBefore, first: ply.first,
-      forced: ply.legal === 1, book, opening: book || (standard && ply.moveNumber <= openingMoves),
+      forced: ply.legal === 1, legal: ply.legal, inCheck: !!ply.inCheck, book, opening: book || (standard && ply.moveNumber <= openingMoves),
     };
     if (!before || !after) return { ...base, pending: true };
 
@@ -88,6 +88,7 @@ export function moveStats(game, positions, { bookPlies = 0, openingMoves = OPENI
     const winLoss = best && played !== null ? Math.max(0, winPercent(best.v) - winPercent(played)) : null;
     const gap = lines.length >= 2 ? clamp(lines[0].v) - clamp(lines[1].v) : null;
     const winGap = lines.length >= 2 ? winPercent(lines[0].v) - winPercent(lines[1].v) : null;
+    const winGap3 = lines.length >= 3 ? winPercent(lines[0].v) - winPercent(lines[2].v) : null;
     const winBefore = best ? winPercent(best.v) : null;
 
     // An only move that any player finds without calculating: getting out of check with
@@ -110,7 +111,9 @@ export function moveStats(game, positions, { bookPlies = 0, openingMoves = OPENI
       winLoss,
       gap,
       winGap,
+      winGap3,
       winBefore,
+      bestCapture: !!(best && occupied(ply.fenBefore, best.uci.slice(2, 4))),
       sharp: winGap !== null && winGap >= SHARP_GAP,
       onlyMove: winGap !== null && winGap >= ONLY_GAP,
       obvious,

@@ -25,6 +25,7 @@ import { remember, refreshRecent, gameRefOf, sameGame } from "../shared/recent.j
 import { Board, SLIDE_MS, JUMP_MS } from "./board.js";
 import { Sounds, soundOf } from "./sounds.js";
 import { Telemetry } from "./telemetry.js";
+import { basisText, honestRatesText, byPosition } from "./calibration-notes.js";
 
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
@@ -415,6 +416,12 @@ function renderReadout(ply, hovering) {
     parts.push(k("RANK", s.rank ? `#${s.rank}` : ">3"));
     parts.push(k("CPL", cp(s.loss)));
     if (s.gap !== null) parts.push(k("Δ1→2", cp(s.gap)));
+    const chance = chanceAt(r, s);
+    if (chance !== null) {
+      const finds = k("FINDS", pct(chance));
+      finds.title = `A typical player rated ${(s.color === "w" ? r.game.white : r.game.black).rating} plays the engine's first choice in a position like this about ${pct(chance)} of the time`;
+      parts.push(finds);
+    }
   }
   if (!s.first && s.spent !== null) parts.push(k("TIME", spentText(s.spent)));
   const kinds = state.anom.byPly.get(s.ply) || [];
@@ -422,6 +429,14 @@ function renderReadout(ply, hovering) {
   const why = s.book ? "BOOK" : s.opening ? "MOVES 1–12" : s.forced ? "FORCED" : s.pending ? "PENDING" : !s.contested ? "DECIDED" : "";
   if (why) parts.push(el("span", { className: "k", textContent: why }));
   out.replaceChildren(...parts);
+}
+
+// How often a typical player of the mover's rating finds the engine's first choice in this
+// position (the per-move model), for telling moves; null otherwise.
+function chanceAt(r, s) {
+  const a = r.assess && r.assess[s.color];
+  const m = a && a.perMove && a.perMove.find((x) => x.ply === s.ply);
+  return m ? m.top : null;
 }
 
 // ---- drawing: right ---------------------------------------------------------------------------------
@@ -453,7 +468,8 @@ function renderVerdict() {
   text.className = "vtext num";
   text.title = "";
   if (win) {
-    text.textContent = `MOVES ${win.fromMove}–${win.toMove} · TOP-1 ${pct(win.top / win.n)}${exp ? ` (TYP ${pct(exp.top)})` : ""}`;
+    const typTop = win.expTop ?? (exp ? exp.top : null);
+    text.textContent = `MOVES ${win.fromMove}–${win.toMove} · TOP-1 ${pct(win.top / win.n)}${typTop !== null ? ` (TYP ${pct(typTop)})` : ""}`;
     text.classList.add("shift");
     text.title = `A sudden lasting improvement from move ${win.fromMove}: ${cp(win.before)} → ${cp(win.after)} cp lost per telling move over ${win.n} moves (permutation test p = ${win.p.toFixed(3)})${win.pause ? ", right after a long think in a worse position" : ""}.`;
   } else if (a.level === "not-enough") text.textContent = `${a.moves} TELLING MOVES · NEEDS ${MIN_MOVES}`;
@@ -949,6 +965,11 @@ addEventListener("keydown", (e) => {
 });
 
 // ---- start ----------------------------------------------------------------------------------------------
+
+// The help: what the numbers are compared with, and how often honest players came out unusual,
+// from the shipped calibration.
+if (byPosition()) $("aboutBasis").textContent = basisText();
+if (honestRatesText()) $("aboutRates").textContent = honestRatesText();
 
 (async () => {
   const saved = await chrome.storage.sync.get({ theater: null, username: "" });

@@ -22,7 +22,29 @@ export function baselineNote(timeClass) {
   const base = own
     ? `Typical values measured on ${thousands(own)} ${label} games of randomly chosen chess.com players (accounts chess.com closed left out)`
     : `Typical values: ${label} games have no table of their own, so rapid's is used, measured on ${thousands(C.sample.byTimeClass.rapid || 0)} rapid games of randomly chosen chess.com players`;
-  return `${base}, analysed by Stockfish 19 at depth ${C.depth}.`;
+  return `${base}, analysed by Stockfish 19 at depth ${C.depth}.${byPosition() && own ? " Each move is compared with how often players of this rating find the engine's move in positions like it." : ""}`;
+}
+
+// Whether the typical values come from each position (the per-move model) or from the rating
+// alone.
+export const byPosition = () => !!(C.moves && C.moves.top && Object.keys(C.moves.top).length);
+
+// What a player's numbers are compared with, for help texts.
+export function basisText() {
+  return byPosition()
+    ? "what a typical player of their rating does in the same positions (finding a hard move counts for more than playing an obvious one)"
+    : "what's typical at their rating and time control";
+}
+
+// How much engine use shows: honest players' games with a share of their moves swapped for
+// the engine's first choice, as measured.
+export function engineShareText() {
+  const e = C.measured && C.rates && C.rates.engineShare;
+  const at = (k, part) => e && e[k] && e[k][part] && e[k][part].unusualOrMore;
+  if (![at("20%", "oneGame"), at("20%", "pooled"), at("50%", "oneGame"), at("50%", "pooled")].every((x) => typeof x === "number")) return "";
+  const p = (x) => `${Math.round(x)}%`;
+  return `Occasional engine use is hard to see: in honest games with some moves swapped for the engine's, 20% of moves came out “unusual” or more in ${p(at("20%", "oneGame"))} of single games `
+    + `and ${p(at("20%", "pooled"))} of players' games taken together; half the moves in ${p(at("50%", "oneGame"))} and ${p(at("50%", "pooled"))}.`;
 }
 
 // How often honest players come out unusual: one game, or several games together.

@@ -16,7 +16,7 @@ import { bookInfo, load as loadBook } from "../forensics/book.js";
 import { assessPlayer, MIN_MOVES } from "../forensics/score.js";
 import { longThinkLimit } from "../forensics/timing.js";
 import { knownTitles } from "../api/profiles.js";
-import { baselineNote, honestRatesText } from "./calibration-notes.js";
+import { baselineNote, honestRatesText, basisText } from "./calibration-notes.js";
 import { el, resultFor, describeTc, dayOf, RESULT_MARK, fmtPct, fmtCp, fmtTime, fmtSecs, rawList, levelBadge, patternText, signalsTable } from "./verdict.js";
 import { Engine, ENGINE_ID } from "../engine/uci.js";
 import { analyseGame, DEPTHS } from "../engine/analyse.js";
@@ -280,7 +280,9 @@ function partialCard(target, color, player, totals) {
 function verdictCard(target, color, a, game) {
   const parts = [cardHead(color, a.player, a.level, a.z)];
   if (a.signals.length) {
-    parts.push(signalsTable(a.signals, ["This game", `Typical at ${a.player.rating}`, `For ${game.timeClass || "this time control"} games at this rating, ± one standard deviation`]));
+    parts.push(signalsTable(a.signals, ["This game", `Typical at ${a.player.rating}`, a.expected.positions
+      ? `What a typical ${game.timeClass || ""} player rated ${a.player.rating} would score on these same moves, in these positions, ± one standard deviation`
+      : `For ${game.timeClass || "this time control"} games at this rating, ± one standard deviation`]));
     const rows = [["Telling moves", String(a.moves), "After the opening, with a real choice, before the game was decided"]];
     const t = a.timing;
     if (t && t.calmMoves) {
@@ -363,7 +365,7 @@ function render() {
 
 // ---- start --------------------------------------------------------------------------
 
-$("howto").textContent = ["How to read this: each player is compared with what's typical at their rating and time control, using only telling moves "
+$("howto").textContent = [`How to read this: each player is compared with ${basisText()}, using only telling moves `
   + `(after the opening, with a real choice, before the game was decided; at least ${MIN_MOVES} are needed).`,
 honestRatesText(),
 "One game is never proof. If an account worries you, use the Report option on their chess.com profile: chess.com's Fair Play team can see far more than this page."].filter(Boolean).join(" ");
