@@ -48,7 +48,7 @@ chess.com profile; FishFryer itself reports nothing and exports nothing.
   and analyses each one that hasn't been analysed yet (Stockfish, depth 16, top 3 lines),
   one at a time. Each row shows the opponent, time control, result and the game's level as
   a square tag (`TYPICAL`, `UNUSUAL`, `V.UNUSUAL`, or `FEW MOVES` when there's too little to
-  judge). Above the list, the same numbers pooled across every analysed game.
+  judge). Above the list, the same numbers pooled over those games.
 - **Center, board and telemetry.** Player bars above and below the board (name, rating, time
   left, time on the latest move), transport controls, and three tracks on one shared ply axis:
   the evaluation, the centipawns lost on each move, and the seconds spent on each move. Click
