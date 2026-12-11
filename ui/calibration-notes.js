@@ -3,6 +3,8 @@
 // numbers in use.
 
 import { CALIBRATION } from "../forensics/calibration.js";
+import { rarity } from "../forensics/score.js";
+import { rarityText } from "./forensic-text.js";
 
 const C = CALIBRATION;
 const thousands = (n) => Math.round(n).toLocaleString("en-US");
@@ -55,4 +57,14 @@ export function honestRatesText(pooled = false) {
   const what = pooled ? "honest players' games taken together (2 to 4 games each)" : "honest players' single games";
   return `Measured on ${thousands(r.judged)} ${what}: “unusual” or more came up ${oneIn(r.unusualOrMore)} (${r.unusualOrMore}%), `
     + `“very unusual” ${oneIn(r.veryUnusual)} (${r.veryUnusual}%).`;
+}
+
+// How often an ordinary player's game (or games taken together) comes out at each level: the
+// measured rates once the calibration has them, otherwise what the bell curve the levels are
+// built on says (z 2 and z 3), marked as a rough estimate. Never a made-up figure.
+export function levelRatesText(pooled = false) {
+  const measured = honestRatesText(pooled);
+  if (measured) return measured;
+  return `By the bell curve the levels are built on, about ${rarityText(rarity(2))} ordinary players' ${pooled ? "sets of games" : "games"} come out “unusual” or more, `
+    + `and about ${rarityText(rarity(3))} “very unusual”: a rough estimate until the typical values are measured.`;
 }

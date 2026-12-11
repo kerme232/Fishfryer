@@ -1,0 +1,303 @@
+/* FishFryer house style, for the analysis page, the player overview and the ban tracker.
+   Linked after ui/tokens.css (colours and fonts) and before the page's own small sheet. It is
+   the terminal style of the Replay Theater (ui/theater.css) and the toolbar popup
+   (popup/popup.css), plus the pieces those pages need that the Theater lacks: a top bar,
+   form rows, sections, key-value lists, data tables, a progress meter, empty, error and
+   locked states.
+
+   Rules: hairline dividers instead of boxes; corners of 2px at most; no shadows, no
+   gradients, no pills; every number in JetBrains Mono with tabular figures; a tag always
+   carries a word, colour only on its edge (and a faint tint). Hue means one thing only:
+   amber and red are the levels (and amber the live-game lock), orange / blue / teal the
+   ONLY / FREEZE / SHIFT marks on moves, green the popup's READY. Sentences are in --text or
+   --dim; --faint is for labels, units and repeated meta. Unlike the Theater the page itself
+   scrolls: these are documents, not a workstation. */
+
+:root {
+  --top-h: 40px; /* the top bar: sticky, so everything else sticks below it */
+  --gut: 12px;   /* inset in a main column (popup.css, theater.css transport) */
+  --gut-side: 10px; /* inset in a side pane (theater.css left pane) */
+  font: 13px/1.35 var(--sans);
+}
+
+/* ---- base ---------------------------------------------------------------------------------- */
+
+* { box-sizing: border-box; }
+html { background: var(--canvas); scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+body { margin: 0; min-height: 100vh; background: var(--canvas); color: var(--text); }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; color: inherit; margin: 0; }
+h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; }
+
+.num, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.dim { color: var(--dim); }     /* NB: in theater.css .dim means --faint; here .faint does */
+.faint { color: var(--faint); }
+.small { font-size: 11px; }
+.grow { flex: 1 1 0; min-width: 0; }
+.scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; min-height: 0; }
+/* Read out, not shown. */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+:focus-visible { outline: 1px solid var(--text); outline-offset: 1px; }
+
+/* Links: text-coloured and underlined; ↗ marks one that leaves FishFryer (a new tab). */
+a { color: var(--text); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 2px; }
+a:hover { text-decoration-color: var(--text); }
+a.ext::after { content: " ↗"; color: var(--faint); text-decoration: none; display: inline-block; margin-left: 1px; }
+
+/* ---- page frame: a sticky 40px top bar, then a side pane and a main column ----------------- */
+
+.topbar {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px;
+  height: var(--top-h); padding: 0 var(--gut); background: var(--canvas); border-bottom: 1px solid var(--rule); min-width: 0;
+}
+.topbar img { display: block; width: 18px; height: 18px; border-radius: 2px; flex: none; }
+.topbar .title { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: 1 1 auto; }
+.topbar .brand { font-weight: 600; font-size: 13px; letter-spacing: .01em; white-space: nowrap; }
+.topbar .slash { color: var(--faint); }
+.topbar h1 { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.topbar .sub { font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; margin-left: 6px; }
+
+/* Side pane (sticky below the top bar, scrolls on its own) and main column. */
+.shell { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: calc(100vh - var(--top-h)); }
+.side { background: var(--side); border-right: 1px solid var(--rule); min-width: 0; }
+.side-in { position: sticky; top: var(--top-h); height: calc(100vh - var(--top-h)); display: flex; flex-direction: column; }
+.main { min-width: 0; display: flex; flex-direction: column; }
+.main > .grow { flex: 1 0 auto; }
+.pagefoot { padding: 10px var(--gut) 14px; border-top: 1px solid var(--rule); font-size: 11px; line-height: 1.5; color: var(--dim); }
+
+/* A band: content with a hairline under it. */
+.band { border-bottom: 1px solid var(--rule); }
+.inset { padding: 10px var(--gut); }
+
+/* Small uppercase label row naming a region (theater.css .sechead, popup.css .sec). */
+.sechead {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px;
+  padding: 8px var(--gut) 4px; font-size: 10px; font-weight: 400; letter-spacing: .06em; text-transform: uppercase; color: var(--faint);
+}
+.sechead .meta { font: 400 10px var(--mono); letter-spacing: .04em; color: var(--faint); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 10px; text-transform: uppercase; }
+.side .sechead { padding: 8px var(--gut-side) 4px; }
+.sechead h2, .sechead h3 { font: inherit; letter-spacing: inherit; }
+
+/* What a region is about: one mono uppercase line (theater.css .vsubject). */
+.subject { font: 400 10px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rt { font-family: var(--mono); font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+
+/* Notes and footnotes: sentences, so --dim at least. */
+.note { font-size: 12px; line-height: 1.5; color: var(--dim); max-width: 92ch; }
+.note b { color: var(--text); font-weight: 600; }
+.foot { font-size: 11px; line-height: 1.5; color: var(--dim); }
+
+/* ---- controls ------------------------------------------------------------------------------ */
+
+button, a.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: transparent; border: 1px solid var(--edge); border-radius: 2px; cursor: pointer;
+  height: 26px; padding: 0 10px; font-size: 12px; color: var(--text); text-decoration: none; white-space: nowrap;
+} /* theater.css, popup.css: 26px, 2px corners */
+button:hover, a.button:hover { background: var(--row); }
+button:disabled { color: var(--faint); border-color: var(--rule); background: transparent; cursor: default; }
+button.primary { border-color: var(--text); background: var(--text); color: var(--canvas); font-weight: 600; letter-spacing: .01em; } /* popup.css */
+button.primary:hover { background: var(--bright); border-color: var(--bright); }
+button.primary:disabled { background: transparent; border-color: var(--rule); color: var(--faint); }
+button.sq { width: 26px; padding: 0; font-family: var(--mono); }
+
+/* Text inputs and selects: canvas field, 1px edge, mono text. */
+input[type="text"], input[type="search"], input:not([type]), select {
+  height: 26px; min-width: 0; padding: 0 8px; background: var(--canvas); color: var(--text);
+  border: 1px solid var(--edge); border-radius: 2px; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums;
+}
+input::placeholder { color: var(--faint); }
+input[aria-invalid="true"] { outline: 1px solid var(--crit); outline-offset: -1px; }
+input:focus-visible, select:focus-visible { outline: 1px solid var(--text); outline-offset: -1px; }
+input:disabled, select:disabled { color: var(--faint); border-color: var(--rule); cursor: default; }
+/* The caret is a small SVG triangle: an image, not a gradient. */
+select {
+  appearance: none; padding-right: 24px; cursor: pointer;
+  background: var(--canvas) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23a1a1aa'/%3E%3C/svg%3E") no-repeat right 8px center;
+}
+select option { background: var(--side); color: var(--text); }
+
+/* The flush band: input and button edge to edge between hairlines (theater.css .search, popup.css .lookup). */
+.search { display: flex; border-bottom: 1px solid var(--rule); }
+.search input { flex: 1; height: 34px; border: 0; border-right: 1px solid var(--rule); border-radius: 0; padding: 0 var(--gut); }
+.side .search input { padding: 0 var(--gut-side); }
+.search input:focus-visible { outline: 1px solid var(--edge); outline-offset: -1px; }
+.search button { height: 34px; border: 0; border-radius: 0; padding: 0 12px; font-weight: 600; }
+.search button + button { border-left: 1px solid var(--rule); }
+
+/* A form row: stacked labels over controls, the main action last. */
+.form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; padding: 10px var(--gut) 12px; border-bottom: 1px solid var(--rule); }
+.field { display: grid; gap: 4px; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.field input, .field select { text-transform: none; letter-spacing: 0; height: 30px; }
+.form button { height: 30px; }
+
+/* Square checkboxes (theater.css .toggle): an empty square, filled when checked. */
+.toggle, .check { display: inline-flex; align-items: center; gap: 6px; height: 30px; font-size: 12px; color: var(--dim); cursor: pointer; user-select: none; }
+.toggle input, .check input {
+  appearance: none; margin: 0; flex: none; width: 12px; height: 12px; border: 1px solid var(--edge); border-radius: 0; background: transparent; cursor: pointer;
+}
+.toggle input:checked, .check input:checked { background: var(--text); border-color: var(--text); }
+.toggle:has(input:checked), .check:has(input:checked) { color: var(--text); }
+
+/* A list of games in a side pane (theater.css .g): result, opponent and rating, clock, then
+   the date line. W in text colour, L and D in --faint: no red or green. */
+.games { list-style: none; margin: 0; padding: 0; }
+.games li { border-bottom: 1px solid var(--rule); }
+.g {
+  width: 100%; height: auto; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; grid-template-rows: auto auto;
+  column-gap: 6px; row-gap: 1px; align-items: center; justify-content: stretch; text-align: left; white-space: normal;
+  border: 0; border-left: 2px solid transparent; border-radius: 0; padding: 5px var(--gut-side) 5px 8px; background: transparent;
+}
+.g:hover { background: var(--row); }
+.g[aria-current="true"] { background: var(--row); border-left-color: var(--text); }
+.g .res { font: 600 11px var(--mono); grid-row: 1; }
+.g .res.win { color: var(--text); }
+.g .res.loss, .g .res.draw { color: var(--faint); }
+.g .opp { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.g .tc { font: 11px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; text-align: right; }
+.g .date { grid-column: 2 / 4; font: 10px var(--mono); color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- tags ------------------------------------------------------------------------------------ */
+
+/* Square tags: a word always, colour only on the edge plus a faint tint (theater.css .tag).
+   Pages may write the word in sentence case: the capitals come from here, so textContent
+   keeps the words as written. */
+.tag {
+  display: inline-block; vertical-align: 1px; font: 600 10px/14px var(--mono); letter-spacing: .03em; text-transform: uppercase;
+  padding: 0 4px; border: 1px solid var(--edge); border-radius: 2px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.tag + .tag { margin-left: 4px; }
+.tag.lvl-typical { color: var(--dim); border-color: var(--edge); }
+.tag.lvl-unusual { border-color: var(--warn); color: var(--text); background: var(--warn-tint); }
+.tag.lvl-very-unusual { border-color: var(--crit); color: var(--text); background: var(--crit-tint); }
+.tag.lvl-none, .tag.pending { border-color: var(--rule); color: var(--faint); }
+.tag.error { border-color: var(--crit); color: var(--faint); }
+
+/* A level in words (ui/verdict.js levelPhrase): the Theater's tag, then the rest of the phrase.
+   <span class="level unusual"><span class="tag lvl-unusual">Unusual</span> for this rating</span>
+   renders as [UNUSUAL] for this rating; its textContent is the sentence. */
+.level { display: inline-flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--dim); white-space: nowrap; }
+.level > .tag { vertical-align: 0; }
+
+/* What kind of move (ui/game.js): the anomaly hues, always with the word. */
+.tag.k-only { border-color: var(--only); color: var(--text); background: var(--only-tint); }
+.tag.k-only.missed { color: var(--dim); background: transparent; }
+.tag.k-freeze { border-color: var(--freeze); color: var(--text); background: var(--freeze-tint); }
+.tag.k-shift { border-color: var(--shift); color: var(--text); background: var(--shift-tint); }
+
+/* Status tags (popup.css .stag): the system's state. */
+.stag {
+  font: 600 10px/16px var(--mono); letter-spacing: .04em; white-space: nowrap; font-variant-numeric: tabular-nums;
+  padding: 0 6px; border: 1px solid var(--rule); border-radius: 2px; color: var(--faint);
+}
+.stag.ready { color: var(--ok); border-color: var(--ok-edge); background: var(--ok-tint); }
+.stag.on { color: var(--text); border-color: var(--edge); }
+.stag.locked { color: var(--warn); border-color: var(--warn-edge); background: var(--warn-tint); }
+
+/* Colour swatches for White / Black (popup.css .sw) and for the move marks (theater.css .sw). */
+.sw { display: inline-block; flex: none; width: 8px; height: 8px; border: 1px solid var(--faint); }
+.sw.w { background: var(--text); }
+.sw.b { background: var(--canvas); }
+.sw.only, .sw.freeze, .sw.shift { border: 0; }
+.sw.only { background: var(--only); }
+.sw.freeze { background: var(--freeze); }
+.sw.shift { background: var(--shift); }
+
+/* ---- states: locked, error, empty, status line ------------------------------------------- */
+
+/* The live-game lock, when a page withholds everything (theater.css .lock): a box in the middle. */
+.lock { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--canvas); }
+.lockbox { width: min(480px, calc(100vw - 40px)); border: 1px solid var(--warn-edge); border-left: 2px solid var(--warn); background: var(--side); padding: 12px 16px; }
+.lockhead { font: 600 11px var(--mono); letter-spacing: .08em; color: var(--warn); }
+.lockbox p { margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
+.lockbox p + p { color: var(--dim); }
+/* The live-game lock, when a page stays usable (popup.css .lockline): a bar. */
+.lockbar { padding: 8px var(--gut); font-size: 12px; color: var(--text); background: var(--warn-wash); border-bottom: 1px solid var(--rule); border-left: 2px solid var(--warn); }
+.lockbar strong { font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--warn); margin-right: 6px; }
+
+/* Errors: the sentence in text colour, a red edge (popup.css .err). */
+.err { padding: 6px var(--gut); font-size: 12px; color: var(--text); border-left: 2px solid var(--crit); border-bottom: 1px solid var(--rule); }
+
+/* Nothing here yet (theater.css readout "NO GAME LOADED"). */
+.empty { padding: 18px var(--gut); color: var(--dim); font-size: 12px; line-height: 1.5; }
+.empty .what { display: block; margin-bottom: 4px; font: 600 11px var(--mono); letter-spacing: .06em; color: var(--text); }
+
+/* One line of progress or status, in mono (theater.css .status). */
+.status { padding: 6px var(--gut); font: 11px/1.45 var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
+.side .status { padding: 6px var(--gut-side); border-bottom: 1px solid var(--rule); }
+.status:empty { display: none; }
+
+/* Progress: a 2px line. Running: text colour; otherwise dim. Never the only sign: a line of text says the same. */
+.meter { height: 2px; background: var(--rule); }
+.meter > span { display: block; height: 100%; width: 0; background: var(--dim); transition: width .2s; }
+body[data-engine="on"] .meter > span { background: var(--text); }
+.meter.done > span { background: var(--edge); } /* finished: the line steps back */
+
+/* ---- numbers: stat tiles, key-value lists ------------------------------------------------- */
+
+/* Stat tiles (theater.css .metrics): label, value, "typ" line. */
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.metrics > div { padding: 6px var(--gut) 7px; border-left: 1px solid var(--rule); min-width: 0; }
+.metrics > div:first-child { border-left: 0; }
+.metrics dt { font: 400 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.metrics dd { margin: 1px 0 0; font: 600 16px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.metrics .typ { display: block; font: 400 10px var(--mono); font-variant-numeric: tabular-nums; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Key-value lists: label left in sans, value right in mono (ui/verdict.js rawList builds dl.raw). */
+.kv, dl.raw { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
+.kv dt, dl.raw dt { padding: 4px 0; color: var(--dim); font-size: 12px; border-bottom: 1px solid var(--hair); }
+.kv dd, dl.raw dd { padding: 4px 0; text-align: right; font: 12px var(--mono); font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--hair); white-space: nowrap; }
+.kv .code, dl.raw .code { margin-left: 6px; font: 400 10px var(--mono); letter-spacing: .04em; color: var(--faint); }
+
+/* ---- tables ------------------------------------------------------------------------------- */
+
+/* Data tables with a sticky head below the top bar (theater.css .pgn). border-collapse:
+   separate keeps the head's hairline attached while it sticks. */
+.dt { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+.dt th {
+  position: sticky; top: var(--top-h); z-index: 1; background: var(--canvas); text-align: left; white-space: nowrap;
+  padding: 6px 6px 5px; border-bottom: 1px solid var(--rule);
+  font: 600 10px/14px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint);
+}
+.dt td { height: 24px; padding: 0 6px; border-bottom: 1px solid var(--hair); vertical-align: middle; }
+.dt td:first-child { border-left: 2px solid transparent; padding-left: calc(var(--gut) - 2px); }
+.dt th:first-child { padding-left: var(--gut); }
+.dt .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.dt th[title] { cursor: help; }
+
+/* Comparison table (ui/verdict.js statsTable): this game / typical / vs typical. */
+.signals { width: 100%; border-collapse: collapse; font-size: 12px; }
+.signals th {
+  text-align: right; padding: 0 0 4px 10px; white-space: nowrap; border-bottom: 1px solid var(--rule);
+  font: 600 10px/14px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint);
+}
+.signals th:first-child { text-align: left; padding-left: 0; }
+.signals td { padding: 4px 0 4px 10px; border-bottom: 1px solid var(--hair); text-align: right; white-space: nowrap; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.signals td:first-child { padding-left: 0; text-align: left; white-space: normal; font-family: var(--sans); color: var(--dim); }
+.signals td:first-child .code { margin-left: 6px; font: 400 10px var(--mono); letter-spacing: .04em; color: var(--faint); white-space: nowrap; }
+.signals td.typ { color: var(--dim); }
+.signals td.hi { color: var(--text); font-weight: 600; background: var(--warn-tint); } /* 2 SD or more, always with its number */
+.signals tr.extra td { color: var(--dim); }
+.signals tr.extra td:nth-child(2) { color: var(--text); }
+
+/* ---- verdict panels ------------------------------------------------------------------------- */
+
+/* Two players side by side with a hairline between, no boxes: uneven heights don't show. */
+.sides { display: grid; grid-template-columns: minmax(0, 1fr); border-bottom: 1px solid var(--rule); }
+.sides > * { min-width: 0; }
+.sides > * + * { border-top: 1px solid var(--rule); }
+
+/* ---- narrow windows ------------------------------------------------------------------------ */
+
+@media (max-width: 760px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .side { border-right: 0; border-bottom: 1px solid var(--rule); }
+  .side-in { position: static; height: auto; }
+  .side-in .scroll { max-height: 40vh; }
+  .topbar .sub { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; }
+}
