@@ -12,10 +12,12 @@ Open source under GPL-3.0. Not affiliated with chess.com.
 
 ## What it does today
 
-**Ban tracker.** Reads your finished games from chess.com's public API, then looks up
-every opponent's account status. It lists the ones chess.com has closed for fair-play
-violations, with your record against each of them. It also shows accounts closed for other
-reasons (which isn't necessarily cheating) and accounts chess.com no longer lists.
+**Ban tracker.** Type a username and press *Check opponents*: it reads that player's
+finished games from chess.com's public API, then looks up every opponent's account status.
+It lists the ones chess.com has closed for fair-play violations, with the player's record
+against each of them, and also accounts closed for other reasons (which isn't necessarily
+cheating) and accounts chess.com no longer has. Counts only, always with how many were
+checked; a long check says roughly how many minutes are left, and a live game pauses it.
 
 **Game analysis.** Pick any player's finished game and FishFryer runs Stockfish 19 (the
 full-size engine with its full neural network, WebAssembly, in your browser) over every position
@@ -427,7 +429,7 @@ forensics/timing.js            time vs difficulty from the clocks, long thinks
 forensics/score.js             a player vs their rating, in one game or pooled across games
 forensics/moments.js           anomalies (only moves, freezes, shift windows) and 3–8 s runs
 vendor/chess.js                move rules (BSD-2, see vendor/NOTICE.md)
-ui/bans.html, bans.js          the ban tracker
+ui/bans.html, .js, .css        the ban tracker
 ui/game.html, game.js          the analysis page
 ui/player.html, .js, .css      the player overview
 ui/player-data.js              loads a player's analysed games (overview and theater)
@@ -440,8 +442,9 @@ ui/fonts/                      JetBrains Mono (OFL-1.1, see ui/fonts/NOTICE.md)
 ui/board.js                    the board: pieces and last-move squares, nothing else
 ui/pieces/                     piece images (mpchess, GPL-3.0, see ui/pieces/NOTICE.md)
 ui/charts.js                   SVG charts: loss per move, time by difficulty (hover + keyboard)
-ui/verdict.js, common.css      level badges, signals table, shared page styles
-ui/theme.css                   colours and base styles
+ui/verdict.js                  levels in words, the statistics table, shared wording
+ui/forensic-text.js            the newer numbers in words: z, how rare, IPR, move-time variety
+ui/tokens.css, house.css       colours and fonts for every screen; the pages' shared style
 popup/                         toolbar popup: status, the game in the active tab, lookup, recent games
 icons/                         the logo at 16-128 px; the toolbar's two states (icon-active*, icon-locked*)
 docs/logo.png                  the logo

@@ -1,5 +1,7 @@
 // The killswitch and the ban tracker.
 
+import { houseStyle } from "../house-style.js";
+
 export default async function killswitchAndBans({ context, api, ext, check, until, sleep, shots, path }) {
   // ---- the ban tracker page, unlocked -------------------------------------------
   const bans = await context.newPage();
@@ -20,6 +22,7 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
 
   check("starts unlocked with no chess.com tabs", await until(async () => (await lockState()).locked === false));
   check("lock bar hidden when unlocked", !(await lockShown()));
+  check("the button says what it does: Check opponents", (await bans.textContent("#scan")).trim() === "Check opponents", await bans.textContent("#scan"));
   check("the toolbar shows the full-colour icon", await toolbarIs("active"), JSON.stringify(await toolbar()));
 
   // ---- a profile page does not lock ----------------------------------------------
@@ -38,6 +41,8 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   check("the toolbar icon turns grey with the padlock, no badge", await toolbarIs("locked", lock1.tabs[0] && lock1.tabs[0].tabId),
     JSON.stringify(await toolbar(lock1.tabs[0] && lock1.tabs[0].tabId)));
   check("the ban tracker shows the pause bar", await until(lockShown, 3000));
+  const bar = await bans.$eval("#lock", (e) => ({ edge: getComputedStyle(e).borderLeftColor, text: e.textContent }));
+  check("…amber, saying why", bar.edge === "rgb(251, 179, 21)" && /^\s*Locked\b.*\bgame\b/i.test(bar.text), JSON.stringify(bar));
 
   // ---- a scan started while locked waits -------------------------------------------
   await bans.bringToFront();
@@ -46,6 +51,7 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   await sleep(2500);
   check("no API request while locked", api.count === 0, `requests: ${api.count}`);
   check("progress says paused", /paused/i.test(await bans.textContent("#progress")));
+  check("…and Stop is offered while it waits", (await bans.isVisible("#stop")) && !(await bans.isVisible("#scan")));
 
   // ---- a stalled clock alone does not unlock (fail-safe) -----------------------------
   await live.evaluate(() => window.stallClock());
@@ -57,6 +63,7 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   check("game over unlocks within 6 s", await until(async () => !(await lockState()).locked, 6000));
   check("the toolbar icon is back in full colour", await toolbarIs("active"), JSON.stringify(await toolbar()));
   check("scan finishes", await until(async () => /^Done\./.test(await bans.textContent("#progress")), 15000), await bans.textContent("#progress"));
+  check("…saying how the accounts were looked up", /looked up/.test(await bans.textContent("#progress")), await bans.textContent("#progress"));
 
   const table = (id) => bans.$$eval(`#${id} tbody tr`, (rows) => rows.map((r) => [...r.cells].map((c) => c.textContent.trim())));
   const fair = await table("fairTable");
@@ -76,6 +83,13 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   check("links go to chess.com only", links.length === 4 && links.every((h) => h.startsWith("https://www.chess.com/")), JSON.stringify(links));
   const analyseLinks = await bans.$$eval("#fairTable a.analyse", (as) => as.map((a) => a.href));
   check("each row links to the game analysis page", analyseLinks.length === 2 && analyseLinks.every((h) => h.startsWith(ext("ui/game.html?user=tester&game="))), JSON.stringify(analyseLinks));
+  const targets = await bans.$$eval("#fairTable a.analyse", (as) => as.map((a) => a.target));
+  check("…in a new tab", targets.length === 2 && targets.every((t) => t === "_blank"), JSON.stringify(targets));
+  check("accounts that no longer exist aren't links", (await bans.$$("#missingTable td:first-child a")).length === 0);
+  await houseStyle(bans, check, {
+    name: "ban tracker", sheets: "tokens.css,house.css,bans.css",
+    mono: ["#sGames", "#sOpps", "#sFair", "#sRecord", "#progress", "#user", "#fairTable td.num"],
+  });
 
   if (shots) await bans.screenshot({ path: path.join(shots, "bans.png"), fullPage: true });
 
@@ -94,15 +108,37 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   const live2 = await context.newPage();
   await live2.goto("https://www.chess.com/game/live/333");
   await until(async () => (await lockState()).locked, 3000);
+  check("…the check says it is paused", await until(async () => /paused/i.test(await bans.textContent("#progress")), 2000), await bans.textContent("#progress"));
   await sleep(600); // let the request already in flight finish
   const frozen = api.count;
   await sleep(2500);
   check("scan stops making requests while locked", api.count === frozen, `${frozen} -> ${api.count}`);
   await live2.close();
   check("closing the live tab unlocks", await until(async () => !(await lockState()).locked, 3000));
+  // While it runs, the line and the tile count the same opponents.
+  let counts = null;
+  await until(async () => {
+    counts = await bans.evaluate(() => [document.getElementById("progress").textContent, document.getElementById("sOpps").textContent]);
+    return /Looking up opponents' accounts · \d+ of \d+/.test(counts[0]);
+  }, 10000, 50);
+  const lineN = counts && /· (\d+) of (\d+)/.exec(counts[0]);
+  check("…the progress line and the tile agree", !!lineN && counts[1] === `${lineN[1]} / ${lineN[2]}`, JSON.stringify(counts));
   check("scan resumes and finishes", await until(async () => /^Done\./.test(await bans.textContent("#progress")), 15000), await bans.textContent("#progress"));
   const fair2 = await table("fairTable");
   check("with unrated games CheatA has 4 games", fair2[0] && fair2[0][1] === "4", JSON.stringify(fair2[0]));
+
+  // ---- Stop keeps what was looked up ---------------------------------------------------------
+  await bans.evaluate(() => chrome.storage.local.clear());
+  await bans.click("#scan");
+  await until(async () => /· [1-9]\d* of \d+ done/.test(await bans.textContent("#progress")), 10000, 50);
+  await bans.click("#stop");
+  const stopped = await until(async () => /^Stopped after \d+ of \d+ opponents/.test(await bans.textContent("#progress")), 3000);
+  const stopText = await bans.textContent("#progress");
+  const stoppedAt = Number((/^Stopped after (\d+)/.exec(stopText) || [])[1]);
+  check("Stop ends the check and says how far it got", stopped && stoppedAt >= 1 && (await bans.isVisible("#scan")), stopText);
+  check("…the tile shows the same number", (await bans.textContent("#sOpps")).startsWith(`${stoppedAt} / `), await bans.textContent("#sOpps"));
+  const kept = await bans.evaluate(async () => Object.keys((await chrome.storage.local.get("statusCache")).statusCache || {}).length);
+  check("…and the accounts looked up are kept for next time", kept === stoppedAt, `${kept} saved, stopped at ${stoppedAt}`);
   api.delayMs = 0;
 
   // ---- other page kinds ---------------------------------------------------------------------
