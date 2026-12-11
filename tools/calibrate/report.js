@@ -27,12 +27,22 @@ for (const [tc, rows] of Object.entries(R.model.curves)) {
   out.push("");
 }
 
+if (R.moveModel && R.moveModel.check) {
+  const c = R.moveModel.check;
+  out.push("### The per-move model, on players it wasn't fitted on\n");
+  out.push(table(["", "Rating only", "Per-move model"], [
+    [`Top-move chances: log loss over ${n(c.moves)} moves (lower is better)`, String(c.topLogLoss.ratingOnly), String(c.topLogLoss.positions)],
+    [`Average loss: squared relative miss per game, ${n(c.lossRelativeVariance.games)} games (lower is better)`, String(c.lossRelativeVariance.ratingOnly), String(c.lossRelativeVariance.positions)],
+  ]));
+  out.push("");
+}
+
 out.push("### Spread and correlation\n");
 const s = R.model.spread;
 out.push(table(["", "Move to move", "Game to game", "Player to player"], [
-  ["Average loss (share of the typical loss)", `${s.lossMove}× the mean per move`, pct(+(s.lossGame * 100).toFixed(1)), pct(+(s.lossPlayer * 100).toFixed(1))],
-  ["Top move (percentage points)", `${s.topMove}× a coin's`, (s.topGame * 100).toFixed(1), (s.topPlayer * 100).toFixed(1)],
-  ["Only moves found (percentage points)", `${s.onlyMove}× a coin's`, (s.onlyGame * 100).toFixed(1), (s.onlyPlayer * 100).toFixed(1)],
+  ["Average loss (share of the expected loss)", `${s.lossMove}× the expected loss per move`, pct(+(s.lossGame * 100).toFixed(1)), pct(+(s.lossPlayer * 100).toFixed(1))],
+  ["Top move (percentage points)", s.topMove === 1 ? "the per-move chances" : `${s.topMove}× a coin's`, (s.topGame * 100).toFixed(1), (s.topPlayer * 100).toFixed(1)],
+  ["Only moves found (percentage points)", s.onlyMove === 1 ? "the per-move chances" : `${s.onlyMove}× a coin's`, (s.onlyGame * 100).toFixed(1), (s.onlyPlayer * 100).toFixed(1)],
 ]));
 out.push(`\nCorrelation between the signals in one game: ${R.model.rho}; across a player's games it grows by ${R.model.rhoGrowth} × (1 − 1/games).\n`);
 
@@ -54,6 +64,29 @@ out.push("\n### Engine moves swapped into honest games (cross-validated)\n");
 out.push(table(["Engine's move on", "One game: unusual or more", "One game: very unusual", "Games together: unusual or more", "Games together: very unusual"],
   Object.entries(R.engineShare).map(([k, v]) => [`${k} of moves`, pct(v.oneGame.all?.unusualOrMore), pct(v.oneGame.all?.veryUnusual), pct(v.pooled.all?.unusualOrMore), pct(v.pooled.all?.veryUnusual)])));
 
+if (R.engineShareWeak) {
+  const w = R.engineShareWeak;
+  out.push(`\n### The same with a weaker engine (Stockfish's first choice ${Math.round(w.agree * 100)}% of the time, else its second)\n`);
+  out.push(table(["Engine's move on", "One game: unusual or more", "One game: very unusual", "Games together: unusual or more", "Games together: very unusual"],
+    Object.entries(w).filter(([k]) => k !== "agree").map(([k, v]) => [`${k} of moves`, pct(v.oneGame.all?.unusualOrMore), pct(v.oneGame.all?.veryUnusual), pct(v.pooled.all?.unusualOrMore), pct(v.pooled.all?.veryUnusual)])));
+}
+
 out.push("\n### Accounts closed for fair-play violations\n");
 out.push(table(head, rateRows({ "one game": R.fairPlay.oneGame.all, "all their games together": R.fairPlay.pooled.all }, ["one game", "all their games together"])));
+
+if (R.ratingOnly) {
+  const RO = R.ratingOnly;
+  const both = (label, a, b) => [label, `${pct(a?.unusualOrMore)} / ${pct(a?.veryUnusual)}`, `${pct(b?.unusualOrMore)} / ${pct(b?.veryUnusual)}`];
+  out.push("\n### Per-move model against the rating alone (unusual or more / very unusual)\n");
+  out.push(table(["", "Per-move model (shipped)", "Rating only"], [
+    both("Honest, one game", R.falseAlarms.oneGame.all, RO.falseAlarms.oneGame.all),
+    both("Honest, games together", R.falseAlarms.pooled.all, RO.falseAlarms.pooled.all),
+    ...Object.keys(R.engineShare).flatMap((k) => [
+      both(`Engine on ${k} of moves, one game`, R.engineShare[k].oneGame.all, RO.engineShare[k].oneGame.all),
+      both(`Engine on ${k} of moves, games together`, R.engineShare[k].pooled.all, RO.engineShare[k].pooled.all),
+    ]),
+    both("Fair-play closures, one game", R.fairPlay.oneGame.all, RO.fairPlay.oneGame.all),
+    both("Fair-play closures, all their games", R.fairPlay.pooled.all, RO.fairPlay.pooled.all),
+  ]));
+}
 console.log(out.join("\n"));

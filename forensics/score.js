@@ -5,8 +5,13 @@
 //   average loss      centipawns lost per telling move
 //   top-move share    how often the engine's first choice was played
 //   only moves found  of the positions where only one move worked (and it wasn't obvious)
-// They are combined assuming they are fairly strongly related (correlation 0.5), so
-// three moderate signals don't add up to more than they're worth.
+// "Normal" is worked out move by move when the calibration has a per-move model
+// (forensics/movemodel.js): what a typical player of this rating does in each of these very
+// positions, so an easy game doesn't flatter anyone and a hard one doesn't hide anything.
+// Without it, the single typical values for the rating are used.
+// The signals are combined allowing for how closely they go together (their measured
+// correlation, CALIBRATION.rho), so three moderate signals don't add up to more than they're
+// worth.
 //
 // Two patterns are reported on their own, not folded into the level:
 //   a sudden lasting improvement mid-game (CUSUM change point), especially right after a

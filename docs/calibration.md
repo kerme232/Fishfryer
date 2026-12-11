@@ -65,21 +65,50 @@ the fitting.
    is a smoothed average of the honest player-games around that rating (a local linear fit,
    weighting games by their number of telling moves and by distance in rating, with a
    200-point Gaussian kernel), then forced to improve, or stay level, as the rating goes up.
-   Between those ratings the extension draws straight lines.
-2. **Spread.** How far an honest player's numbers stray from the typical value, in three
+   Between those ratings the extension draws straight lines. These are the typical values for
+   a rating as such; the extension falls back on them if it has no per-move model for a time
+   class.
+2. **What's typical in each position: the per-move model.** A single typical value per rating
+   treats every move alike, but a game full of recaptures and forced replies gives anyone a
+   high share of top moves, and a sharp game a low one. So each telling move gets two numbers
+   of its own: the chance that a typical player of that rating plays the engine's first
+   choice there, and the centipawns they would typically lose. They come from a logistic
+   model (the chance) and a log-linear model (the loss), fitted per time class on all the
+   honest telling moves, with these inputs (`forensics/movemodel.js`):
+   - how much better the best move is than the second best and than the third, in
+     win-chance points on a log scale, with an extra step once the lead passes 8 points, and
+     the lead over the second best times the rating;
+   - the number of legal moves (log);
+   - whether the move is obvious (a recapture, getting out of check with few choices, one of
+     two legal moves) and whether the best move takes a piece;
+   - how decided the position is (how far the win chance is from 50%);
+   - the clock: the share of the starting time left, and a step below 10% (daily games have
+     none);
+   - the move number (log) and the player's rating.
+
+   A player's expected number of top moves in a game is then the sum of these chances, and
+   chance alone spreads it by the sum of p(1 − p): finding a hard move counts for a lot,
+   playing an obvious one for little. The same chances on the only-move positions give the
+   expected number of only moves found, and the expected losses add up to the expected
+   average loss. The idea is the one behind Kenneth Regan's statistical fair-play method,
+   simplified to what a scan computes (three engine lines per position rather than every
+   legal move).
+3. **Spread.** How far an honest player's numbers stray from what's expected, in three
    parts:
-   - *move to move*: chance. For the average loss this is the variance of single moves'
-     losses; for the two shares it is compared with tossing a coin with the typical odds once
-     per move;
+   - *move to move*: chance. For the two shares it follows from the per-move chances (the
+     sum of p(1 − p)). For the average loss it is measured inside games: each move's loss
+     against its expected value, after allowing for how the whole game went;
    - *game to game*: good and bad days;
    - *player to player*: how strong the player really is compared with their rating (a fast
      improver, a new account, someone who is better at slow games). This part doesn't
      shrink with more games.
 
-   The move-to-move part comes from how much more single games with few telling moves vary
-   than games with many. The player part comes from how much a picked player's four games
-   vary together. The game part is the rest.
-3. **How closely the three signals go together**: their correlation in single games, and how
+   The player part comes from how much a picked player's four games vary together; the game
+   part is the rest. Both are estimated erring high: each is the 80th percentile of its
+   estimate over 200 resamples of the picked players, so a part that this many games can't
+   pin down is taken as bigger rather than smaller. A part taken too small would make honest
+   players look unusual, above all when several of their games are judged together.
+4. **How closely the three signals go together**: their correlation in single games, and how
    much it grows across a player's games (where they increasingly measure the same thing:
    true strength).
 
@@ -96,6 +125,12 @@ the fitting.
   positions and real players' own variation rather than a simulation.
 - **Accounts closed for fair-play violations**, judged by the model fitted on all the honest
   games.
+- **The per-move model against the rating alone.** All of the above was done twice on the same
+  games and the same groups: with the per-move model, and with the single typical values for
+  the rating only. The per-move model is used because it raised neither kind of false alarm
+  and caught more (see the results). Its predictions were also scored on players it wasn't
+  fitted on: the log loss of its top-move chances, and how far games' average losses strayed
+  from what it expected, against the same for the rating alone.
 
 ## Results
 

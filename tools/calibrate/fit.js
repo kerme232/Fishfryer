@@ -439,14 +439,19 @@ function judge(r, model) {
 // forced) replaced by the engine's first choice: how much engine use shows. The rest of the
 // game, and the clock times, stay as they were, so this is only an approximation.
 export const ENGINE_SHARES = [0.2, 0.5, 0.8, 1];
-function withEngine(r, share) {
-  const rnd = mulberry32(seedOf(`${r.key}|${share}`));
+// agree: how often the swapped-in move is Stockfish's first choice at the calibration depth.
+// Below 1 it stands for a weaker engine or setting (many cheating tools run a lower depth),
+// whose other choices are taken as Stockfish's second best.
+function withEngine(r, share, agree = 1) {
+  const rnd = mulberry32(seedOf(`${r.key}|${share}|${agree}`));
   const stats = r.stats.map((s) => {
     if (s.color !== r.color || s.pending || s.opening || s.forced || s.loss === null || rnd() >= share) return s;
+    if (agree < 1 && rnd() >= agree && s.gap !== null) return { ...s, rank: 2, loss: Math.max(0, s.gap), winLoss: Math.max(0, s.winGap), missedMate: false };
     return { ...s, rank: 1, loss: 0, winLoss: 0, missedMate: false };
   });
-  return { ...r, stats };
+  return { ...r, stats, tell: null, faced: null };
 }
+const WEAK_AGREE = 0.8;
 
 const bandOf = (rating) => (rating < 800 ? "under 800" : rating < 1400 ? "800–1399" : "1400–2099");
 
@@ -543,6 +548,7 @@ const cv = Object.fromEntries(VARIANTS.map((v) => [v, { games: {}, pooled: {}, e
 const cvGames = cv.positions.games;
 const cvPooled = cv.positions.pooled;
 const cvEngine = cv.positions.engine;
+const cvWeak = {};
 // And how well each predicts the moves of players it wasn't fitted on.
 const predict = { top: { positions: [], ratingOnly: [], y: [] }, loss: { positions: 0, ratingOnly: 0, games: 0 } };
 for (let k = 0; k < FOLDS; k++) {
@@ -558,6 +564,11 @@ for (let k = 0; k < FOLDS; k++) {
       evaluateGames(doctored, m, cv[v].engine[sh].games);
       evaluatePooled(doctored, m, cv[v].engine[sh].pooled);
     }
+  }
+  for (const sh of ENGINE_SHARES) {
+    const doctored = test.map((r) => withEngine(r, sh, WEAK_AGREE));
+    evaluateGames(doctored, models.positions, (cvWeak[sh] ||= { games: {}, pooled: {} }).games);
+    evaluatePooled(doctored, models.positions, cvWeak[sh].pooled);
   }
   const mm = models.positions.moves;
   for (const r of test) {
@@ -637,6 +648,8 @@ const results = {
   fairPlay: { oneGame: finish(detGames), pooled: finish(detPooled) },
   engineShare: Object.fromEntries(ENGINE_SHARES.map((sh) => [`${Math.round(sh * 100)}%`, { oneGame: finish(cvEngine[sh].games), pooled: finish(cvEngine[sh].pooled) }])),
   moveModel: { features: FEATURES, check: moveModelCheck },
+  // The same swap with a weaker engine: Stockfish's first choice WEAK_AGREE of the time, else its second.
+  engineShareWeak: { agree: WEAK_AGREE, ...Object.fromEntries(ENGINE_SHARES.map((sh) => [`${Math.round(sh * 100)}%`, { oneGame: finish(cvWeak[sh].games), pooled: finish(cvWeak[sh].pooled) }])) },
   // The same, judged with the single typical values for the rating only (no per-move model).
   ratingOnly: {
     falseAlarms: { oneGame: finish(cv.ratingOnly.games), pooled: finish(cv.ratingOnly.pooled) },
@@ -663,6 +676,10 @@ console.table({
   ...Object.fromEntries(Object.keys(results.engineShare).flatMap((k) => [
     [`engine ${k}, one game`, { positions: brief2(results.engineShare[k].oneGame.all), ratingOnly: brief2(results.ratingOnly.engineShare[k].oneGame.all) }],
     [`engine ${k}, pooled`, { positions: brief2(results.engineShare[k].pooled.all), ratingOnly: brief2(results.ratingOnly.engineShare[k].pooled.all) }],
+  ])),
+  ...Object.fromEntries(Object.keys(results.engineShare).flatMap((k) => [
+    [`weaker engine ${k}, one game`, { positions: brief2(results.engineShareWeak[k].oneGame.all), ratingOnly: "" }],
+    [`weaker engine ${k}, pooled`, { positions: brief2(results.engineShareWeak[k].pooled.all), ratingOnly: "" }],
   ])),
   "fair-play closed, one game": { positions: brief2(results.fairPlay.oneGame.all), ratingOnly: brief2(results.ratingOnly.fairPlay.oneGame.all) },
   "fair-play closed, pooled": { positions: brief2(results.fairPlay.pooled.all), ratingOnly: brief2(results.ratingOnly.fairPlay.pooled.all) },
