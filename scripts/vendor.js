@@ -1,0 +1,19 @@
+// Copies the engine and chess.js from node_modules into the extension.
+//   npm install && npm run vendor
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const mod = (...p) => path.join(root, "node_modules", ...p);
+
+function copy(from, to, transform) {
+  const data = fs.readFileSync(from);
+  fs.writeFileSync(path.join(root, to), transform ? transform(data.toString()) : data);
+  console.log(`${path.relative(root, from)} -> ${to}`);
+}
+
+for (const ext of ["js", "wasm"]) copy(mod("stockfish", "bin", `stockfish-19-lite-single.${ext}`), `engine/stockfish-19-lite-single.${ext}`);
+copy(mod("chess.js", "dist", "esm", "chess.js"), "vendor/chess.js", (s) => s.replace(/^\/\/# sourceMappingURL=.*$/m, "").trimEnd() + "\n");
+copy(mod("chess.js", "LICENSE"), "vendor/chess.js.LICENSE");

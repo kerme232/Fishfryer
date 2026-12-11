@@ -1,0 +1,74 @@
+main { max-width: 1180px; margin: 0 auto; padding: 28px 24px 48px; }
+.top { display: flex; gap: 14px; align-items: center; margin-bottom: 20px; }
+.top img { border-radius: 10px; }
+.top .sub { margin: 4px 0 0; }
+.small { font-size: 12px; }
+.lockbar { margin-bottom: 16px; }
+
+.layout { display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: start; }
+
+.picker { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; position: sticky; top: 16px; }
+.pick { display: grid; gap: 8px; }
+.field { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+.field input { color: var(--text); font-size: 14px; }
+#pickStatus { margin: 10px 0 6px; min-height: 1.2em; }
+.games { list-style: none; margin: 0; padding: 0; max-height: 70vh; overflow: auto; display: grid; gap: 4px; }
+.games button {
+  width: 100%; text-align: left; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px;
+  background: transparent; border: 1px solid transparent; padding: 7px 8px;
+}
+.games button:hover { background: var(--panel-2); border-color: var(--line); }
+.games button[aria-current="true"] { background: var(--panel-2); border-color: var(--accent); }
+.games .res { grid-row: span 2; align-self: center; font-weight: 650; width: 1.4em; text-align: center; }
+.games .res.win { color: var(--accent); }
+.games .res.loss { color: var(--hot); }
+.games .res.draw { color: var(--muted); }
+.games .opp { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.games .info { color: var(--muted); font-size: 12px; }
+
+.view { min-width: 0; }
+.empty { color: var(--muted); background: var(--panel); border: 1px dashed var(--line); border-radius: var(--radius); padding: 40px; text-align: center; margin: 0; }
+.error { margin: 0 0 12px; }
+
+.head { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.players { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 17px; font-weight: 600; }
+.players .vs { color: var(--muted); font-weight: 400; font-size: 14px; }
+.side { display: inline-flex; gap: 8px; align-items: center; }
+.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; border: 1px solid #6b7f72; }
+.dot.w { background: #f2f2ee; }
+.dot.b { background: #1b1b1b; }
+#meta { margin: 6px 0 12px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.inline { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); }
+.progress { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+.bar { flex: 1; height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+.bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+body[data-engine="off"] .bar span { background: var(--muted); }
+
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.totals { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.totals h3 { margin: 0 0 8px; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.totals dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; margin: 0; font-variant-numeric: tabular-nums; }
+.totals dt { color: var(--muted); }
+.totals dd { margin: 0; text-align: right; }
+.note { margin: 8px 2px 14px; color: var(--muted); }
+
+.rows { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.rows th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); }
+.rows td { padding: 5px 8px; border-bottom: 1px solid var(--line); }
+.rows .num { text-align: right; }
+.moves tr.b td { background: rgba(255, 255, 255, .02); }
+.moves td.n { color: var(--muted); width: 3.2em; }
+.moves td.mv { font-weight: 600; }
+.moves .match { color: var(--accent); }
+.moves .meh { color: var(--warn); }
+.moves .bad { color: var(--hot); font-weight: 600; }
+.moves .dim { color: var(--muted); }
+.moves tr.pending td:not(.n):not(.mv):not(.t) { color: transparent; }
+
+footer { margin-top: 36px; }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; }
+  .picker { position: static; }
+}

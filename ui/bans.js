@@ -12,6 +12,7 @@ import {
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
 let current = null; // the scan in progress: { controller }
+let shownUser = ""; // whose games the tables show
 
 lock.onChange((l) => {
   $("lock").hidden = !l.locked || !!l.pending;
@@ -92,6 +93,7 @@ async function scan(user, months, ratedOnly, signal) {
   if (!urls.length) throw new Error("No games in that period.");
 
   const me = user.toLowerCase();
+  shownUser = user;
   let games = [];
   for (const [i, url] of urls.entries()) {
     const cacheKey = `month:${me}:${url.slice(-7)}`;
@@ -160,9 +162,13 @@ function fillTable(table, rows) {
   const body = table.tBodies[0];
   body.replaceChildren(...rows.map((r) => {
     const profile = el("a", { href: `https://www.chess.com/member/${encodeURIComponent(r.opp)}`, target: "_blank", rel: "noopener noreferrer", textContent: r.opp });
-    const last = r.lastUrl
+    const last = el("span", {}, r.lastUrl
       ? el("a", { href: r.lastUrl, target: "_blank", rel: "noopener noreferrer", textContent: day(r.last) })
-      : document.createTextNode(day(r.last));
+      : day(r.last));
+    if (r.lastUrl) {
+      const q = new URLSearchParams({ user: shownUser, game: r.lastUrl, end: String(r.last) });
+      last.append(" · ", el("a", { href: `game.html?${q}`, className: "analyse", textContent: "Analyse" }));
+    }
     return el("tr", {},
       el("td", {}, profile),
       el("td", { textContent: String(r.games) }),
