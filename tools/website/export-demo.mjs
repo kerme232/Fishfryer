@@ -1,5 +1,5 @@
-// Step 2 of the website's sample game: turns make-game.mjs's output into website/demo-data.js,
-// scored by FishFryer's own code (moveStats, assessPlayer, anomalies).
+// Step 2 of the website's sample game: turns make-game.mjs's output into website/demo-data.js
+// and scores it with FishFryer's own code (moveStats, assessPlayer, anomalies).
 //   node tools/website/export-demo.mjs <game.json> website/demo-data.js
 import fs from "node:fs";
 import path from "node:path";

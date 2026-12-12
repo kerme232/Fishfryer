@@ -1,5 +1,5 @@
-// The landing page's interactive sample: a small, read-only copy of FishFryer's Replay Theater,
-// driven by demo-data.js (a made-up game scored by FishFryer's own code). No libraries.
+// The interactive sample on the landing page: a small, read-only copy of the Replay Theater.
+// It shows the made-up game in demo-data.js, scored by FishFryer's own code. No libraries.
 (() => {
   "use strict";
   const D = window.DEMO || (typeof DEMO !== "undefined" ? DEMO : null);
@@ -30,13 +30,13 @@
   let ply = 0;
   let timer = null;
 
-  // ---- players ----
+  // Players
   $("nameTop").textContent = D.black.name;
   $("ratingTop").textContent = D.black.rating;
   $("nameBottom").textContent = D.white.name;
   $("ratingBottom").textContent = D.white.rating;
 
-  // ---- tiles (whole-game figures for the subject, White) ----
+  // Tiles: whole-game numbers for White, the player being checked
   const after = freezeIdx >= 0 ? P.filter((p, i) => i > freezeIdx && p.c === "w").slice(0, 6) : [];
   const afterAvg = after.length ? after.reduce((a, p) => a + p.spent, 0) / after.length : null;
   const lvl = LEVEL[W.level] || [W.level.toUpperCase(), ""];
@@ -74,7 +74,7 @@
     $("caption").textContent = `A made-up ${D.timeClass} game. The moves were played by Stockfish with human-like mistakes until move ${win.from - 1}, then a ${W.freeze ? W.freeze.spent.toFixed(1) + "-second" : "long"} think, then engine-perfect play. The whole game still averages out as ${lvl[0].toLowerCase()} (z ${W.zText}), but the change-point test finds moves ${win.from}–${win.to}: ${Math.round(W.pre.cpl)} cp lost per move before, ${Math.round(W.post.cpl)} after. Every number shown is FishFryer's own output for this game.`;
   }
 
-  // ---- board ----
+  // Board
   const board = $("board");
   const squares = [];
   for (let r = 7; r >= 0; r--) {
@@ -115,7 +115,7 @@
     board.setAttribute("aria-label", last ? `Position after ${last.n}${last.c === "w" ? "." : "…"} ${last.san}` : "Starting position");
   }
 
-  // ---- clocks, readout ----
+  // Clocks and the readout
   function clockAt(color) {
     for (let i = ply - 1; i >= 0; i--) if (P[i].c === color && P[i].clock !== null) return P[i].clock;
     return D.base;
@@ -156,10 +156,10 @@
     }
   }
 
-  // ---- chart ----
+  // Chart
   const chart = $("chart");
   const X0 = 36, X1 = 634, CW = (X1 - X0) / N;
-  const xOf = (i) => X0 + (i + 0.5) * CW; // centre of ply index i (0-based)
+  const xOf = (i) => X0 + (i + 0.5) * CW; // middle of half-move i (counting from 0)
   const CPL_TOP = 10, CPL_BOT = 66, T_TOP = 84, T_BOT = 140;
   svg("text", { x: 2, y: CPL_TOP + 7 }, chart).textContent = "CPL";
   svg("text", { x: 2, y: CPL_BOT }, chart).textContent = "0";
@@ -204,7 +204,7 @@
   chart.addEventListener("pointermove", (e) => { if (dragging) go(plyFromEvent(e)); });
   chart.addEventListener("pointerup", () => { dragging = false; });
 
-  // ---- move list ----
+  // Move list
   const rows = $("moveRows");
   const buttons = [];
   for (let i = 0; i < N; i += 2) {
@@ -239,12 +239,12 @@
     const b = buttons[ply];
     if (!b) return;
     const lr = list.getBoundingClientRect(), br = b.getBoundingClientRect();
-    const head = 31; // the sticky column header
+    const head = 31; // height of the sticky column header
     if (br.top < lr.top + head) list.scrollTop += br.top - lr.top - head;
     else if (br.bottom > lr.bottom) list.scrollTop += br.bottom - lr.bottom + 2;
   }
 
-  // ---- navigation ----
+  // Navigation
   function go(i) {
     ply = Math.max(0, Math.min(N, i));
     drawBoard();
@@ -285,7 +285,7 @@
   });
   $("demo").tabIndex = 0;
 
-  // ---- the small diagrams in "How it works", from the same game ----
+  // The small diagrams under "How it works", drawn from the same game
   const subj = P.filter((p) => p.c === "w" && p.telling && p.loss !== null);
   const cz = document.getElementById("cusumViz");
   if (cz && subj.length > 4) {

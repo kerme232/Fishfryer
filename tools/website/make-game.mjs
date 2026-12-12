@@ -1,7 +1,8 @@
-// Step 1 of the website's sample game (website/demo-data.js): a made-up rapid game between two
-// made-up players, played by a native Stockfish with human-like sampling until move 26, then a
-// 131.4 s think and engine-best moves for White. Each try is analysed and scored by FishFryer's
-// own code (as tools/calibrate does), and the try that best shows a mid-game shift is kept.
+// Step 1 of the website's sample game (website/demo-data.js). Two made-up players play a rapid
+// game: Stockfish picks moves with some randomness, roughly like a person, until move 26. Then
+// White thinks for 131.4 s and plays the engine's best moves. Each try is analysed and scored
+// by FishFryer's own code (like tools/calibrate does), and we keep the try that shows the
+// mid-game shift best.
 //   node tools/website/make-game.mjs <stockfish binary> <out.json> [firstSeed=1] [tries=30]
 // Then: node tools/website/export-demo.mjs <out.json> website/demo-data.js
 import fs from "node:fs";

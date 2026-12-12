@@ -17,7 +17,7 @@
   <link rel="preload" href="fonts/JetBrainsMono-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
   <style>
-    /* ---- hero ---- */
+    /* Hero */
     .hero { text-align: center; padding: 88px 0 40px; }
     .hero h1 { font-size: clamp(36px, 6.2vw, 66px); line-height: 1.04; max-width: 15.5em; margin: 0 auto; text-wrap: balance; }
     .hero h1 em { font-style: normal; color: var(--accent-ink); display: block; }
@@ -25,7 +25,7 @@
     .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 34px; }
     .fine { margin-top: 16px; font: 12px/1.5 var(--mono); color: var(--faint); }
 
-    /* ---- the demo window ---- */
+    /* The demo window */
     .frame { margin: 56px auto 0; border: 1px solid var(--line2); border-radius: 4px; background: var(--s1); overflow: hidden; text-align: left;
              box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
     .bar { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--s2);
@@ -98,7 +98,7 @@
     .moves button.bad .s { color: var(--text); font-weight: 600; }
     .caption { margin: 14px auto 0; max-width: 760px; text-align: center; font: 12px/1.6 var(--mono); color: var(--faint); }
 
-    /* ---- spec strip ---- */
+    /* Spec strip */
     .specs { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 4px; margin-top: 88px; background: var(--s1); }
     .spec { padding: 22px 22px 24px; border-left: 1px solid var(--line); }
     .spec:first-child { border-left: 0; }
@@ -107,7 +107,7 @@
     @media (max-width: 900px) { .specs { grid-template-columns: 1fr 1fr; } .spec:nth-child(3) { border-left: 0; } .spec:nth-child(n+3) { border-top: 1px solid var(--line); } }
     @media (max-width: 520px) { .specs { grid-template-columns: 1fr; } .spec { border-left: 0; } .spec + .spec { border-top: 1px solid var(--line); } }
 
-    /* ---- sections ---- */
+    /* Sections */
     section.block { margin-top: 112px; }
     .head { max-width: 46em; }
     .head h2 { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.1; }
