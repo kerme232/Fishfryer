@@ -76,7 +76,7 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
     (await pop.textContent("#tabMeta")) === `#${number}`, `${await pop.innerText("#tabPlayers")} | ${await pop.textContent("#tabMeta")}`);
   const pressed = () => pop.$eval('.pl[aria-pressed="true"]', (b) => b.dataset.side);
   check("…and picks your opponent's side, not yours", (await pressed()) === "b");
-  check("…with one primary action", (await pop.textContent("#inspect")) === "Inspect Game in Replay Theater ↗" && !(await pop.isDisabled("#inspect")));
+  check("…with one primary action", (await pop.textContent("#inspect")) === "Open in Replay Theater ↗" && !(await pop.isDisabled("#inspect")));
   if (shots) await pop.screenshot({ path: path.join(shots, "popup.png"), clip: { x: 0, y: 0, width: 320, height: await pop.evaluate(() => document.body.scrollHeight) } });
 
   // White's side first: Tester's archive doesn't have this game and nothing here has analysed

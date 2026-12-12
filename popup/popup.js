@@ -116,7 +116,7 @@ function renderTab() {
     ? [playerButton("w"), el("span", { className: "vs", textContent: "vs" }), playerButton("b")]
     : [who && validUsername(who)
       ? el("span", { className: "solo" }, "Player ", el("b", { textContent: who }))
-      : el("span", { className: "solo", textContent: "Type the player's username below, then Inspect." })]));
+      : el("span", { className: "solo", textContent: "Type the player's username below, then press Open." })]));
 
   const btn = $("inspect");
   btn.disabled = !validUsername(who);

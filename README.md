@@ -104,7 +104,7 @@ and result have appeared.
 **Toolbar popup.** 320 pixels wide, in the Replay Theater's style. The tag at the top right
 reads `Ready`, or `Locked · live game` while a live game is on screen in any tab; then
 nothing in the popup can be started. When the active tab is a chess.com game page, the popup
-shows its players (read from the tab's title) and *Inspect Game in Replay Theater ↗* opens that
+shows its players (read from the tab's title) and *Open in Replay Theater ↗* opens that
 game: at once if it was analysed before at depth 18 or more, otherwise after finding it among
 the player's finished games of the last 3 months and analysing it at depth 18. A game still being played is never in that
 archive. When one of the players is you (the username saved by the other pages), it opens your
@@ -319,7 +319,7 @@ engine used in a few games is diluted in the pooled numbers but can stand out ga
    this repository).
 2. Open `chrome://extensions`, turn on **Developer mode**.
 3. Click **Load unpacked** and choose the unzipped `fishfryer` folder (or the repository folder).
-4. Click the FishFryer icon. On a finished chess.com game, *Inspect Game in Replay Theater*
+4. Click the FishFryer icon. On a finished chess.com game, *Open in Replay Theater*
    opens it; or type a username and press *Scan*. The ban tracker is in the bottom row.
 
 Chrome 116 or later.
