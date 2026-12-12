@@ -32,10 +32,12 @@ it gave away, on the same win-chance curve the comparison uses: 5 points out of 
 inaccuracy (`?!`, yellow), 10 a mistake (`?`, red), 15 a blunder (`??`, a deeper red), and the
 engine's first choice is a best move (green). Forced moves aren't graded. Because the grades go
 by winning chance, a pawn thrown away in an even game counts for more than one thrown away in a
-game that's already won. The game page tags each move with its grade and shows each player's
-counts ("1 blunder, 0 mistakes, 2 inaccuracies, 12 best moves"); the Replay Theater and the
-player overview colour their moves, tables and charts the same way. Grades describe the moves
-only: they don't change the levels or any other number.
+game that's already won. Each grade shows as a round badge: a disc with its mark in it, or a
+small plain green disc for a best move. The game page puts the badge after each move and shows
+each player's counts ("1 blunder, 0 mistakes, 2 inaccuracies, 12 best moves"); the player
+overview does the same, and colours its chart to match. In the Replay Theater the badge also
+sits on the board, on the square the piece moved to, for the move just played. Grades describe
+the moves only: they don't change the levels or any other number.
 
 **Compared with the rating.** Once every position is analysed, each player's numbers are
 compared with what's typical at their rating and time control, and the page says whether they
