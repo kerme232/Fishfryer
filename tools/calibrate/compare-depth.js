@@ -1,11 +1,11 @@
-// Calibration, side check: do the numbers move when the same games are analysed deeper?
+// Calibration, side check: do the numbers change when the same games are analysed deeper?
 //
 //   node tools/calibrate/compare-depth.js <data folder> [shallow=16] [deep=18]
 //
-// For every game analysed at both depths (run analyse.js at the deeper depth on a sample
-// first), compares each player's average loss, top-move share and only-move share, paired.
-// The typical values are measured at one depth; this says how far off they are for games
-// analysed at another.
+// First run analyse.js at the deeper depth on a sample. Then, for every game analysed at both
+// depths, this compares each player's average loss, top-move share and only-move share side
+// by side. The typical values are measured at one depth, so this tells us how far off they
+// are for games analysed at another.
 
 import fs from "node:fs";
 import path from "node:path";

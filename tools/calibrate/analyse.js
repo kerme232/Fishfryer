@@ -1,12 +1,12 @@
-// Calibration, step 2: every position of every collected game, analysed exactly as the
-// extension does it (engine/analyse.js), by a native build of the same Stockfish.
+// Calibration, step 2: analyse every position of every collected game the same way the
+// extension does (engine/analyse.js), with a native build of the same Stockfish.
 //
 //   node tools/calibrate/analyse.js <data folder> <stockfish binary> [depth=16] [workers=4] [input=games.jsonl]
 //
-// Writes <data folder>/analysis-d<depth>/<id>.json per game ({ url, depth, positions }), and
-// skips games already there, so it can be stopped and run again. MULTIPV (environment): keep
-// that many engine lines instead of the extension's 3, written to analysis-d<depth>-pv<n>/
-// (to test whether more lines tell more).
+// Writes one <data folder>/analysis-d<depth>/<id>.json per game ({ url, depth, positions }).
+// Games already there are skipped, so you can stop it and run it again.
+// MULTIPV (environment) keeps that many engine lines instead of the extension's 3, written to
+// analysis-d<depth>-pv<n>/. It's for testing whether more lines tell us more.
 
 import fs from "node:fs";
 import path from "node:path";

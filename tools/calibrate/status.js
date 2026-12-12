@@ -1,20 +1,20 @@
-// Calibration, step 3: who was honest, and a set of games by accounts chess.com closed
-// for fair-play violations.
+// Calibration, step 3: find out who was honest, and collect games from accounts chess.com
+// closed for fair-play violations.
 //
 //   NODE_USE_ENV_PROXY=1 node tools/calibrate/status.js <data folder> [extra=3000]
 //
-// 1. Looks up the account status of every player in games.jsonl. Closed accounts are left
-//    out of the honest sample (fit.js reads statuses.json).
+// 1. Looks up the account status of every player in games.jsonl. fit.js reads the result
+//    (statuses.json) and leaves closed accounts out of the honest sample.
 // 2. Looks up `extra` more players from the collector's pool of opponents, to find more
-//    accounts closed for fair-play violations.
-// 3. For each of those, keeps up to CLOSED_GAMES of their latest rated games (bullet, blitz,
-//    rapid, daily): the games just before the account was closed. Written to closed.jsonl in the
-//    same format as games.jsonl, owner = the closed account.
-// Resumable: statuses.json and closed.jsonl grow as it goes.
+//    fair-play closures.
+// 3. For each fair-play closure, keeps up to CLOSED_GAMES of their latest rated games (bullet,
+//    blitz, rapid, daily), the games just before the account was closed. They go to
+//    closed.jsonl in the same format as games.jsonl, with the closed account as owner.
+// You can stop it and run it again: statuses.json and closed.jsonl grow as it goes.
 //
-// A closed account didn't necessarily cheat in every game, so these games measure how often
-// FishFryer notices *something* in games of caught players, not how often it catches a
-// cheated game.
+// A closed account didn't necessarily cheat in every game. So these games measure how often
+// FishFryer notices *something* in a caught player's games. They don't tell us how often it
+// catches a single cheated game.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -74,7 +74,7 @@ for (const user of todo) {
     console.log(`${new Date().toISOString().slice(11, 19)} ${done}/${todo.length} looked up, ${fp} fair-play closures, ${counter.requests} requests`);
   }
 }
-// Fair-play closures found earlier whose games weren't collected yet.
+// Fair-play closures found earlier whose games we haven't collected yet.
 for (const [user, x] of Object.entries(statuses)) if (x.s === FAIR_PLAY) await collectClosed(user);
 save();
 const tally = {};

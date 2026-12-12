@@ -1,4 +1,4 @@
-// Calibration, step 5: the tables for docs/calibration.md, from tools/calibrate/results.json.
+// Calibration, step 5: prints the tables for docs/calibration.md from tools/calibrate/results.json.
 //
 //   node tools/calibrate/report.js > /tmp/tables.md
 

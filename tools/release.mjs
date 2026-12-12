@@ -2,14 +2,14 @@
 //
 //   node tools/release.mjs 1.0.0 [--days 60]
 //
-// 1. sets the version in manifest.json and package.json;
-// 2. sets the expiry date in shared/release.js to today + days (60 unless given): copies from
-//    GitHub can't update themselves, so each one stops working after it (see that file);
-// 3. writes dist/fishfryer-<version>.zip: the committed extension files inside a fishfryer/
-//    folder, without the tests, the tools and the build scripts. Attach it to the GitHub release.
+// 1. Sets the version in manifest.json and package.json.
+// 2. Sets the expiry date in shared/release.js to today + days (60 by default). Copies from
+//    GitHub can't update themselves, so each one stops working after that date (see that file).
+// 3. Writes dist/fishfryer-<version>.zip: the committed extension files in a fishfryer/ folder,
+//    minus the tests, tools and build scripts. Attach it to the GitHub release.
 //
-// Then commit the two changed files and the release notes, and tag the commit v<version>.
-// Needs a clean working tree (so the zip holds exactly what is committed) and the zip command.
+// Then commit the changed files and the release notes, and tag the commit v<version>.
+// It needs the zip command and a clean working tree, so the zip holds exactly what's committed.
 
 import fs from "node:fs";
 import path from "node:path";

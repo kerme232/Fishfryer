@@ -1,5 +1,5 @@
-// chess.com's public API, one request at a time, GAP_MS apart, with retries.
-// The User-Agent names only the tool: no username, no contact details.
+// Talks to chess.com's public API: one request at a time, GAP_MS apart, with retries.
+// The User-Agent names only the tool, with no username or contact details.
 
 const API = "https://api.chess.com/pub";
 const UA = "fishfryer-calibration/1.0";
@@ -10,7 +10,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let last = 0;
 export const counter = { requests: 0 };
 
-// The parsed JSON, or null for 404/410 (no such player or month).
+// Returns the parsed JSON, or null on 404/410 (no such player or month).
 export async function get(p) {
   for (let attempt = 0; ; attempt++) {
     const wait = last + GAP_MS - Date.now();
@@ -39,12 +39,12 @@ export async function get(p) {
 
 export const enc = (u) => encodeURIComponent(String(u).toLowerCase());
 
-// A rated standard game with its moves (and, for live games, clock times).
+// True for a rated game of standard chess with its moves (and clock times, for live games).
 export const usable = (g, tc = null) => g && g.rated && (g.rules || "chess") === "chess" &&
   (tc ? g.time_class === tc : ["bullet", "blitz", "rapid", "daily"].includes(g.time_class)) &&
   typeof g.pgn === "string" && (g.time_class === "daily" || /\[%clk /.test(g.pgn));
 
-// A player's games of the last `months` months with games, newest first.
+// A player's games from their latest `months` months that have games, newest first.
 export async function recentGames(user, months) {
   const arch = await get(`player/${enc(user)}/games/archives`);
   if (!arch || !Array.isArray(arch.archives) || !arch.archives.length) return [];

@@ -1,14 +1,14 @@
-// Makes the toolbar icon's two states (shown by background/toolbar-icon.js):
+// Makes the two looks of the toolbar icon (background/toolbar-icon.js switches between them):
 //
 //   icons/icon-active.png, icon-active@2x.png   full colour: icon16.png and icon32.png as they are
-//   icons/icon-locked.png, icon-locked@2x.png   the same icons dimmed to grey, with a small amber padlock
+//   icons/icon-locked.png, icon-locked@2x.png   the same icons greyed out, with a small amber padlock
 //
 //   node scripts/build-icons.js
 //
-// Chrome shows the 16 px images pixel for pixel on screens at 100% and the 32 px ones at
-// 200% (and shrinks the 32 px ones in between), so the padlock is drawn pixel by pixel for
-// each size below rather than scaled. PNGs are read and written here with node:zlib, so
-// this needs nothing installed (Node 20 or later).
+// On a screen at 100% Chrome shows the 16 px images pixel for pixel, and at 200% the 32 px
+// ones (it shrinks the 32 px ones in between). So we draw the padlock by hand for each size
+// below instead of scaling one. We read and write the PNGs with node:zlib, so nothing needs
+// installing (Node 20 or later).
 
 import fs from "node:fs";
 import path from "node:path";
@@ -18,34 +18,32 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 // ---- the design --------------------------------------------------------------------------
-// The grey: Rec. 709 luma, CONTRAST around mid-grey, then LIGHTEN toward white (Chrome's own
-// look for a disabled extension lightens by 0.2), then the opacity times ALPHA. The extra
-// contrast keeps the board and the fish readable once grey. At 72% opacity the icon has
-// about 60% of the colour icon's contrast on light toolbars; on dark ones it stands out
-// about as much as the colour icon (it is a little lighter), so there the amber padlock is
-// what says "locked".
+// How we grey the icon: take its brightness (Rec. 709 luma), boost the contrast around mid-grey,
+// lighten toward white (Chrome lightens disabled extensions by 0.2 too), then multiply the
+// opacity by alpha. The extra contrast keeps the board and the fish readable. At 72% opacity
+// the icon has about 60% of the colour icon's contrast on a light toolbar. On a dark one it
+// stands out about as much (it's a bit lighter), so there the amber padlock says "locked".
 export const DIM = { contrast: 1.35, lighten: 0.2, alpha: 0.72 };
 
 // The padlock is the only colour left: the popup's "locked" amber with a dark brown outline.
-// The outline gives it its shape on light toolbars and the amber on dark ones, and it still
-// reads in grey or with colour blindness. Each character of a padlock row is looked up here:
-// a colour drawn over the grey icon, "clear" to cut the icon away (a transparent gap), or
-// "." to leave the icon as it is.
+// The outline shows its shape on light toolbars and the amber on dark ones, so it still reads
+// in grey or for colour-blind users. Each character in a padlock row is looked up here: a
+// colour to paint over the grey icon, or "clear" to cut a transparent gap. "." leaves it alone.
 export const PALETTE = {
   O: [51, 34, 0, 255], // outline, shackle opening and keyhole: #332200
   A: [251, 179, 21, 255], // amber: #fbb315, the popup's colour for "locked"
-  // Where the round arch crosses a pixel: 58% amber and 42% outline, mixed in linear light.
+  // Pixels the round arch only partly covers: 58% amber and 42% outline, mixed in linear light.
   e: [199, 141, 14, 255],
-  // The outline at 80%, 60% and 30% over the grey icon, to round the corners.
+  // The outline at 80%, 60% and 30% opacity over the grey icon, to round the corners.
   "+": [51, 34, 0, 204],
   o: [51, 34, 0, 153],
   ",": [51, 34, 0, 77],
 };
 
-// The padlock at each size, placed with its top-left corner at (x, y): 7 x 9 pixels at 16 px
-// and 14 x 18 at 32 px, in the bottom-right corner where Chrome puts badges, with its left
-// edge clear of the fish's head and eye. The shackle stands on legs two pixels tall at 16 px
-// so its opening shows; with shorter legs it read as a cap on a box.
+// The padlock for each size, with its top-left corner at (x, y). It's 7 x 9 pixels at 16 px
+// and 14 x 18 at 32 px. It sits in the bottom-right corner, where Chrome puts badges, with its
+// left edge clear of the fish's head and eye. At 16 px the shackle stands on two-pixel legs so
+// its opening shows; with shorter legs it looked like a cap on a box.
 export const LOCKS = {
   16: {
     x: 9,
@@ -89,7 +87,7 @@ export const LOCKS = {
 };
 
 // ---- PNG -------------------------------------------------------------------------------------
-// 8-bit RGBA or RGB, not interlaced: what the icons are. Returns { w, h, data } (RGBA bytes).
+// Reads 8-bit RGB or RGBA PNGs, not interlaced (like our icons). Returns { w, h, data } in RGBA.
 export const readPng = (file) => decodePng(fs.readFileSync(file), file);
 
 export function decodePng(buf, file = "PNG") {
@@ -144,7 +142,7 @@ function predict(filter, row, up, i, bpp) {
   return 0;
 }
 
-// PNG's CRC-32 (zlib.crc32 would do, but only from Node 20.15 and 22.2).
+// PNG's CRC-32. zlib.crc32 would do, but it only exists from Node 20.15 and 22.2.
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
   return n >>> 0;
@@ -164,7 +162,7 @@ function chunk(kind, body) {
   return out;
 }
 
-// RGBA, each row with whichever filter makes it smallest; the same input gives the same bytes.
+// Writes RGBA, each row with its smallest filter. The same input always gives the same bytes.
 export function encodePng({ w, h, data }) {
   const stride = w * 4;
   const raw = Buffer.alloc((stride + 1) * h);

@@ -5,24 +5,22 @@
 //   node tools/calibrate/fit.js <data folder> [depth=16] [--write]
 //
 // Reads games.jsonl, closed.jsonl, statuses.json and analysis-d<depth>/ from the data folder.
-// Every player-game goes through FishFryer's own code (moveStats, telling, assessPlayer,
-// assessAcross): only the model's numbers come from here.
+// Every player-game runs through FishFryer's own code (moveStats, telling, assessPlayer,
+// assessAcross). Only the model's numbers come from here.
 //
-// Honest sample: both players of every collected game, unless chess.com has closed the
-// account (for any reason) or it has a title. Some cheaters chess.com hasn't caught are
-// surely in it, so the false-alarm rates below are, if anything, too high.
+// The honest sample is both players of every collected game, minus titled players and any
+// account chess.com has closed (for any reason). It surely still holds some cheaters
+// chess.com hasn't caught, so if anything the false-alarm rates below come out too high.
 //
-// False alarms are measured by 5-fold cross-validation: the model is fitted on the players
-// of four fifths of the owners and tried on the rest, so no game is judged by numbers it
-// helped make.
+// False alarms use 5-fold cross-validation: we split by owner, fit on four fifths and test
+// on the rest, so no game is judged by numbers it helped make.
 //
-// EXTRA (environment): more samples of honest players' games, comma-separated jsonl files in
-// the same format (tools/calibrate/collect.js with GAMES=30). They're never fitted on: they
-// check how the levels and patterns behave over many games of one player (up to 30), honest
-// and with a little engine help.
+// EXTRA (environment): comma-separated jsonl files of more honest games in the same format
+// (tools/calibrate/collect.js with GAMES=30). We never fit on them. They show how levels and
+// patterns behave over many games of one player (up to 30), honest and with a little engine help.
 //
-// --write: forensics/calibration.js (the model) and tools/calibrate/results.json (counts and
-// rates only, no usernames or game links).
+// --write saves forensics/calibration.js (the model) and tools/calibrate/results.json (counts
+// and rates only, no usernames or game links).
 
 import fs from "node:fs";
 import path from "node:path";
@@ -50,8 +48,8 @@ const BANDWIDTH = 200; // rating points: how far the smoothing for one table row
 const FOLDS = 5;
 const FAIR_PLAY = "closed:fair_play_violations";
 const EXTRA = (process.env.EXTRA || "").split(",").filter(Boolean);
-// SEEN (environment): a JSON file { games: [game ids] } of closed accounts' games that were looked
-// at while choosing what to measure; the rest are reported apart, as a fresh check.
+// SEEN (environment): a JSON file { games: [game ids] } listing the closed accounts' games we
+// looked at while choosing what to measure. The rest are reported separately, as a fresh check.
 const SEEN = process.env.SEEN ? new Set(JSON.parse(fs.readFileSync(process.env.SEEN, "utf8")).games) : null;
 const NOT_JUDGED = new Set(["no-rating", "titled", "strong", "not-enough"]);
 
@@ -139,11 +137,10 @@ function wls(pts) {
   return { a: (sy - b * sx) / sw, b };
 }
 
-// Local linear regression at x0 with a Gaussian kernel: the smoothed value there, and the
-// total weight behind it. Too little data near x0 (less than MIN_WEIGHT): no value, so that
-// the ends of the table don't extrapolate a trend from far away.
-// Only-move positions are much rarer than telling moves (a few a game), so their share has a
-// lower minimum of its own (MIN_ONLY_WEIGHT positions).
+// Local linear regression at x0 with a Gaussian kernel: the smoothed value there and the total
+// weight behind it. With less than MIN_WEIGHT of data near x0 there's no value, so the ends of
+// the table don't stretch a trend from far away. Only-move positions are much rarer than
+// telling moves (a few a game), so their share gets its own, lower minimum (MIN_ONLY_WEIGHT).
 const MIN_WEIGHT = Number(process.env.MIN_WEIGHT || 300);
 const MIN_ONLY_WEIGHT = Number(process.env.MIN_ONLY_WEIGHT || 100);
 function localLinear(pts, x0, h, min = MIN_WEIGHT) {
@@ -152,7 +149,7 @@ function localLinear(pts, x0, h, min = MIN_WEIGHT) {
   return { value: weight >= min ? wls(near).a : null, weight };
 }
 
-// Table rows without a value take the nearest row's value that has one.
+// A table row with no value takes the value of the nearest row that has one.
 function fillEnds(values) {
   const known = values.map((v, i) => (v === null || !Number.isFinite(v) ? null : i)).filter((i) => i !== null);
   if (!known.length) return values;
@@ -215,7 +212,7 @@ function fitCurves(rows) {
 
 // ---- the per-move model ---------------------------------------------------------------------------
 
-// A row's telling moves and the only-move positions among them.
+// Fills in a row's telling moves and the only-move positions among them (once).
 function movesOf(r) {
   if (!r.tell) {
     r.tell = telling(r.stats, r.color);
@@ -228,7 +225,7 @@ const MIN_MODEL_MOVES = Number(process.env.MIN_MODEL_MOVES || 3000);
 const rnd = (xs, d = 4) => xs.map((x) => round(x, d));
 
 // Per time class: the chance of the top move (logistic) and the expected loss (log-linear) from
-// the position and the rating (forensics/movemodel.js), on honest players' telling moves.
+// the position and the rating (forensics/movemodel.js), fitted on honest players' telling moves.
 function fitMoveModels(rows) {
   const top = {};
   const top3 = {};
@@ -257,7 +254,7 @@ function fitMoveModels(rows) {
   return Object.keys(top).length ? { features: FEATURES.length, top, top3, loss } : null;
 }
 
-// Per time class: the typical spread of the move times (forensics/timing.js, variety) from the
+// Per time class: the typical spread of move times (variety in forensics/timing.js) from the
 // rating, the number of moves and the time control, by least squares on honest players' games.
 const CLOCK_COLUMNS = (r) => [1, (r.rating - 1200) / 400, Math.log(r.variety.moves), Math.log(r.game.timeControl.base + 40 * (r.game.timeControl.inc || 0))];
 const MIN_CLOCK_GAMES = Number(process.env.MIN_CLOCK_GAMES || 150);
@@ -292,8 +289,7 @@ function leastSquares(X, y) {
   return A.map((row, i) => row[k] / row[i]);
 }
 
-// A row's counts with the model's expectations for its moves, and the expected loss of each
-// move (mu).
+// A row's counts plus what the model expects for its moves, and each move's expected loss (mu).
 function totalsWith(r, model) {
   movesOf(r);
   const typ = typical(r.tc, r.rating, model.curves);
@@ -305,7 +301,7 @@ function totalsWith(r, model) {
   return { t: { ...r.totals, ...e, ...clock }, mu: perMove ? perMove.map((m) => m.loss) : r.tell.map(() => typ.loss) };
 }
 
-// Per row: relative loss deviation, top-move and only-move deviations, and their chance parts.
+// Per row: each deviation from expected (relative for loss) and the spread chance alone gives it.
 function deviations(rows, model) {
   return rows.map((r) => {
     const { t, mu } = totalsWith(r, model);
@@ -333,8 +329,8 @@ function deviations(rows, model) {
   });
 }
 
-// Mean product of different games' deviations of the same owner (same time class): the
-// part that comes with the player.
+// The average product of deviations across pairs of one owner's games (same time class).
+// That's the part that comes with the player.
 function playerShare(devs, field) {
   const byOwner = new Map();
   for (const d of devs) {
@@ -353,10 +349,9 @@ function playerShare(devs, field) {
   return { value: mean(per), owners: per.length };
 }
 
-// How far a variance part could be, erring high: the BOOT_Q quantile of its estimate over
-// samples of the owners drawn with replacement. With few games the estimates are rough (and
-// can come out as zero); a part guessed too small would make honest players look unusual,
-// above all when several of their games are taken together.
+// A variance part, estimated on the high side: the BOOT_Q quantile over samples of the owners
+// drawn with replacement. With few games the estimates are rough, even zero, and a part guessed
+// too small would make honest players look unusual, most of all over several games together.
 const BOOT = 200;
 const BOOT_Q = 0.8;
 function upper(devs, estimate) {
@@ -378,8 +373,8 @@ function upper(devs, estimate) {
   return values.length ? values[Math.min(values.length - 1, Math.floor(BOOT_Q * values.length))] : NaN;
 }
 
-// positions: false fits the single typical values for the rating only (no per-move model), for
-// comparison.
+// With positions: false, fits only the single typical values per rating (no per-move model),
+// for comparison.
 function fitModel(rows, { verbose = false, positions = true } = {}) {
   const usable = rows.filter((r) => r.totals.n >= MIN_MOVES);
   const fitted = fitCurves(usable);
@@ -390,9 +385,9 @@ function fitModel(rows, { verbose = false, positions = true } = {}) {
   const base = { curves, moves, clock };
   const devs = deviations(usable, base);
 
-  // Loss: E[rl²] = lossMove² · Σμ²/(Σμ)² + (lossGame² + lossPlayer²). The move-to-move part
-  // is measured inside games: each move's loss against its expected value μ, scaled by how
-  // the whole game went (so a good or bad day doesn't count as chance).
+  // Loss: E[rl²] = lossMove² · Σμ²/(Σμ)² + (lossGame² + lossPlayer²). We measure the
+  // move-to-move part within games: each move's loss against its expected value μ, scaled by
+  // how the whole game went, so a good or bad day doesn't count as chance.
   const lossReg = wls(devs.map((d) => ({ x: d.bl, y: d.rl ** 2 })));
   const lossMove = (() => {
     let num = 0, den = 0;
@@ -406,8 +401,8 @@ function fitModel(rows, { verbose = false, positions = true } = {}) {
     }
     return Math.sqrt(num / den);
   })();
-  // Each part: the game-to-game part (total minus the player's) and the player's own part, both
-  // erring high (upper).
+  // Splits the rest into a game-to-game part (total minus the player's) and the player's own
+  // part, both estimated on the high side (upper).
   const parts = (ds, dev, chance) => {
     const total = (xs) => Math.max(0, mean(xs.map((d) => d[dev] ** 2 - chance(d))));
     const player = (xs) => Math.max(0, Math.min(total(xs), playerShare(xs, dev).value || 0));
@@ -415,9 +410,9 @@ function fitModel(rows, { verbose = false, positions = true } = {}) {
   };
   const lossParts = parts(devs, "rl", (d) => lossMove ** 2 * d.bl);
 
-  // Top moves: E[dt²] = Σp(1−p)/n² + (topGame² + topPlayer²). Given each move's chance, the
-  // count of top moves varies by exactly Σp(1−p) by chance (topMove = 1); anything more is the
-  // game or the player. (The regression slope is kept for the diagnostics.)
+  // Top moves: E[dt²] = Σp(1−p)/n² + (topGame² + topPlayer²). Given each move's chance p, luck
+  // alone makes the top-move count vary by exactly Σp(1−p), so topMove = 1. Anything more comes
+  // from the game or the player. The regression slope is kept for the diagnostics.
   const topReg = wls(devs.map((d) => ({ x: d.bt, y: d.dt ** 2 })));
   const topMove2 = 1;
   const topParts = parts(devs, "dt", (d) => topMove2 * d.bt);
@@ -427,8 +422,8 @@ function fitModel(rows, { verbose = false, positions = true } = {}) {
   const onlyMove2 = 1;
   const onlyParts = parts(onlyDevs, "do", (d) => onlyMove2 * d.bo);
 
-  // The engine's first three choices, turning points and move times, the same way (move times
-  // have no chance part of their own: all of it is the game's or the player's).
+  // The engine's top three, turning points and move times work the same way. Move times have
+  // no chance part of their own: all of their spread is the game's or the player's.
   const top3Devs = devs.filter((d) => d.d3 !== undefined);
   const top3Parts = top3Devs.length ? parts(top3Devs, "d3", (d) => d.b3) : null;
   const turnDevs = devs.filter((d) => d.dtp !== undefined);
@@ -451,7 +446,7 @@ function fitModel(rows, { verbose = false, positions = true } = {}) {
     onlyPlayer: round(Math.sqrt(onlyParts.player), 4),
   };
 
-  // How closely the three signals go together in one game.
+  // How closely the three signals move together within one game.
   const zs = devs.map((d) => signalsOf(d.t, null, 1, spread));
   const pick = (id) => (s) => (s.find((x) => x.id === id) || {}).z;
   const pairs = [["loss", "top"], ["loss", "only"], ["top", "only"]].map(([a, b]) => zs.map((s) => [pick(a)(s), pick(b)(s)]).filter(([x, y]) => x !== undefined && y !== undefined));
@@ -471,9 +466,9 @@ function fitModel(rows, { verbose = false, positions = true } = {}) {
   const games = mean(pooled.map((p) => p.games));
   const rhoGrowth = round(Math.max(0, Math.min(0.95 - rho, (rhoPooled - rho) / (1 - 1 / games))), 3);
 
-  // Every pair of signals the same way, for combining them (forensics/score.js, corrAt). Pairs
-  // with too few games to say keep the single rho; growth is never taken as negative (a lower
-  // correlation would make honest players' combined numbers look more unusual).
+  // The same for every pair of signals, used to combine them (corrAt in forensics/score.js).
+  // Pairs with too few games to tell keep the single rho. Growth is never negative, because a
+  // lower correlation would make honest players' combined numbers look more unusual.
   const IDS = ["loss", "top", "top3", "only", "clock"];
   const corrs = { one: {}, growth: {} };
   for (let i = 0; i < IDS.length; i++) for (let j = i + 1; j < IDS.length; j++) {
@@ -533,13 +528,13 @@ function judge(r, model) {
 
 // ---- evaluation ------------------------------------------------------------------------------------------
 
-// The same honest game, with a share of the player's own moves (outside the opening, not
-// forced) replaced by the engine's first choice: how much engine use shows. The rest of the
-// game, and the clock times, stay as they were, so this is only an approximation.
+// Takes an honest game and swaps a share of the player's moves (outside the opening, not
+// forced) for the engine's first choice, to see how much engine use shows. The rest of the
+// game and the clock times stay as they were, so it's only an approximation.
 export const ENGINE_SHARES = [0.2, 0.5, 0.8, 1];
 // agree: how often the swapped-in move is Stockfish's first choice at the calibration depth.
-// Below 1 it stands for a weaker engine or setting (many cheating tools run a lower depth),
-// whose other choices are taken as Stockfish's second best.
+// Below 1 it stands in for a weaker engine or setting (many cheating tools run at a lower
+// depth), whose other moves are Stockfish's second best.
 function withEngine(r, share, agree = 1) {
   const rnd = mulberry32(seedOf(`${r.key}|${share}|${agree}`));
   const stats = r.stats.map((s) => {
@@ -551,9 +546,9 @@ function withEngine(r, share, agree = 1) {
 }
 const WEAK_AGREE = 0.8;
 
-// The same honest game with only k engine moves, looked up at tense moments: the player not
-// more than a pawn ahead and one move clearly best (8+ win-chance points), picked at random with
-// the bigger leads more likely. Someone who looks up a move or two a game.
+// An honest game with just k engine moves, looked up at tense moments: the player is at most
+// a pawn ahead and one move is clearly best (8+ win-chance points). They're picked at random,
+// bigger leads more likely. This is someone who looks up a move or two a game.
 export const SELECTIVE = [1, 2];
 function withSelective(r, k) {
   const rnd = mulberry32(seedOf(`${r.key}|selective|${k}`));
@@ -622,8 +617,7 @@ function evaluateGames(rows, model, into) {
 }
 
 // limit: judge only each player's latest `limit` games (an owner's games are newest first).
-// sizes: the bucket is named after the number of games judged ("4 games"), or, with
-// bySize = false, "all" only.
+// Each group is counted under its number of games judged ("4 games") and under "all".
 function evaluatePooled(rows, model, into, byKey = (r) => `${r.owner}|${r.tc}`, filter = (r) => r.isOwner, limit = Infinity) {
   const groups = new Map();
   for (const r of rows) {
@@ -673,8 +667,8 @@ console.log("\nSpread:", JSON.stringify(model.spread));
 console.log(`rho ${model.rho}, rhoGrowth ${model.rhoGrowth}`);
 console.log("Diagnostics:", JSON.stringify(model.diagnostics, null, 1));
 
-// Cross-validated false alarms, and how much engine use shows: the model as shipped (with the
-// per-move model) and, for comparison, the single typical values for the rating only.
+// Cross-validated false alarms and how much engine use shows, for the model as shipped (with
+// the per-move model) and, for comparison, with only the single typical values per rating.
 const VARIANTS = ["positions", "ratingOnly"];
 const cv = Object.fromEntries(VARIANTS.map((v) => [v, { games: {}, pooled: {}, engine: Object.fromEntries(ENGINE_SHARES.map((sh) => [sh, { games: {}, pooled: {} }])) }]));
 const cvGames = cv.positions.games;
@@ -682,8 +676,8 @@ const cvPooled = cv.positions.pooled;
 const cvEngine = cv.positions.engine;
 const cvWeak = {};
 const cvSelective = Object.fromEntries(SELECTIVE.map((k) => [k, { games: {}, pooled: {} }]));
-// Performance rating (forensics/score.js) on honest players' single games: how often the
-// player's own rating falls inside the range, and how far the estimate is from it.
+// Checks the performance rating (forensics/score.js) on honest players' games: how often
+// their real rating falls inside the range, and how far off the estimate is.
 const iprCheck = { games: 0, inside: 0, errors: [], widths: [], open: 0 };
 const iprPooled = { games: 0, inside: 0, errors: [], widths: [], open: 0 };
 function checkIpr(into, list, model) {
@@ -773,7 +767,7 @@ const moveModelCheck = {
   lossRelativeVariance: { ratingOnly: round(predict.loss.ratingOnly / predict.loss.games, 4), positions: round(predict.loss.positions / predict.loss.games, 4), games: predict.loss.games },
 };
 console.log("\nPer-move model, players it wasn't fitted on:", JSON.stringify(moveModelCheck));
-// The model as shipped, on its own sample (for comparison with the cross-validated rates).
+// The shipped model on its own sample, to compare with the cross-validated rates.
 const inSample = {};
 evaluateGames(honest, model, inSample);
 // FishFryer's old, guessed model (version 0.9 and before), on the same games.
@@ -804,8 +798,8 @@ if (SEEN) {
 }
 const oldDetGames = {};
 if (oldModel) evaluateGames(fairPlay, oldModel, oldDetGames);
-// Many games of one player (EXTRA): honest, and with a little engine help, judged by the model
-// as shipped (none of these players were fitted on). By the number of latest games taken.
+// Many games of one player (EXTRA), honest and with a little engine help, judged by the model
+// as shipped (never fitted on these players), by how many of their latest games are taken.
 const MANY_LIMITS = [5, 10, 20, 30];
 const manyRes = {};
 if (many.length) {
@@ -865,7 +859,7 @@ const results = {
   falseAlarms: { oneGame: finish(cvGames), pooled: finish(cvPooled), oneGameInSample: finish(inSample) },
   oldModel: oldModel ? { oneGame: finish(oldGames), pooled: finish(oldPooled), fairPlayOneGame: finish(oldDetGames) } : null,
   fairPlay: { oneGame: finish(detGames), pooled: finish(detPooled) },
-  // The closed accounts' games that weren't looked at while choosing the measures (SEEN).
+  // Closed accounts' games we didn't look at while choosing the measures (see SEEN).
   fairPlayFresh: SEEN ? { oneGame: finish(freshGames), pooled: finish(freshPooled) } : null,
   engineShare: Object.fromEntries(ENGINE_SHARES.map((sh) => [`${Math.round(sh * 100)}%`, { oneGame: finish(cvEngine[sh].games), pooled: finish(cvEngine[sh].pooled) }])),
   moveModel: { features: FEATURES, check: moveModelCheck },
@@ -875,7 +869,7 @@ const results = {
   selective: Object.fromEntries(SELECTIVE.map((k) => [`${k} a game`, { oneGame: finish(cvSelective[k].games), pooled: finish(cvSelective[k].pooled) }])),
   manyGames: manyRes,
   performanceRating: iprSummary,
-  // The same, judged with the single typical values for the rating only (no per-move model).
+  // The same, judged with only the single typical values per rating (no per-move model).
   ratingOnly: {
     falseAlarms: { oneGame: finish(cv.ratingOnly.games), pooled: finish(cv.ratingOnly.pooled) },
     engineShare: Object.fromEntries(ENGINE_SHARES.map((sh) => [`${Math.round(sh * 100)}%`, { oneGame: finish(cv.ratingOnly.engine[sh].games), pooled: finish(cv.ratingOnly.engine[sh].pooled) }])),
@@ -950,8 +944,8 @@ export const CALIBRATION = ${JSON.stringify({
     clock: model.clock,
     corr: model.corr,
     sample: { playerGames: s.honestPlayerGames, players: s.honestOwners, moves: s.moves, byTimeClass: s.byTimeClass, manyPlayers: s.manyPlayers },
-    // How often levels and patterns came up: honest players (cross-validated) and accounts
-    // chess.com closed for fair-play violations. Percentages.
+    // How often levels and patterns came up, in percent: honest players (cross-validated) and
+    // accounts chess.com closed for fair-play violations.
     rates: {
       oneGame: brief(results.falseAlarms.oneGame.all),
       pooled: brief(results.falseAlarms.pooled.all),

@@ -1,23 +1,23 @@
-// Calibration, step 1: a sample of finished games from chess.com's public API.
+// Calibration, step 1: collect a sample of finished games from chess.com's public API.
 //
 //   NODE_USE_ENV_PROXY=1 node tools/calibrate/collect.js <data folder>
 //
-// Settings, from the environment: TIME_CLASSES (bullet,blitz,rapid), OWNERS per time class and
-// rating band (8), GAMES per owner (4) and MONTHS of archives to look back over (2). A sample of
-// 30 games per owner, to check how scores add up across many games, needs more months:
+// Settings (environment, defaults in parentheses): TIME_CLASSES (bullet,blitz,rapid), OWNERS
+// per time class and rating band (8), GAMES per owner (4) and MONTHS of archives to read (2).
+// For 30 games per owner, to see how scores add up over many games, look back further:
 //
 //   OWNERS=1 GAMES=30 MONTHS=6 NODE_USE_ENV_PROXY=1 node tools/calibrate/collect.js <other folder>
 //
-// Picks players ("owners") across rating bands and time classes and keeps each owner's
-// latest few rated standard games of that time class. Starting points: random players from a
-// few countries' public lists, and the opponents of titled players (for the higher bands).
-// From there, opponents found in fetched games fill the bands that are still short. Titled
+// We pick players ("owners") across rating bands and time classes, and keep each owner's
+// latest few rated standard games in that time class. We start from random players on a few
+// countries' public lists, plus the opponents of titled players (to reach the higher bands).
+// After that, opponents seen in fetched games fill the bands that are still short. Titled
 // players and closed accounts are never owners. One request at a time, 350 ms apart.
 //
-// Writes, in the data folder (never in the repository: it holds usernames):
+// Output goes in the data folder, never in the repository, because it holds usernames:
 //   games.jsonl   one line per game: { url, owner, tc, band, game }
-//   state.json    progress, so an interrupted run carries on
-// Run it again to resume; it stops once every band is full.
+//   state.json    progress, so an interrupted run can carry on
+// Run it again to resume. It stops once every band is full.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -57,7 +57,7 @@ const target = () => {
   return out;
 };
 
-// Opponents seen in games, with their latest rating per time class.
+// Remembers the opponents in these games, with each one's latest rating per time class.
 function learnOpponents(games, user) {
   for (const g of games) {
     for (const side of [g.white, g.black]) {
@@ -71,7 +71,7 @@ function learnOpponents(games, user) {
   }
 }
 
-// Looks at one player; makes them an owner if they fill a short bucket.
+// Looks at one player and makes them an owner if they fit a bucket that's still short.
 async function visit(user, wantTc = null) {
   const key = user.toLowerCase();
   if (state.visited[key]) return false;
@@ -102,7 +102,7 @@ async function visit(user, wantTc = null) {
   return false;
 }
 
-// The best pool candidate for the shortest bucket, if any.
+// A random pool player for the shortest bucket that has one, or null.
 function fromPool() {
   const short = target().sort((a, b) => b.short - a.short);
   for (const { tc, band } of short) {
@@ -139,7 +139,7 @@ while (target().length) {
   } else if (state.seeds.length) {
     const s = state.seeds.shift();
     if (s.titled) {
-      // Titled players aren't owners: only their opponents are used.
+      // Titled players are never owners. We only use them to find opponents.
       const key = s.user.toLowerCase();
       if (!state.visited[key]) {
         state.visited[key] = true;

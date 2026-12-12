@@ -1,6 +1,6 @@
 // Logistic regression by Newton's method, with a small ridge penalty to keep it steady.
-// Columns are standardised for the fit (except the first, the intercept), and the
-// coefficients returned are for the raw columns.
+// We standardise every column except the first (the intercept) for the fit, and return
+// coefficients for the raw columns.
 
 function solve(A, b) {
   const n = b.length;
@@ -79,9 +79,9 @@ export function logLoss(ps, ys) {
   return s / ps.length;
 }
 
-// Poisson regression with a log link (a quasi-likelihood: only the mean has to be right), by
-// Newton's method with the same ridge penalty and standardisation. For the expected loss of a
-// move, which is zero for most moves and large for a few.
+// Poisson regression with a log link, fitted the same way (Newton's method, ridge penalty,
+// standardised columns). We use it for a move's expected loss, which is zero for most moves
+// and large for a few. It's a quasi-likelihood fit: only the mean has to be right.
 export function fitLogLinear(X, y, { lambda = 1, iterations = 60, tolerance = 1e-10 } = {}) {
   const n = X.length;
   const k = X[0].length;
@@ -119,7 +119,7 @@ export function fitLogLinear(X, y, { lambda = 1, iterations = 60, tolerance = 1e
       }
     }
     for (let a = 0; a < k; a++) for (let b = 0; b < a; b++) H[a][b] = H[b][a];
-    // The penalty is scaled to the size of the losses, so it stays small.
+    // Scale the penalty to the size of the losses so it stays small.
     const lam = lambda * Math.max(ybar, 1);
     for (let j = 1; j < k; j++) {
       g[j] -= lam * beta[j];
@@ -127,7 +127,7 @@ export function fitLogLinear(X, y, { lambda = 1, iterations = 60, tolerance = 1e
       ll -= (lam / 2) * beta[j] ** 2;
     }
     const step = solve(H, g);
-    // Damped: never move more than 1 in any coefficient at once.
+    // Damped: no coefficient moves by more than 1 in one step.
     const big = Math.max(1, ...step.map(Math.abs));
     beta = beta.map((b, j) => b + step[j] / big);
     if (Math.abs(ll - last) < tolerance * Math.max(1, Math.abs(ll))) break;

@@ -1,8 +1,8 @@
-// A native Stockfish process with the same interface as engine/uci.js's Engine, so that
-// engine/analyse.js can drive it unchanged. Same settings as the extension (one thread,
+// A native Stockfish process with the same interface as Engine in engine/uci.js, so
+// engine/analyse.js can drive it unchanged. It uses the extension's settings (one thread,
 // 64 MB hash, MultiPV 3, a new game per game, "go depth D movetime 60000"), so a native build
-// of the same Stockfish gives the same lines as the browser build (checked: identical lines
-// and node counts at depth 16 on a game's positions).
+// of the same Stockfish gives the same lines as the browser build. We checked: identical
+// lines and node counts at depth 16 on a game's positions.
 
 import { spawn } from "node:child_process";
 import { parseInfo, pickLines, MAX_MOVETIME } from "../../engine/uci.js";
