@@ -54,7 +54,7 @@ a.ext::after { content: " ↗"; color: var(--faint); text-decoration: none; disp
 .topbar .brand { font-weight: 600; font-size: 13px; letter-spacing: .01em; white-space: nowrap; }
 .topbar .slash { color: var(--faint); }
 .topbar h1 { font-size: 13px; font-weight: 600; white-space: nowrap; }
-.topbar .sub { font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; margin-left: 6px; }
+.topbar .sub { font-size: 13px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; margin-left: 6px; }
 
 /* Side pane (sticky below the top bar, scrolls on its own) and main column. */
 .shell { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: calc(100vh - var(--top-h)); }
@@ -62,7 +62,7 @@ a.ext::after { content: " ↗"; color: var(--faint); text-decoration: none; disp
 .side-in { position: sticky; top: var(--top-h); height: calc(100vh - var(--top-h)); display: flex; flex-direction: column; }
 .main { min-width: 0; display: flex; flex-direction: column; }
 .main > .grow { flex: 1 0 auto; }
-.pagefoot { padding: 10px var(--gut) 14px; border-top: 1px solid var(--rule); font-size: 11px; line-height: 1.5; color: var(--dim); }
+.pagefoot { padding: 10px var(--gut) 14px; border-top: 1px solid var(--rule); font-size: 12px; line-height: 1.5; color: var(--dim); }
 
 /* A band: content with a thin line under it. */
 .band { border-bottom: 1px solid var(--rule); }
@@ -82,9 +82,9 @@ a.ext::after { content: " ↗"; color: var(--faint); text-decoration: none; disp
 .rt { font-family: var(--mono); font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
 
 /* Notes and footnotes are sentences, so never fainter than --dim. */
-.note { font-size: 12px; line-height: 1.5; color: var(--dim); max-width: 92ch; }
+.note { font-size: 13px; line-height: 1.5; color: var(--dim); max-width: 92ch; }
 .note b { color: var(--text); font-weight: 600; }
-.foot { font-size: 11px; line-height: 1.5; color: var(--dim); }
+.foot { font-size: 12px; line-height: 1.5; color: var(--dim); }
 
 /* ---- controls ------------------------------------------------------------------------------ */
 
@@ -131,7 +131,7 @@ select option { background: var(--side); color: var(--text); }
 .form button { height: 30px; }
 
 /* Square checkboxes (theater.css .toggle): an empty square, filled when checked. */
-.toggle, .check { display: inline-flex; align-items: center; gap: 6px; height: 30px; font-size: 12px; color: var(--dim); cursor: pointer; user-select: none; }
+.toggle, .check { display: inline-flex; align-items: center; gap: 6px; height: 30px; font-size: 13px; color: var(--dim); cursor: pointer; user-select: none; }
 .toggle input, .check input {
   appearance: none; margin: 0; flex: none; width: 12px; height: 12px; border: 1px solid var(--edge); border-radius: 0; background: transparent; cursor: pointer;
 }
@@ -152,7 +152,7 @@ select option { background: var(--side); color: var(--text); }
 .g .res { font: 600 11px var(--mono); grid-row: 1; }
 .g .res.win { color: var(--text); }
 .g .res.loss, .g .res.draw { color: var(--faint); }
-.g .opp { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.g .opp { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .g .tc { font: 11px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; text-align: right; }
 .g .date { grid-column: 2 / 4; font: 10px var(--mono); color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -174,7 +174,7 @@ select option { background: var(--side); color: var(--text); }
 /* A level in words (ui/verdict.js levelPhrase): the Theater's tag, then the rest of the phrase.
    <span class="level unusual"><span class="tag lvl-unusual">Unusual</span> for this rating</span>
    shows as [UNUSUAL] for this rating, and its textContent reads as a sentence. */
-.level { display: inline-flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--dim); white-space: nowrap; }
+.level { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; color: var(--dim); white-space: nowrap; }
 .level > .tag { vertical-align: 0; }
 
 /* Move marks (ui/game.js) in their own colours, always with the word. */
@@ -210,14 +210,14 @@ select option { background: var(--side); color: var(--text); }
 .lockbox p { margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
 .lockbox p + p { color: var(--dim); }
 /* Live-game lock for pages that stay usable (popup.css .lockline): a bar. */
-.lockbar { padding: 8px var(--gut); font-size: 12px; color: var(--text); background: var(--warn-wash); border-bottom: 1px solid var(--rule); border-left: 2px solid var(--warn); }
+.lockbar { padding: 8px var(--gut); font-size: 13px; color: var(--text); background: var(--warn-wash); border-bottom: 1px solid var(--rule); border-left: 2px solid var(--warn); }
 .lockbar strong { font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--warn); margin-right: 6px; }
 
 /* Errors: the sentence in text colour, a red edge (popup.css .err). */
-.err { padding: 6px var(--gut); font-size: 12px; color: var(--text); border-left: 2px solid var(--crit); border-bottom: 1px solid var(--rule); }
+.err { padding: 6px var(--gut); font-size: 13px; color: var(--text); border-left: 2px solid var(--crit); border-bottom: 1px solid var(--rule); }
 
 /* Nothing here yet (theater.css readout "NO GAME LOADED"). */
-.empty { padding: 18px var(--gut); color: var(--dim); font-size: 12px; line-height: 1.5; }
+.empty { padding: 18px var(--gut); color: var(--dim); font-size: 13px; line-height: 1.5; }
 .empty .what { display: block; margin-bottom: 4px; font: 600 11px var(--mono); letter-spacing: .06em; color: var(--text); }
 
 /* One line of progress or status, in mono (theater.css .status). */
@@ -243,8 +243,8 @@ body[data-engine="on"] .meter > span { background: var(--text); }
 
 /* Key-value lists: label left in sans, value right in mono (ui/verdict.js kvList builds dl.kv). */
 .kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0; }
-.kv dt { padding: 4px 0; color: var(--dim); font-size: 12px; border-bottom: 1px solid var(--hair); }
-.kv dd { padding: 4px 0 4px 12px; text-align: right; font: 12px var(--mono); font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--hair); white-space: nowrap; }
+.kv dt { padding: 4px 0; color: var(--dim); font-size: 13px; border-bottom: 1px solid var(--hair); }
+.kv dd { padding: 4px 0 4px 12px; text-align: right; font: 13px var(--mono); font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--hair); white-space: nowrap; }
 
 /* ---- tables ------------------------------------------------------------------------------- */
 
@@ -285,7 +285,7 @@ details.fold > summary:hover { color: var(--text); }
 details.fold > summary .count { color: var(--faint); font-variant-numeric: tabular-nums; }
 
 /* Comparison table (ui/verdict.js statsTable): this game / typical / vs typical. */
-.signals { width: 100%; border-collapse: collapse; font-size: 12px; }
+.signals { width: 100%; border-collapse: collapse; font-size: 13px; }
 .signals th {
   text-align: right; padding: 0 0 4px 10px; white-space: nowrap; border-bottom: 1px solid var(--rule);
   font: 600 10px/14px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint);
@@ -298,17 +298,17 @@ details.fold > summary .count { color: var(--faint); font-variant-numeric: tabul
 .signals tr.extra td { color: var(--dim); }
 .signals tr.extra td:nth-child(2) { color: var(--text); }
 /* Words that go with a value (move-time variety under 0.5 bits: "very even move times"). */
-.signals td .vnote { display: block; margin-top: 1px; font: 400 11px/1.3 var(--sans); color: var(--dim); white-space: nowrap; }
+.signals td .vnote { display: block; margin-top: 1px; font: 400 12px/1.3 var(--sans); color: var(--dim); white-space: nowrap; }
 
 /* A level with its sample size, then the combined score in a sentence, then notes. */
 .headline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 30px; margin-top: 4px; }
-.headline .level { font-size: 12px; }
+.headline .level { font-size: 13px; }
 .vtext { font: 400 10px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--dim); font-variant-numeric: tabular-nums; }
 .vtext.shift { padding-left: 6px; border-left: 2px solid var(--shift); color: var(--text); }
-.vsum { margin: 2px 0 8px; font-size: 12px; line-height: 1.45; color: var(--dim); }
+.vsum { margin: 2px 0 8px; font-size: 13px; line-height: 1.45; color: var(--dim); }
 .vsum b { color: var(--text); font-weight: 600; }
 .notes { list-style: none; margin: 10px 0 0; padding: 0; }
-.notes li { padding: 5px 0; font-size: 12px; line-height: 1.45; color: var(--dim); border-top: 1px solid var(--hair); }
+.notes li { padding: 5px 0; font-size: 13px; line-height: 1.45; color: var(--dim); border-top: 1px solid var(--hair); }
 .notes li.pattern { color: var(--text); }
 .notes .tag { margin-right: 2px; }
 
