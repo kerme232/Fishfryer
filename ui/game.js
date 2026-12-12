@@ -7,6 +7,7 @@
 
 import * as api from "../api/chesscom.js";
 import { LockClient } from "../shared/lock-client.js";
+import { lockTag, lockHeading, lockUntil } from "../shared/lock-core.js";
 import { pickArchives, monthOf } from "../shared/bans-core.js";
 import { parseGame, positionsOf } from "../forensics/pgn.js";
 import { moveStats, sideTotals } from "../forensics/moves.js";
@@ -42,10 +43,11 @@ lock.onChange((l) => {
   if (l.locked) engine.kill();
   $("app").hidden = l.locked;
   $("lock").hidden = !l.locked || !!l.pending;
+  $("lockHead").textContent = lockHeading(l);
   $("lockText").textContent = lockReason(l);
   // Say what really happens after the game: only a running analysis carries on.
-  $("lockMore").textContent = runText("carries on by itself once the game is over")
-    || "Nothing is running: the engine is off. This page comes back as you left it once the game is over.";
+  $("lockMore").textContent = runText(`carries on by itself ${lockUntil(l)}`)
+    || `Nothing is running: the engine is off. This page comes back as you left it ${lockUntil(l)}.`;
   showProgress();
 });
 addEventListener("pagehide", () => engine.kill());
@@ -393,7 +395,7 @@ function showProgress() {
     engineTag.textContent = "CHECKING…";
     engineTag.className = "stag";
   } else if (lock.locked) {
-    engineTag.textContent = "LOCKED • LIVE GAME";
+    engineTag.textContent = lockTag(lock.lock);
     engineTag.className = "stag locked";
   } else {
     engineTag.textContent = "IDLE • READY";

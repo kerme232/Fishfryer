@@ -61,6 +61,12 @@ export const REASON_TEXT = {
   checking: "checking a chess.com tab that was open before FishFryer started",
 };
 
+// The short words for a lock, the same on every page: the status tag, the heading of the lock
+// box, and when things carry on. If the background isn't answering there may be no game at all.
+export const lockTag = (lock) => (lock && lock.error ? "LOCKED • NO ANSWER" : "LOCKED • LIVE GAME");
+export const lockHeading = (lock) => (lock && lock.error ? "LOCKED • NO ANSWER" : "LOCKED • LIVE GAME ON SCREEN");
+export const lockUntil = (lock) => (lock && lock.error ? "once FishFryer can confirm that no live game is on screen" : "once the game is over");
+
 export function describeLock(lock) {
   if (!lock) return "Checking…";
   if (!lock.locked) return "No live game on screen.";
