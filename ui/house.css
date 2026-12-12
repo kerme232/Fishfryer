@@ -88,19 +88,22 @@ a.ext::after { content: " ↗"; color: var(--faint); text-decoration: none; disp
 
 /* ---- controls ------------------------------------------------------------------------------ */
 
-button, a.button {
+/* Buttons: filled grey with a darker edge along the bottom; pressing nudges them down. The
+   base rules sit in :where() so that any class (list rows, toggles) overrides them. As in
+   theater.css and popup.css. */
+:where(button, a.button) {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  background: transparent; border: 1px solid var(--edge); border-radius: var(--r); cursor: pointer;
-  height: 26px; padding: 0 10px; font-size: 12px; color: var(--text); text-decoration: none; white-space: nowrap;
-} /* as in theater.css and popup.css */
-button:hover, a.button:hover { background: var(--row); }
-button:disabled { color: var(--faint); border-color: var(--rule); background: transparent; cursor: default; }
-/* The main action: blue, with a darker edge along the bottom that flattens when pressed (as in popup.css). */
-button.primary { border: 1px solid var(--accent); border-bottom: 3px solid var(--accent-edge); background: var(--accent); color: var(--on-accent); font-weight: 600; }
-button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); border-bottom-color: var(--accent-edge); }
-button.primary:active { border-bottom-width: 1px; }
-button.primary:disabled { background: transparent; border-color: var(--rule); color: var(--faint); }
-button.sq { width: 26px; padding: 0; font-variant-numeric: tabular-nums; }
+  background: var(--btn); border: 0; border-bottom: 2px solid var(--btn-edge); border-radius: var(--r); cursor: pointer;
+  height: 28px; padding: 0 12px; font-size: 12px; font-weight: 600; color: var(--text); text-decoration: none; white-space: nowrap;
+}
+:where(button:hover, a.button:hover) { background: var(--btn-hover); }
+:where(button:active, a.button:active) { transform: translateY(1px); }
+:where(button:disabled) { color: var(--faint); background: var(--side); border-bottom-color: transparent; cursor: default; transform: none; }
+/* The main action: blue, with a darker blue edge (as in popup.css). */
+button.primary { background: var(--accent); border-bottom-color: var(--accent-edge); color: var(--on-accent); }
+button.primary:hover { background: var(--accent-hover); }
+button.primary:disabled { background: var(--side); border-bottom-color: transparent; color: var(--faint); }
+button.sq { width: 28px; padding: 0; font-variant-numeric: tabular-nums; }
 
 /* Text inputs and selects: canvas field, 1px edge, mono text. */
 input[type="text"], input[type="search"], input:not([type]), select {
@@ -148,6 +151,7 @@ select option { background: var(--side); color: var(--text); }
   width: 100%; height: auto; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; grid-template-rows: auto auto;
   column-gap: 6px; row-gap: 1px; align-items: center; justify-content: stretch; text-align: left; white-space: normal;
   border: 0; border-left: 2px solid transparent; border-radius: 0; padding: 5px var(--gut-side) 5px 8px; background: transparent;
+  font-weight: 400;
 }
 .g:hover { background: var(--row); }
 .g[aria-current="true"] { background: var(--row); border-left-color: var(--text); }

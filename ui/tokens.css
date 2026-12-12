@@ -25,6 +25,10 @@
   --freeze: #9d7cf0;   /* FREEZE: a long think (violet: blue is the main button) */
   --shift: #00a888;    /* SHIFT: a sudden lasting improvement */
   --plateau: #cfc8c0;  /* 3-8 s runs */
+  /* other buttons: filled grey with a dark edge along the bottom (text 9.3:1) */
+  --btn: #45403c;
+  --btn-hover: #514b46;
+  --btn-edge: #1f1d1b;
   /* the main action on a screen: one blue button, white words (4.97:1; hover 4.7:1) */
   --accent: #2f6fc8;
   --accent-hover: #3373cc;
