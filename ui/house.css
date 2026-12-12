@@ -311,11 +311,24 @@ details.fold > summary .count { color: var(--faint); font-variant-numeric: tabul
 .signals td .vnote { display: block; margin-top: 1px; font: 400 12px/1.3 var(--sans); color: var(--dim); white-space: nowrap; }
 
 /* A level with its sample size, then the combined score in a sentence, then notes. */
-.headline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 30px; margin-top: 4px; }
-.headline .level { font-size: 13px; }
+/* The level as a banner: the level word in bold, then the sample size. Unusual and very
+   unusual get an amber or red tint and a round "!" before the words. */
+.headline {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 40px; margin-top: 10px;
+  padding: 7px 12px; border-radius: var(--r-card); background: var(--row);
+}
+.headline .level { font-size: 14px; }
+.headline .level > .tag { padding: 0; border: 0; background: none; font: 700 16px/1.25 var(--sans); color: var(--text); vertical-align: 0; }
+.headline:has(.level.unusual) { background: var(--warn-tint); }
+.headline:has(.level.very-unusual) { background: var(--crit-tint); }
+.headline:has(.level.unusual, .level.very-unusual)::before {
+  content: "!"; flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  font: 800 14px/1 var(--sans); color: var(--on-accent); background: var(--crit);
+}
+.headline:has(.level.unusual)::before { color: var(--btn-edge); background: var(--warn); }
 .vtext { font: 400 12px var(--sans); color: var(--dim); font-variant-numeric: tabular-nums; }
 .vtext.shift { padding-left: 6px; border-left: 2px solid var(--shift); color: var(--text); }
-.vsum { margin: 2px 0 8px; font-size: 13px; line-height: 1.45; color: var(--dim); }
+.vsum { margin: 10px 0 8px; font-size: 13px; line-height: 1.5; color: var(--dim); }
 .vsum b { color: var(--text); font-weight: 600; }
 .notes { list-style: none; margin: 10px 0 0; padding: 0; }
 .notes li { padding: 5px 0; font-size: 13px; line-height: 1.45; color: var(--dim); border-top: 1px solid var(--hair); }

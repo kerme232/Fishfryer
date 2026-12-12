@@ -25,10 +25,14 @@
 
 /* ---- the two player cards ------------------------------------------------------------------ */
 
-.card { padding: 10px var(--gut) 12px; min-width: 0; }
-.phead { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
-.phead .sw { align-self: center; }
-.phead .pname { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Each player in a panel with rounded corners, side by side on a wide screen. */
+.sides { gap: 12px; padding: 12px var(--gut); }
+.sides > * + * { border-top: 0; }
+.card { padding: 14px 16px 16px; min-width: 0; background: var(--side); border-radius: var(--r-card); }
+.phead { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.phead .sw { align-self: center; width: 16px; height: 16px; border-radius: 3px; }
+.phead .pname { font-weight: 700; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phead .rt { font-size: 15px; color: var(--dim); }
 .phead .tag { align-self: center; }
 .phead .subject { flex: none; }
 .card .signals { margin-top: 4px; max-width: 640px; }
@@ -39,10 +43,9 @@
 .card > .foot { margin-top: 8px; }
 .links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 13px; }
 
-/* Cards side by side once each can be about 420px wide: a thin line between, no boxes. */
+/* Cards side by side once each can be about 420px wide. */
 @media (min-width: 1100px) {
   .sides { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .sides > * + * { border-top: 0; border-left: 1px solid var(--rule); }
 }
 
 /* ---- reading this ------------------------------------------------------------------------- */
