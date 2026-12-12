@@ -1,15 +1,15 @@
-// Board sounds for replaying finished games. They are made on the spot with the Web Audio
-// API (FishFryer ships no sound files): a wooden knock for a move, a sharper double knock for
-// a capture, two knocks for castling, a knock with a bright ping for check, a knock with two
-// rising notes for a promotion, and a soft two-note chime when the game is over.
+// Board sounds for replaying finished games. FishFryer ships no sound files, so we make them
+// on the spot with the Web Audio API: a wooden knock for a move, a sharper double knock for a
+// capture, two knocks for castling, a knock and a bright ping for check, a knock and two
+// rising notes for a promotion, and a soft two-note chime when the game ends.
 //
-// Each sound is computed once, as samples, the first time a sound plays. A sound that comes
-// less than 45 ms after the last one is skipped, so holding an arrow key doesn't pile up.
+// We compute every sound once, as samples, the first time any sound plays. A sound less than
+// 45 ms after the previous one is skipped, so holding an arrow key doesn't pile them up.
 
 export const SOUNDS = ["move", "capture", "castle", "check", "promote", "end"];
 
-// The sound for a played move, from its SAN: check first (it matters most), then castling,
-// promotion, capture, and an ordinary move.
+// Picks the sound for a move from its SAN. Check wins (it matters most), then castling,
+// promotion, capture, and last a plain move.
 export function soundOf(san) {
   const s = String(san || "");
   if (/[+#]$/.test(s)) return "check";
@@ -19,7 +19,7 @@ export function soundOf(san) {
   return "move";
 }
 
-// Small seeded generator: the same noise every time, so every knock sounds the same.
+// Seeded random numbers: the same noise every time, so every knock sounds the same.
 function mulberry32(seed) {
   let a = seed >>> 0;
   return () => {
@@ -31,7 +31,7 @@ function mulberry32(seed) {
   };
 }
 
-// A piece set down on a wooden board: a short click of noise and a few damped resonances of
+// A piece set down on a wooden board: a short click of noise plus a few fading resonances of
 // a small wooden body, from a low thump to a bright tick. pitch scales every resonance;
 // bright scales the upper ones and the click.
 function knock(out, sr, at, { pitch = 1, bright = 1, level = 1, seed = 1 } = {}) {
@@ -53,7 +53,7 @@ function knock(out, sr, at, { pitch = 1, bright = 1, level = 1, seed = 1 } = {})
     let v = 0;
     for (const [f, a, tau] of modes) v += a * Math.exp(-t / tau) * Math.sin(2 * Math.PI * f * t);
     const n = rnd() * 2 - 1;
-    hp = 0.55 * (hp + n - prev); // a one-pole high-pass: the click is all edge, no rumble
+    hp = 0.55 * (hp + n - prev); // one-pole high-pass filter: a sharp click with no rumble
     prev = n;
     v += 0.6 * bright * hp * Math.exp(-t / 0.0022);
     out[start + i] += level * Math.min(1, t / 0.0006) * v; // a 0.6 ms attack, so it doesn't pop
@@ -113,7 +113,7 @@ const RECIPES = {
   },
 };
 
-// The samples of one sound, peaking at 0.9.
+// Renders one sound as samples, scaled so its peak is 0.9.
 export function render(kind, sampleRate) {
   const r = RECIPES[kind];
   const out = new Float32Array(Math.ceil(r.seconds * sampleRate));
@@ -137,8 +137,7 @@ export class Sounds {
     this.lastAt = 0;
   }
 
-  // Every sound that plays is also announced as a "fishfryer:sound" event (detail: { kind }),
-  // which the tests listen for.
+  // Each sound that plays also fires a "fishfryer:sound" event (detail: { kind }) for the tests.
   play(kind, { volume = 1 } = {}) {
     if (!this.enabled || !RECIPES[kind]) return;
     const now = performance.now();
@@ -175,7 +174,7 @@ export class Sounds {
     }
   }
 
-  // The killswitch: nothing more plays until the next move after it lifts.
+  // For the killswitch: no more sound until the first move after it lifts.
   silence() {
     if (this.ctx && this.ctx.state === "running") this.ctx.suspend().catch(() => {});
   }

@@ -12,7 +12,7 @@
   <script type="module" src="game.js"></script>
 </head>
 <body data-engine="off">
-  <!-- A live game on screen: the engine is killed and the page hides behind this box. -->
+  <!-- Shown when a live game is on screen: the engine is killed and this box covers the page. -->
   <div id="lock" class="lock" role="alert" hidden>
     <div class="lockbox">
       <div class="lockhead">LOCKED · LIVE GAME ON SCREEN</div>
@@ -67,7 +67,7 @@
             <p id="opening" class="opening"></p>
           </section>
 
-          <!-- The engine run: depth, start / continue / stop, progress in positions. -->
+          <!-- Engine run: depth, start/continue/stop, and progress counted in positions. -->
           <section class="band run" aria-label="Engine">
             <div class="runrow">
               <label class="depth"><span class="lbl">Depth</span>
@@ -86,7 +86,7 @@
             <p id="announce" class="sr" aria-live="polite"></p>
           </section>
 
-          <!-- Each player compared with what's typical for their rating, once every position is analysed. -->
+          <!-- Once every position is analysed: each player against what's typical for their rating. -->
           <div class="sides">
             <section class="card" id="verdictW" aria-label="White"></section>
             <section class="card" id="verdictB" aria-label="Black"></section>

@@ -1,12 +1,11 @@
 /* FishFryer's colours and fonts, shared by every screen: the Replay Theater, the toolbar
    popup, and the pages in the house style (house.css). Each screen's own sheet sets its base
-   font size and lays itself out; only the tokens live here, so a colour changes everywhere at
-   once.
+   font size and layout. Only the tokens live here, so a colour changes everywhere at once.
 
    Contrast (WCAG, measured on --canvas #121214 / --side #18181b / --row #222226):
      --text 14.7 / 13.9 / 12.4      --dim 7.3 / 6.9 / 6.2      --faint 5.5 / 5.2 / 4.6
-   so every grey that carries words passes 4.5:1. --edge, --rule and --off are for lines,
-   dashes and empty cells only, never for anything a reader has to read. */
+   so every grey used for words passes 4.5:1. --edge, --rule and --off are only for lines,
+   dashes and empty cells, never for anything someone has to read. */
 
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/JetBrainsMono-400.woff2) format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/JetBrainsMono-600.woff2) format("woff2"); }
@@ -17,23 +16,23 @@
   --canvas: #121214;   /* page background, inputs */
   --side: #18181b;     /* side panes, sticky heads, dialogs */
   --row: #222226;      /* hover and selected rows */
-  --rule: #27272a;     /* every hairline between regions */
+  --rule: #27272a;     /* thin lines between regions */
   --edge: #3f3f46;     /* borders of controls and neutral tags */
   /* inks */
   --text: #e4e4e7;     /* text and values */
   --dim: #a1a1aa;      /* secondary text; sentences */
   --faint: #8a8a93;    /* labels, units, repeated meta */
-  /* what a move was (the same hue means the same thing on every screen) */
+  /* move marks (each hue means the same thing on every screen) */
   --only: #e76624;     /* ONLY: only one move kept the balance */
   --freeze: #338ced;   /* FREEZE: a long think */
   --shift: #00a888;    /* SHIFT: a sudden lasting improvement */
   --plateau: #a1a1aa;  /* 3-8 s runs */
   /* states: levels and the system */
-  --ok: #4fb88a;       /* IDLE • READY, and nothing else */
+  --ok: #4fb88a;       /* IDLE • READY only */
   --warn: #fbb315;     /* UNUSUAL level; LOCKED */
   --crit: #dc3c3d;     /* VERY UNUSUAL level; errors */
-  /* literals the Theater and popup use, named */
-  --hair: #1f1f23;     /* row hairline inside tables */
+  /* fixed values the Theater and popup use, given names here */
+  --hair: #1f1f23;     /* thin row lines inside tables */
   --cur: #34343b;      /* the current row */
   --off: #52525b;      /* dashes and empty cells */
   --bright: #fafafa;   /* primary button hover */

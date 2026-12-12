@@ -1,9 +1,9 @@
-/* Replay Theater: a fixed-height three-pane workstation.
-   Rules: the page never scrolls (only the game list and the move table do); hairline
-   dividers instead of boxes; corners of 3px at most; no shadows, no gradients, no pills;
-   every number in a monospaced font with tabular figures. */
+/* Replay Theater: a fixed-height workstation with three panes.
+   Rules: the page never scrolls (only the game list and the move table do). Thin dividers
+   instead of boxes, corners of 3px at most, no shadows, gradients or pills. Every number is
+   in a monospaced font with tabular figures. */
 
-/* Colours and fonts: ui/tokens.css (shared with the popup and the analysis pages). */
+/* Colours and fonts come from ui/tokens.css (shared with the popup and the analysis pages). */
 :root { font: 13px/1.35 var(--sans); }
 
 * { box-sizing: border-box; }
@@ -88,7 +88,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .players button { width: 100%; display: flex; justify-content: space-between; border: 0; border-radius: 0; padding: 6px 10px; text-align: left; }
 .players .count { font-family: var(--mono); color: var(--faint); font-variant-numeric: tabular-nums; }
 
-/* Square status tags: a label always, colour only on the edge. */
+/* Square status tags: always a label, with colour only on the edge. */
 .tag {
   display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .03em; line-height: 14px;
   padding: 0 4px; border: 1px solid var(--edge); border-radius: 2px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums;
@@ -110,10 +110,10 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .sq.light { background: #eeeed2; }
 .sq.dark { background: #769656; }
 .sq.last::before { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 51, .5); animation: sq-in .16s ease-out; }
-/* A king in check: a red square under it that flashes as the check lands; deeper red for mate. */
+/* A king in check sits on a red square that flashes as the check lands. Mate is a deeper red. */
 .sq.check::after { content: ""; position: absolute; inset: 0; background: rgba(220, 60, 61, .55); animation: check-in .5s ease-out; }
 .sq.mate::after { background: rgba(220, 60, 61, .85); }
-/* Layers: square marks, then pieces, then coordinates, then a piece in flight, then the result. */
+/* Stacking order, bottom to top: square marks, pieces, coordinates, a moving piece, the result. */
 .sq img { position: relative; z-index: 1; display: block; width: 100%; height: 100%; pointer-events: none; will-change: transform; }
 .sq img.ghost { position: absolute; inset: 0; }
 .sq img.moving { z-index: 3; }
@@ -157,7 +157,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .transport .grow { flex: 1 1 0; }
 .transport .keys { font-size: 10px; font-family: var(--mono); margin-right: 8px; white-space: nowrap; }
 .transport > * { flex-shrink: 0; }
-/* Under about 1360 px the transport has no room for the key hint (the buttons' titles say it). */
+/* Below about 1360 px there's no room for the key hint (the button titles still give it). */
 @media (max-width: 1359px) { .transport .keys { display: none; } }
 #plyText { font-size: 11px; min-width: 72px; text-align: right; }
 
@@ -170,7 +170,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 
 /* ---- center: telemetry -------------------------------------------------------------------- */
 
-/* The board gives up about 45 px to the timeline: taller tracks, and room around them. */
+/* The board gives about 45 px to the timeline, for taller tracks and room around them. */
 .telemetry { border-top: 1px solid var(--rule); flex: none; padding-bottom: 10px; }
 .thead { display: flex; align-items: center; gap: 12px; height: 24px; padding: 0 12px; border-bottom: 1px solid var(--rule); margin-bottom: 8px; }
 .readout { flex: 1; min-width: 0; font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -261,7 +261,7 @@ dialog::backdrop { background: rgba(9, 9, 11, .72); }
 
 /* ---- lock -------------------------------------------------------------------------------- */
 
-/* Amber, as on every screen: a live game pauses FishFryer; it is not an error. */
+/* Amber, as on every screen: a live game pauses FishFryer, it isn't an error. */
 .lock { position: fixed; inset: 0; display: grid; place-items: center; background: var(--canvas); z-index: 10; }
 .lockbox { width: min(460px, calc(100vw - 40px)); border: 1px solid var(--warn-edge); border-left: 2px solid var(--warn); background: var(--side); padding: 12px 16px; }
 .lockhead { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--warn); }

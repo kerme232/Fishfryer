@@ -1,10 +1,9 @@
-// Game analysis page: pick one of a player's finished games, run Stockfish over every
-// position, show what each move cost, and once every position is done, compare each
-// player's numbers with what's typical for their rating.
+// Game analysis page: pick a finished game, and we run Stockfish over every position and show
+// what each move cost. Once every position is done, we compare each player's numbers with
+// what's typical for their rating.
 //
-// The engine lives in this tab only. A live game anywhere on chess.com kills it at
-// once and hides the page (lock.onChange below); the analysis resumes from the same
-// position afterwards.
+// The engine runs in this tab only. A live game anywhere on chess.com kills it at once and
+// hides the page (lock.onChange below). Afterwards the analysis resumes from the same position.
 
 import * as api from "../api/chesscom.js";
 import { LockClient } from "../shared/lock-client.js";
@@ -25,7 +24,7 @@ import { analysisKey, getAnalysis, putAnalysis, analysedGame } from "../api/cach
 
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
-api.useLock(lock); // every chess.com request waits for, and is cancelled by, the live-game lock
+api.useLock(lock); // every chess.com request waits for the live-game lock and is cancelled by it
 const engine = new Engine();
 const NO_BOOK = { plies: 0, opening: "" };
 const DEPTH_NAME = Object.fromEntries(Object.entries(DEPTHS).map(([k, d]) => [d, k[0].toUpperCase() + k.slice(1)]));
@@ -33,7 +32,7 @@ const state = {
   user: "", list: [], listing: 0,
   game: null, json: null, book: NO_BOOK,
   key: "", depth: 0, positions: [], // the chosen depth: what Analyse / Continue fills in
-  alt: null, // { depth, positions }: a complete analysis at another depth, shown until the chosen one is complete
+  alt: null, // { depth, positions }: a complete analysis at another depth, shown until the chosen one is done
   run: null, titles: {}, lookup: null, said: "", loading: false,
 };
 
@@ -44,7 +43,7 @@ lock.onChange((l) => {
   $("app").hidden = l.locked;
   $("lock").hidden = !l.locked || !!l.pending;
   $("lockText").textContent = lockReason(l);
-  // Say what will really happen once the game is over: only a running analysis carries on.
+  // Say what really happens after the game: only a running analysis carries on.
   $("lockMore").textContent = runText("carries on by itself once the game is over")
     || "Nothing is running: the engine is off. This page comes back as you left it once the game is over.";
   showProgress();
@@ -60,7 +59,7 @@ setInterval(() => {
   }
 }, 200);
 
-// "The analysis of White vs Black stopped at position n of N and <then>." while a run is going.
+// While a run is going: "The analysis of White vs Black stopped at position n of N and <then>."
 function runText(then) {
   const run = state.run;
   if (!run) return "";
@@ -114,8 +113,8 @@ function monthsText(games) {
   return `${lm} ${ly}–${hm} ${hy}`;
 }
 
-// save: the user typed this name (it becomes "you" for the popup and the overview); a name
-// that came with a link is never saved.
+// save: the user typed this name, so it becomes "you" in the popup and the overview. Names
+// that came with a link are never saved.
 async function listGames(user, { gameUrl = "", end = 0, save = false } = {}) {
   const token = ++state.listing;
   const still = () => token === state.listing;
@@ -140,8 +139,8 @@ async function listGames(user, { gameUrl = "", end = 0, save = false } = {}) {
       pickStatus(`chess.com has no player named “${user}”.`, true);
       return;
     }
-    // The two latest months, plus the month of a game we were sent to (and the one after,
-    // in case it ended right at a month boundary).
+    // The two latest months, plus the month of a game we were linked to (and the month after,
+    // in case it ended right at the boundary).
     let urls = pickArchives(archives, 2);
     if (end) {
       const d = new Date(end * 1000);
@@ -235,7 +234,7 @@ async function selectGame(json) {
 
   $("empty").hidden = true;
   $("game").hidden = false;
-  // Nothing of the previous game stays on screen while this one loads.
+  // Clear the previous game off the screen while this one loads.
   for (const id of ["verdictW", "verdictB", "howto", "rates", "basis", "opening", "progressText", "progressCount"]) $(id).replaceChildren();
   $("moves").tBodies[0].replaceChildren();
   $("bar").style.width = "0";
@@ -278,10 +277,10 @@ async function loadSaved() {
   if (!still()) return;
   state.positions = saved ? saved.positions : [];
   state.alt = null;
-  // Analyses saved before the player overview existed carry no game: add it once.
+  // Saves from before the player overview have no game attached, so add it once.
   if (saved && saved.complete && !saved.game) putAnalysis({ key, positions: saved.positions, complete: true, game: state.json }).catch(() => {});
   if (!isDone(state.positions)) {
-    // A complete analysis at another depth (a Replay Theater scan, say) shows at once.
+    // A complete analysis at another depth (from a Replay Theater scan, say) shows right away.
     const other = await analysedGame(game.id).catch(() => null);
     if (!still()) return;
     if (other && other.depth !== depth && isDone(other.analysis.positions)) state.alt = { depth: other.depth, positions: other.analysis.positions };
@@ -293,8 +292,8 @@ async function loadSaved() {
   lookUpTitles(game);
 }
 
-// Titled players are never judged: look both players up on chess.com (cached), as the Replay
-// Theater does, and draw again if that changes anything.
+// Titled players are never judged. Like the Replay Theater, we look both players up on
+// chess.com (cached) and redraw if that changes anything.
 function lookUpTitles(game) {
   if (state.lookup) state.lookup.abort();
   const controller = new AbortController();
@@ -369,8 +368,8 @@ function setRunning(running) {
 
 // ---- drawing ----------------------------------------------------------------------
 
-// What the page shows: the chosen depth, or while that isn't complete (and isn't running),
-// a complete analysis at another depth.
+// What the page shows: the chosen depth, or a complete analysis at another depth while the
+// chosen one is unfinished and not running.
 function shown() {
   if (!state.run && state.alt && !isDone(state.positions)) return state.alt;
   return { depth: state.depth, positions: state.positions };
@@ -453,7 +452,7 @@ function links(player, complete) {
     el("a", { className: "ext", href: `https://www.chess.com/member/${encodeURIComponent(player.name)}`, target: "_blank", rel: "noopener noreferrer", textContent: "chess.com profile" }));
 }
 
-// Label (plain words, then the Replay Theater's code), value; title explains.
+// Rows of [label in plain words, the Replay Theater's code, value, hover text].
 function kv(rows) {
   const dl = el("dl", { className: "kv" });
   for (const [label, code, value, title] of rows) {
@@ -465,8 +464,8 @@ function kv(rows) {
 // "Combined score +2.4 SD: about 1 in 120 ordinary rapid players rated 1180 score this high or higher in a game."
 const zLine = (a) => zSentence(a.z, a.rarity, `ordinary ${state.game.timeClass ? `${state.game.timeClass} ` : ""}players rated ${a.player.rating}`);
 
-// The clock: usual time on easy moves, hard only-moves found, freezes (the Replay Theater's
-// FREEZE: 45 s or more and at least 4 times the player's usual time).
+// Clock numbers: usual time on easy moves, hard only-moves found, and freezes (FREEZE in the
+// Replay Theater: 45 s or more and at least 4 times the player's usual time).
 function clockPart(a, anom, color) {
   const tc = state.game.timeControl;
   if (!tc || tc.kind !== "live") return el("p", { className: "foot", textContent: "Daily game: no clock times." });
@@ -491,7 +490,7 @@ function notesPart(a) {
   return items.length ? el("ul", { className: "notes" }, ...items) : "";
 }
 
-// Complete: compared with the rating (or, if not judged, the player's own numbers and why).
+// Fully analysed: compared with the rating, or if not judged, the player's own numbers and why.
 function verdictCard(target, color, a, anom) {
   const game = state.game;
   const player = a.player;
@@ -523,7 +522,7 @@ function verdictCard(target, color, a, anom) {
   target.replaceChildren(...parts);
 }
 
-// Not complete yet: the numbers so far, nothing compared.
+// Not finished yet: show the numbers so far without comparing them.
 function pendingCard(target, color, player, stats, done, total) {
   const totals = sideTotals(stats, color);
   const parts = [

@@ -1,12 +1,12 @@
-// Replay Theater: a fixed-height forensics workstation for one player's finished games.
+// Replay Theater: a fixed-height workstation for checking one player's finished games.
 //
 //   left    archive scanner: the player's latest finished games, each analysed once
-//   center  board with player bars, transport, and three telemetry tracks on one ply axis
+//   center  board with player bars, playback controls, and three telemetry tracks on one ply axis
 //   right   this game's numbers against the player's rating, and the move table
 //
-// Finished games only. While a live game is on screen the page hides, playback stops (and
-// stays stopped), and the engine is switched off; a scan carries on once the game is over.
-// The board only ever shows moves that were played: the engine's choice is text.
+// Finished games only. While a live game is on screen, the page hides, playback stops and
+// stays stopped, and the engine is switched off. A scan carries on once the game is over.
+// The board only ever shows moves that were played; the engine's choice is shown as text.
 
 import * as api from "../api/chesscom.js";
 import { lookUp, knownTitles } from "../api/profiles.js";
@@ -30,14 +30,14 @@ import { zText, rarityText, rarityShort, iprText, bits, bitsText, bitsWords, BIT
 
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
-api.useLock(lock); // every chess.com request waits for, and is cancelled by, the live-game lock
+api.useLock(lock); // every chess.com request waits for the live-game lock and is cancelled by it
 const engine = new Engine();
 const sounds = new Sounds();
 
 const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const PACE_MS = 700; // per ordinary move
-const REAL_TIME_CAP = 15; // seconds: an anomaly's think is replayed for at most this long
-const MIN_HOLD = 1.5; // seconds: and at least this long
+const REAL_TIME_CAP = 15; // seconds: the longest we replay an anomaly's think
+const MIN_HOLD = 1.5; // seconds: and the shortest
 const AFTER_STOP_MS = 1600;
 const END_OF_GAME_MS = 2000;
 
@@ -59,7 +59,7 @@ const state = {
   sound: true,
   scan: null,
   tc: "", // the time class the last scan read (pooled numbers are for one time class)
-  ipr: new Map(), // performance ratings, by the games' ids
+  ipr: new Map(), // performance ratings, keyed by the games' ids
   board: null,
   telemetry: null,
 };
@@ -119,7 +119,7 @@ lock.onChange((l) => {
   $("app").hidden = l.locked;
   $("lock").hidden = !l.locked || !!l.pending;
   $("lockText").textContent = describeLock(l);
-  // Say what will really happen once the game is over: only a running scan carries on.
+  // Say what really happens after the game: only a running scan carries on.
   $("lockMore").textContent = state.scan
     ? "The engine is off and playback is stopped. The scan carries on by itself once the game is over; playback stays paused."
     : "Nothing is running: the engine is off and playback is stopped. Once the game is over, everything is as you left it.";
@@ -148,7 +148,7 @@ function pause(note = "") {
   $("playText").textContent = "Play";
   $("playIcon").setAttribute("d", "M5 3v10l8-5z");
   if (row() && (was || note)) {
-    setPly(state.ply); // drop any half-run think
+    setPly(state.ply); // drop any think still running
     if (note) showNote(note);
   }
 }
@@ -194,8 +194,8 @@ function tick() {
   }
 }
 
-// Before an anomaly the mover's clock runs down for `hold` seconds: in real time when the
-// whole think fits, sped up to fit when it doesn't.
+// Before an anomaly, the mover's clock runs down for `hold` seconds. It runs in real time if
+// the whole think fits, and faster if it doesn't.
 function think(ply, hold, done) {
   const bar = document.querySelector(`.pbar[data-color="${ply.color}"]`);
   const clockEl = bar && bar.querySelector(".pclock");
@@ -252,7 +252,7 @@ function flip() {
 
 // ---- one game -------------------------------------------------------------------------------------
 
-// Seconds left for each side after each number of moves (live games only).
+// Seconds left on each side's clock after each ply (live games only).
 function clocksOf(game) {
   const tc = game.timeControl;
   if (!tc || tc.kind !== "live") return [];
@@ -264,14 +264,14 @@ function clocksOf(game) {
   return out;
 }
 
-// Each side's time on their latest move, after each number of moves.
+// Time each side spent on their latest move, after each ply.
 function spentToOf(game) {
   const out = [{ w: null, b: null }];
   for (const p of game.plies) out.push({ ...out[out.length - 1], [p.color]: p.first ? null : p.spent });
   return out;
 }
 
-// record: list the game among the popup's recent games (not for automatic first picks).
+// record: add the game to the popup's recent games (skipped for automatic first picks).
 function select(i, ply = 0, record = true) {
   const it = state.items[i];
   if (!it || it.status !== "done") return;
@@ -325,7 +325,7 @@ function resultMarks(game) {
   return marks ? { ...marks, title: game.termination || game.result } : null;
 }
 
-// Stepping, playing and jumping move the pieces and make the move's sound; picking a game
+// Stepping, playing and jumping slide the pieces and play the move's sound. Picking a game
 // or scrubbing the timeline just shows the position.
 const MOVE = { animate: true, sound: true };
 
@@ -340,8 +340,8 @@ function setPly(ply, { animate = false, sound = false } = {}) {
   const plies = r.game.plies;
   const played = state.ply ? plies[state.ply - 1] : null;
   const span = (p) => ({ from: p.uci.slice(0, 2), to: p.uci.slice(2, 4) });
-  // The move that leads from the board as it is to the new position: the one played, or
-  // (a step back) the one undone, in reverse.
+  // The move from the current board to the new position: the one played, or when stepping
+  // back, the one undone, in reverse.
   const undone = d === -1 ? plies[was - 1] : null;
   const move = d === 1 ? span(played) : undone ? { from: span(undone).to, to: span(undone).from } : null;
   const check = played && /#$/.test(played.san) ? "mate" : played && /\+$/.test(played.san) ? "check" : null;
@@ -438,8 +438,8 @@ function renderReadout(ply, hovering) {
   out.replaceChildren(...parts);
 }
 
-// How often a typical player of the mover's rating finds the engine's first choice in this
-// position (the per-move model), for telling moves; null otherwise.
+// For telling moves: how often a typical player of the mover's rating finds the engine's
+// first choice in this position (from the per-move model). null otherwise.
 function chanceAt(r, s) {
   const a = r.assess && r.assess[s.color];
   const m = a && a.perMove && a.perMove.find((x) => x.ply === s.ply);
@@ -531,7 +531,7 @@ function classRows(timeClass, name = state.user) {
     .slice(0, SCAN_GAMES);
 }
 
-// Performance rating over these games (null for none), worked out once per set of games.
+// Performance rating over these games (null if none), cached per set of games.
 function iprFor(rows) {
   if (!rows.length) return null;
   const key = rows.map((r) => r.game.id).join(",");
@@ -652,8 +652,8 @@ function markList() {
   if (cur) reveal($("games"), cur);
 }
 
-// The scanned games of one time class taken together: the level, how rare that is among
-// ordinary players, the performance rating and the turning points.
+// All scanned games of one time class together: the level, how rare it is among ordinary
+// players, the performance rating and the turning points.
 function renderPooled() {
   const tc = pooledClass();
   const rows = tc ? classRows(tc) : [];
@@ -761,9 +761,9 @@ function setScanning(on) {
   $("tc").disabled = on;
 }
 
-// Analyses one game of the list (or reads it back) and judges it from `user`'s side.
-// Returns true if it was analysed before, false if just now, null if it failed (the game is
-// then marked as an error). Throws only when stopped.
+// Analyses one game from the list (or reads its saved analysis) and judges it from `user`'s
+// side. Returns true if it was analysed before, false if just now, and null if it failed
+// (the game is then marked as an error). Throws only when stopped.
 async function analyseItem(it, user, titles, signal, label, depth = undefined) {
   it.status = "analysing";
   renderItem(it);
@@ -789,7 +789,7 @@ async function analyseItem(it, user, titles, signal, label, depth = undefined) {
   return cached;
 }
 
-// A stopped run: games it was analysing go back to the queue.
+// After a run stops, the games it was analysing go back in the queue.
 function requeue() {
   for (const it of state.items) if (it.status === "analysing") {
     it.status = "queued";
@@ -797,8 +797,8 @@ function requeue() {
   }
 }
 
-// Titles (GM, IM, FM…): titled players are never judged. A failed look-up doesn't stop
-// anything; players rated 2100+ aren't judged either way.
+// Looks up titles (GM, IM, FM…), since titled players are never judged. A failed look-up
+// doesn't stop anything: players rated 2100+ aren't judged either way.
 function titlesOf(names, signal) {
   return lookUp(names, { signal }).catch((err) => {
     if (signal.aborted) throw err;
@@ -828,7 +828,7 @@ async function scan(user) {
       status(`chess.com has no player named “${user}”.`);
       return;
     }
-    const months = new Map(); // each month read once
+    const months = new Map(); // read each month only once
     const month = (u) => {
       if (!months.has(u)) months.set(u, api.monthGames(u, { signal }));
       return months.get(u);
@@ -879,9 +879,9 @@ async function scan(user) {
   }
 }
 
-// One game, from a chess.com game page (the popup's "Inspect"): shown at once if it was
-// analysed before, else looked for in the player's latest archives (which only hold finished
-// games), analysed and shown. ref: { kind, number } (shared/recent.js gameRefOf).
+// One game from a chess.com game page (the popup's "Inspect"). Shown at once if analysed
+// before; otherwise we find it in the player's latest archives (finished games only), analyse
+// it and show it. ref: { kind, number } (shared/recent.js gameRefOf).
 async function inspect(user, ref) {
   await openPlayer(user);
   if (state.user !== user) return;
@@ -1050,8 +1050,8 @@ addEventListener("keydown", (e) => {
 
 // ---- start ----------------------------------------------------------------------------------------------
 
-// The help: what the numbers are compared with, and how often honest players came out unusual,
-// from the shipped calibration.
+// Help text from the shipped calibration: what the numbers are compared with, and how often
+// honest players came out unusual.
 if (byPosition()) $("aboutBasis").textContent = basisText();
 if (honestRatesText()) $("aboutRates").textContent = honestRatesText();
 

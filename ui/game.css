@@ -39,7 +39,7 @@
 .card > .foot { margin-top: 8px; }
 .links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 12px; }
 
-/* Two cards side by side once each can be about 420px wide: a hairline between, no boxes. */
+/* Cards side by side once each can be about 420px wide: a thin line between, no boxes. */
 @media (min-width: 1100px) {
   .sides { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .sides > * + * { border-top: 0; border-left: 1px solid var(--rule); }
@@ -71,19 +71,19 @@
 .moves td:nth-child(6):not(.r1), .moves td.gap { color: var(--dim); }
 .moves td:nth-child(7) { color: var(--dim); }
 .moves td.meh { color: var(--text); }          /* 100 or more lost */
-.moves td.bad { color: var(--text); font-weight: 600; } /* 300 or more: by weight, not by colour */
+.moves td.bad { color: var(--text); font-weight: 600; } /* 300 or more: bold instead of a colour */
 .moves td.why { font-size: 11px; color: var(--dim); }
 .moves td.why.yes { color: var(--text); }
 
-/* Not a telling move: dimmed throughout, the reason in COUNTED. */
+/* Moves that don't count are dimmed; COUNTED says why. */
 .moves tr.off td { color: var(--dim); }
 .moves tr.off td.mv, .moves tr.off td.r1, .moves tr.off td.bad, .moves tr.off td.t.long { font-weight: 400; }
 .moves tr.off td.n, .moves tr.off td.t.first { color: var(--faint); }
 
-/* The numbers stay together on the left; COUNTED takes what's left of the width. */
+/* Keep the numbers together on the left and give COUNTED the rest of the width. */
 .moves th:last-child, .moves td:last-child { width: 100%; }
 
-/* Marked moves: the mark's hue on the row's left edge and a faint tint, always with a word. */
+/* Marked moves: their colour on the row's left edge, a faint tint, and always a word. */
 .moves tr.k-only td { background: var(--only-tint); }
 .moves tr.k-only td:first-child { border-left-color: var(--only); }
 .moves tr.k-freeze td { background: var(--freeze-tint); }

@@ -1,14 +1,13 @@
-// A plain chess board for replaying finished games: the pieces, the squares of the move just
-// played, a king in check, the result at the end, and coordinates. It has no arrows and no way
-// to mark a move that wasn't played: the engine's choice is only ever shown as text, next to
-// the board.
+// A plain board for replaying finished games: pieces, the last move, a king in check, the
+// result at the end, and coordinates. There are no arrows and no marks for moves that weren't
+// played; the engine's choice is only ever shown as text beside the board.
 //
-// Moves slide. show() compares the new position with the one on the board and pairs each
-// piece that left a square with a piece of the same kind that arrived, nearest first (the
-// move played goes first, so a promoting pawn slides and becomes its new piece). Those slide;
-// pieces that were taken fade out where they stood as the capturing piece lands; pieces that
-// appear from nowhere (stepping back over a capture) fade in. A jump of many moves slides
-// everything that moved. Nothing moves for people who ask for reduced motion.
+// Moves slide. show() compares the new position with the old one and pairs each piece that
+// left a square with the nearest piece of the same kind that arrived. The move played is
+// paired first, so a promoting pawn slides and then turns into its new piece. Taken pieces
+// fade out as the capturing piece lands, and pieces that reappear (stepping back over a
+// capture) fade in. A jump of many moves slides everything that moved. Nothing moves for
+// people who ask for reduced motion.
 
 const FILES = "abcdefgh";
 const PIECE_NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
@@ -41,8 +40,8 @@ const distance = (a, b) => {
   return (fa - fb) ** 2 + (ra - rb) ** 2;
 };
 
-// Which piece that left a square went where: [[from, to], …]. move: { from, to } of the move
-// played (or undone), paired first even when the piece changes (a promotion).
+// Works out which piece went where: [[from, to], …]. move is { from, to } of the move played
+// (or undone). It's paired first, even when the piece changes (a promotion).
 export function pairMoves(before, after, move = null) {
   const gone = Object.keys(before).filter((sq) => before[sq] !== after[sq]);
   const came = Object.keys(after).filter((sq) => after[sq] !== before[sq]);
@@ -111,7 +110,7 @@ export class Board {
     if (fen) this.show(fen, last, extras);
   }
 
-  // Ends every slide and fade at once: their pieces are where they belong.
+  // Finishes every slide and fade at once, so each piece is where it belongs.
   settle() {
     for (const a of this.anims) a.finish();
     this.anims = [];
@@ -133,10 +132,10 @@ export class Board {
   }
 
   // last: { from, to } of the move just played, or null.
-  // animate: slide from the position on the board. move: { from, to } of the move that leads
-  // here (for a step back: the move undone, from its arrival square to its start).
-  // check: "check" or "mate" for the side to move's king. result: { w: "1", b: "0" } at the
-  // end of the game, with a title saying how it ended.
+  // animate: slide from the position now on the board.
+  // move: { from, to } of the move that leads here (stepping back: the undone move, reversed).
+  // check: "check" or "mate" for the king of the side to move.
+  // result: { w: "1", b: "0" } at the end of the game, with a title saying how it ended.
   show(fen, last = null, { animate = false, move = null, duration = SLIDE_MS, check = null, result = null } = {}) {
     this.settle();
     this.fen = fen;
@@ -146,7 +145,7 @@ export class Board {
     const moving = animate && !stillPlease();
     const { pairs, taken, added } = pairMoves(this.pieces, next, move);
 
-    // Every square's position before anything changes (the grid itself never moves).
+    // Measure the squares before anything changes (the grid itself never moves).
     const rect = new Map();
     if (moving) for (const sq of [...pairs.flat(), ...taken]) rect.set(sq, this.cells.get(sq).getBoundingClientRect());
 
@@ -193,7 +192,7 @@ export class Board {
     }
     this.pieces = next;
 
-    // Squares: the move just played, a king in check, the result.
+    // Mark the last move, a king in check and the result.
     const toMove = String(fen).split(" ")[1] === "b" ? "b" : "w";
     const kings = { w: null, b: null };
     for (const [sq, code] of Object.entries(next)) if (code[1] === "K") kings[code[0]] = sq;

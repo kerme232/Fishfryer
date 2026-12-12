@@ -1,6 +1,6 @@
-// Pieces shared by the analysis page, the player overview and the ban tracker: formatting,
-// levels in words, the table of statistics, the wording of the patterns and notes, and the
-// live-game lock in words.
+// Helpers shared by the analysis page, the player overview and the ban tracker: formatting,
+// levels and the live-game lock in words, the statistics table, and the wording of patterns
+// and notes.
 
 import { LEVELS } from "../forensics/score.js";
 import { describeLock } from "../shared/lock-core.js";
@@ -34,7 +34,7 @@ export function describeTc(json) {
     const mins = base >= 60 ? `${base / 60}` : `${base}s`;
     return m[2] ? `${mins}+${m[2]}` : base >= 60 ? `${mins} min` : mins;
   }
-  // Daily games: "1/86400" is a day per move (callers put the time class, "daily", in front).
+  // Daily games: "1/86400" means a day per move (callers put the "daily" time class in front).
   const d = tc.match(/^1\/(\d+)$/);
   if (d) {
     const days = Math.max(1, Math.round(Number(d[1]) / 86400));
@@ -43,7 +43,7 @@ export function describeTc(json) {
   return json.time_class === "daily" ? "" : tc;
 }
 
-// The time class and the clock in one go, as the pages list them: "rapid 10 min", "blitz 3+2",
+// Time class and clock together, as the pages list them: "rapid 10 min", "blitz 3+2",
 // "daily 1 day per move".
 export const tcLabel = (json) => `${json.time_class || ""} ${describeTc(json)}`.trim();
 
@@ -71,8 +71,8 @@ export function chance(p) {
   return p <= 0.001 ? "under 1 in 1,000" : `about 1 in ${Math.round(1 / p)}`;
 }
 
-// Label, value; the title explains. [label, value, title, code] per row, code optional: the
-// Replay Theater's name for the number, shown after the plain words.
+// A key-value list. Each row is [label, value, title, code]. title is the hover text; the
+// optional code is the Replay Theater's name for the number, shown after the plain words.
 export function kvList(rows, className = "kv") {
   const dl = el("dl", { className });
   for (const [label, value, title = "", code = ""] of rows) {
@@ -81,16 +81,16 @@ export function kvList(rows, className = "kv") {
   return dl;
 }
 
-// The live-game lock in words for a page that already says "locked" in its heading:
-// describeLock (shared/lock-core.js) without its "Locked: " lead. "A game clock is running in a
-// chess.com tab."
+// The live-game lock in words, for a page whose heading already says "locked". It's
+// describeLock (shared/lock-core.js) without the "Locked: " start, e.g. "A game clock is
+// running in a chess.com tab."
 export function lockReason(l) {
   const text = describeLock(l).replace(/^Locked: /, "");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-// A note from the assessment (forensics/score.js) in the pages' words: "Only 0 telling moves"
-// reads "No telling moves".
+// Rewords a note from the assessment (forensics/score.js) for the pages: "Only 0 telling
+// moves" becomes "No telling moves".
 export const noteText = (note) => String(note).replace(/^Only 0 telling moves\b/, "No telling moves");
 
 // "Combined score +2.4 SD: about 1 in 120 ordinary rapid players rated 1180 score this high or
@@ -104,10 +104,10 @@ export function zSentence(z, rarity, who, over = "in a game") {
     "Combined score ", el("b", { className: "num", textContent: `${zText(z)} SD` }), `: ${how}. Unusual starts at +2, very unusual at +3.`);
 }
 
-// A level in words for the house pages: the Replay Theater's square tag, then the rest of the
+// Levels in words for the house pages: the Replay Theater's square tag, then the rest of the
 // phrase, e.g. [UNUSUAL] for this rating, [TOO FEW] telling moves, [NOT JUDGED] titled player.
-// [tag word, the rest]: together they read exactly as LEVELS (forensics/score.js), which is
-// also the element's textContent (a colon after NOT JUDGED is there for screen readers only).
+// Each entry is [tag word, the rest]. Joined, they read exactly like LEVELS (forensics/score.js),
+// and that's also the element's textContent. The colon after NOT JUDGED is for screen readers.
 export const LEVEL_WORDS = {
   typical: ["Typical", " for this rating"],
   unusual: ["Unusual", " for this rating"],
@@ -118,8 +118,8 @@ export const LEVEL_WORDS = {
   titled: ["Not judged", ":", LEVELS.titled.replace(/^Not judged:/, "")],
 };
 
-// <span class="level KEY"><span class="tag lvl-…">Word</span> the rest</span>, with what the
-// level means (and the combined z, when given) as its tooltip.
+// Builds <span class="level KEY"><span class="tag lvl-…">Word</span> the rest</span>. The
+// tooltip says what the level means (and the combined z, if given).
 export function levelPhrase(level, z = null) {
   const words = LEVEL_WORDS[level];
   if (!words) return pendingPhrase("");
@@ -131,16 +131,16 @@ export function levelPhrase(level, z = null) {
   return out;
 }
 
-// An analysis that isn't complete yet: a state, not a level. [PENDING] not analysed yet /
-// [PENDING] 12 of 71 positions analysed.
+// For an analysis that isn't finished yet. It's a state rather than a level:
+// [PENDING] not analysed yet, or [PENDING] 12 of 71 positions analysed.
 export function pendingPhrase(rest, title = "Compared with the rating once every position of the game is analysed") {
   return el("span", { className: "level pending", title },
     el("span", { className: "tag pending", textContent: "Pending" }), rest ? ` ${rest}` : "");
 }
 
-// Why a move isn't one of the telling moves (forensics/moves.js telling), in the words the
-// player overview's table and the analysis page's COUNTED column both use. "" if it counts
-// (or, while it waits for the engine, if the reason isn't known yet).
+// Why a move isn't a telling move (forensics/moves.js telling), worded for the player
+// overview's table and the analysis page's COUNTED column. Returns "" if it counts, or if it's
+// still waiting for the engine and we don't know yet.
 export function notCountedWhy(s) {
   if (s.book) return "book move";
   if (s.opening) return "opening (moves 1–12)";
@@ -151,10 +151,10 @@ export function notCountedWhy(s) {
   return "";
 }
 
-// The comparison with the rating, one row per signal (forensics/score.js signalsOf). Each has
-// its Replay Theater code (shown next to the plain words), and the typical value is written
-// one way on every page: "typ 81 ± 17", "typ 35% ± 17" (the unit on the value, the ± is one
-// standard deviation in the same unit).
+// The comparison with the rating, one row per signal (forensics/score.js signalsOf), each with
+// its Replay Theater code next to the plain words. Every page writes typical values the same
+// way: "typ 81 ± 17", "typ 35% ± 17", with the unit on the value and ± one standard deviation
+// in the same unit.
 const pm = (sd, scale = 1) => (sd === null || sd === undefined ? "" : ` ± ${Math.round(sd * scale)}`);
 export const SIGNALS = {
   loss: {
@@ -202,12 +202,12 @@ export const SIGNALS = {
 
 const sdText = (z) => (z === null || z === undefined ? "" : `${z >= 0 ? "+" : "−"}${Math.abs(z).toFixed(1)} SD`);
 
-// The rows of the statistics table for one assessment (assessPlayer, or assessAcross for
-// several games): every signal in the combined score, then what the Replay Theater also shows
-// that isn't in it here (no typical value yet, or not used for one game). A row is
-// { id, label, code, title, value, typical, z }: typical "" and z null when there's nothing
-// to compare with. Nothing is made up: a missing typical value stays blank. note: words that
-// go with the value (move-time variety below 0.5 bits), with noteTitle explaining them.
+// Rows of the statistics table for one assessment (assessPlayer, or assessAcross for several
+// games): every signal in the combined score, then other numbers the Replay Theater shows that
+// aren't scored here (no typical value yet, or not used for one game). A row is
+// { id, label, code, title, value, typical, z }. With nothing to compare with, typical is ""
+// and z is null; we never make up a typical value. note: words for the value (move-time
+// variety below 0.5 bits), explained by noteTitle.
 export function statRows(a) {
   const rows = a.signals.filter((s) => SIGNALS[s.id]).map((s) => ({
     id: s.id, label: SIGNALS[s.id].label, code: SIGNALS[s.id].code, title: SIGNALS[s.id].title,
@@ -217,7 +217,7 @@ export function statRows(a) {
   const has = (id) => rows.some((r) => r.id === id);
   const extra = (id, value, typical, note = "") => rows.push({ id, label: SIGNALS[id].label, code: SIGNALS[id].code, title: SIGNALS[id].title, value, typical, z: null, ...(note ? { note, noteTitle: BITS_TITLE } : {}) });
   const t = a.totals;
-  // Not compared (too few telling moves, not judged): the player's own numbers still show.
+  // No comparison (too few telling moves, or not judged): still show the player's own numbers.
   if (t && t.n && !has("loss")) extra("loss", `${Math.round(t.lossSum / t.n)} cp`, "");
   if (t && t.n && !has("top")) extra("top", fmtPct(t.top / t.n), "");
   if (t && t.n && !has("top3")) {
@@ -237,11 +237,11 @@ export function statRows(a) {
   return rows;
 }
 
-// rows: from statRows (or signals, read as statRows would). heads: [this column, typical
-// column, its title]. codes: show each row's Replay Theater code after its plain words.
-// compare: false for a player who isn't compared with the rating: their own numbers only.
-// typ: false leaves the "typ" off the typical values, for a column whose head already says
-// "Typical" (the player overview).
+// rows: from statRows (or signals, read the way statRows reads them).
+// heads: [this column, typical column, its title].
+// codes: show each row's Replay Theater code after its plain words.
+// compare: false for a player who isn't compared with the rating (own numbers only).
+// typ: false drops the "typ" prefix when the column head already says "Typical" (player overview).
 export function statsTable(rows, [thisHead, typicalHead, typicalTitle], { codes = false, compare = true, typ = true } = {}) {
   const heads = [el("th", {}), el("th", { textContent: thisHead })];
   if (compare) {
@@ -255,7 +255,7 @@ export function statsTable(rows, [thisHead, typicalHead, typicalTitle], { codes 
       const label = codes
         ? el("td", { title: r.title }, el("span", { className: "lbl", textContent: r.label }), el("span", { className: "code", textContent: r.code }))
         : el("td", { textContent: r.label, title: r.title });
-      // The value alone in .v, so it reads on its own; words that go with it under it.
+      // The value sits alone in .v so it reads on its own, with any words below it.
       const value = r.note
         ? el("td", { className: hi ? "hi" : "", title: r.noteTitle || "" }, el("span", { className: "v", textContent: r.value }), el("span", { className: "vnote", textContent: r.note }))
         : el("td", { className: hi ? "hi" : "" }, el("span", { className: "v", textContent: r.value }));

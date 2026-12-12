@@ -1,12 +1,12 @@
-// Small SVG charts for the player overview, in the Replay Theater's colours. No libraries: the
-// extension's pages may only run their own code. Each chart draws at its container's width and
-// redraws when that changes. Hover a mark, or focus the chart and use the arrow keys, for its
-// tooltip. Every chart also gets a table view from the page itself, so nothing needs hovering.
+// Small SVG charts for the player overview, in the Replay Theater's colours. No libraries,
+// since the extension's pages may only run their own code. Charts fit their container's width
+// and redraw when it changes. Hover a mark, or focus the chart and use the arrow keys, to see
+// its tooltip. The page also gives each chart a table view, so nothing needs hovering.
 
 const NS = "http://www.w3.org/2000/svg";
-// SVG attributes can't read CSS variables, so the tokens (ui/tokens.css) are written out here.
+// SVG attributes can't read CSS variables, so we copy the colours from ui/tokens.css here.
 const COLOR = {
-  counted: "#a1a1aa", // --dim: moves that count (telling moves), the main view, so one step brighter than the Theater's track
+  counted: "#a1a1aa", // --dim: telling moves, the main view, so a step brighter than in the Theater's track
   context: "#52525b", // --off: moves that don't count; the table view and the tooltip say why
   only: "#e76624", // --only: only one move kept the balance
   shift: "#00a888", // --shift: a sudden lasting improvement
@@ -33,8 +33,8 @@ function htmlEl(tag, className, text = "") {
 
 const crisp = (v) => Math.round(v) + 0.5; // a 1px line on a pixel, not across two
 
-// Tooltip, hover guide and keyboard handling shared by both charts.
-// marks: [{ x, y, rows: [[value, label]], node }]; guide: [top, bottom] for a vertical guide line.
+// Tooltip, hover line and keyboard handling for both charts.
+// marks: [{ x, y, rows: [[value, label]], node }]; guide: [top, bottom] of a vertical hover line.
 function interactive(wrap, svg, marks, { nearest, guide = null }) {
   const tip = htmlEl("div", "chart-tip");
   tip.hidden = true;
@@ -109,7 +109,7 @@ function responsive(container, draw) {
   redraw();
 }
 
-// What a move was, in words for the tooltip: "only move, found", "SHIFT".
+// Describes a move for the tooltip, such as "only move, found" or "SHIFT".
 function kindWords(mv) {
   const words = [];
   if ((mv.kinds || []).includes("only")) words.push(mv.found ? "only move, found" : "only move, missed");
@@ -122,8 +122,8 @@ function kindWords(mv) {
 
 // moves: [{ moveNumber, label, san, loss (null = not analysed), counted, why, best, spent,
 //          kinds: ["only" | "freeze" | "shift"], found }]
-// refs: [{ name, value }] dashed reference lines. shift: { from, to, moveNumber } indexes of the
-// first and last move of a sudden lasting improvement, or null.
+// refs: [{ name, value }], drawn as dashed lines. shift: { from, to, moveNumber } for a sudden
+// lasting improvement (from and to index its first and last move), or null.
 export function lossChart(container, { moves, refs = [], shift = null, cap = 300, title }) {
   container.classList.add("chart");
   responsive(container, (width) => {
@@ -160,8 +160,8 @@ export function lossChart(container, { moves, refs = [], shift = null, cap = 300
       svg.append(svgEl("text", { x: x0 + 4, y: m.top + 9, class: "axis-note", fill: COLOR.shift }, `SHIFT from move ${shift.moveNumber}`));
     }
 
-    // Columns: square, one per move, coloured by what the move was (only, then shift, then
-    // counted, then not counted, as the Theater's track).
+    // One square-cornered column per move, coloured as in the Theater's track. Priority: only,
+    // shift, counted, not counted.
     const marks = [];
     moves.forEach((mv, i) => {
       const x = m.left + band * i + (band - barW) / 2;
@@ -188,7 +188,7 @@ export function lossChart(container, { moves, refs = [], shift = null, cap = 300
       });
     });
 
-    // Reference lines over a dark halo, named at their right end; labels pushed apart if they would touch.
+    // Reference lines on a dark halo, labelled at the right end. Labels that would touch are pushed apart.
     const placed = refs.map((r) => ({ ...r, ly: y(r.value) })).sort((a, b) => a.ly - b.ly);
     for (let i = 1; i < placed.length; i++) placed[i].ly = Math.max(placed[i].ly, placed[i - 1].ly + 26);
     for (const r of placed) {
@@ -212,9 +212,9 @@ export function lossChart(container, { moves, refs = [], shift = null, cap = 300
 
 // ---- time per move, by how hard the move was ----------------------------------------------------
 
-// rows: [{ label, only, moves: [{ label, san, spent, freeze }] }]. Log scale: seconds from 0.5 up.
-// freezeAt: the seconds a FREEZE starts at (a dashed line, drawn when a move here is one).
-// empty: the sentence to show instead when no row has a move.
+// rows: [{ label, only, moves: [{ label, san, spent, freeze }] }], on a log scale from 0.5 s up.
+// freezeAt: where a FREEZE starts, in seconds. Drawn as a dashed line if any move here is one.
+// empty: the sentence shown instead when no row has a move.
 export function timeChart(container, { rows, title, freezeAt = null, empty = "No moves to show." }) {
   container.classList.add("chart");
   if (!rows.some((r) => r.moves.length)) {
