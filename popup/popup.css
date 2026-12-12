@@ -3,7 +3,7 @@
    game numbers use a monospaced font with even-width digits. */
 
 /* Colours and fonts: ui/tokens.css, shared with the Replay Theater and the analysis pages. */
-:root { font: 12px/1.35 var(--sans); }
+:root { font: 13px/1.35 var(--sans); }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--canvas); color: var(--text); }
@@ -16,7 +16,7 @@ button, input { font: inherit; color: inherit; margin: 0; }
 
 button {
   background: transparent; border: 1px solid var(--edge); border-radius: 2px; cursor: pointer;
-  padding: 0 10px; height: 26px; font-size: 12px; color: var(--text);
+  padding: 0 10px; height: 26px; font-size: 13px; color: var(--text);
 }
 button:hover { background: var(--row); }
 button:disabled { color: var(--faint); border-color: var(--rule); background: transparent; cursor: default; }
@@ -38,7 +38,7 @@ button:disabled { color: var(--faint); border-color: var(--rule); background: tr
 .stag.locked { color: var(--warn); border-color: rgba(251, 179, 21, .6); background: rgba(251, 179, 21, .1); }
 
 .lockline {
-  margin: 0; padding: 8px 12px; font-size: 11px; color: var(--text);
+  margin: 0; padding: 8px 12px; font-size: 12px; color: var(--text);
   background: rgba(251, 179, 21, .06); border-bottom: 1px solid var(--rule); border-left: 2px solid var(--warn);
 }
 
@@ -53,8 +53,8 @@ button:disabled { color: var(--faint); border-color: var(--rule); background: tr
 /* ---- the game in the active tab ------------------------------------------------------------- */
 
 .tabbox { background: var(--side); border-bottom: 1px solid var(--rule); padding: 8px 12px 10px; display: grid; gap: 7px; }
-.match { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; }
-.match .vs { color: var(--faint); font-size: 11px; flex: none; }
+.match { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; }
+.match .vs { color: var(--faint); font-size: 12px; flex: none; }
 .pl {
   display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 45%;
   height: 24px; padding: 0 6px; border: 1px solid transparent; color: var(--dim);
@@ -65,7 +65,7 @@ button:disabled { color: var(--faint); border-color: var(--rule); background: tr
 .sw { flex: none; width: 8px; height: 8px; border: 1px solid var(--faint); }
 .sw.w { background: var(--text); }
 .sw.b { background: var(--canvas); }
-.solo { color: var(--dim); font-size: 12px; }
+.solo { color: var(--dim); font-size: 13px; }
 .solo b { color: var(--text); }
 
 button.primary {
@@ -80,12 +80,12 @@ button.primary:disabled { background: transparent; border-color: var(--rule); co
 .lookup { display: flex; border-bottom: 1px solid var(--rule); }
 .lookup input {
   flex: 1; min-width: 0; height: 34px; padding: 0 12px; border: 0; border-right: 1px solid var(--rule); border-radius: 0;
-  background: var(--canvas); font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums;
+  background: var(--canvas); font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums;
 }
 .lookup input::placeholder { color: var(--faint); }
 .lookup input[aria-invalid="true"] { box-shadow: none; outline: 1px solid var(--crit); outline-offset: -1px; }
 .lookup button { height: 34px; border: 0; border-radius: 0; padding: 0 16px; font-weight: 600; }
-.err { margin: 0; padding: 6px 12px; font-size: 11px; color: var(--text); border-bottom: 1px solid var(--rule); border-left: 2px solid var(--crit); }
+.err { margin: 0; padding: 6px 12px; font-size: 12px; color: var(--text); border-bottom: 1px solid var(--rule); border-left: 2px solid var(--crit); }
 
 /* ---- recent games ----------------------------------------------------------------------------- */
 
@@ -102,11 +102,11 @@ button.primary:disabled { background: transparent; border-color: var(--rule); co
 .r .sub { color: var(--text); font-weight: 600; }
 .r .ttl { font-family: var(--mono); font-size: 10px; color: var(--faint); margin-right: 4px; }
 .r .vs { color: var(--faint); }
-.r .rt { font-size: 11px; color: var(--dim); text-align: right; }
+.r .rt { font-size: 12px; color: var(--dim); text-align: right; }
 .r .tag { justify-self: end; }
 .r:disabled .sub, .r:disabled .rt { color: var(--faint); }
 .r:disabled:hover { background: transparent; border-left-color: transparent; }
-.empty { margin: 0; padding: 4px 12px 10px; color: var(--dim); font-size: 11px; border-bottom: 1px solid var(--rule); }
+.empty { margin: 0; padding: 4px 12px 10px; color: var(--dim); font-size: 12px; border-bottom: 1px solid var(--rule); }
 
 /* Square level tags, as in the Theater: always a label, and colour only on the edge. */
 .tag {
@@ -122,7 +122,7 @@ button.primary:disabled { background: transparent; border-color: var(--rule); co
 .tools { display: grid; grid-template-columns: repeat(3, 1fr); }
 .tools button {
   height: 30px; border: 0; border-radius: 0; border-right: 1px solid var(--rule);
-  color: var(--dim); font-size: 11px; padding: 0 6px;
+  color: var(--dim); font-size: 12px; padding: 0 6px;
 }
 .tools button:last-child { border-right: 0; }
 .tools button:hover { color: var(--text); }
