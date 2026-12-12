@@ -41,21 +41,20 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 
 /* ---- left: archive scanner ------------------------------------------------------------- */
 
-.search { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--rule); }
+/* A rounded field and the Scan button side by side, the time control below (as popup.css .lookup). */
+.search { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border-bottom: 1px solid var(--rule); }
 .search input {
-  flex: 1; min-width: 0; background: var(--canvas); border: 0; border-right: 1px solid var(--rule); border-radius: 0;
-  padding: 0 10px; height: 34px; font-size: 12px;
+  flex: 1; min-width: 0; background: var(--top); border: 1px solid var(--edge); border-radius: var(--r);
+  padding: 0 10px; height: 32px; font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-.search input:focus-visible { outline: 1px solid var(--edge); outline-offset: -1px; }
-.search button { border: 0; border-radius: 0; height: 34px; padding: 0 14px; font-weight: 600; }
-.search #stopScan { border-left: 1px solid var(--rule); }
+.search :is(input, select):focus-visible { outline: 0; border-color: var(--accent-ink); }
+.search button { height: 32px; padding: 0 14px; }
 .search select {
-  order: 3; flex: 1 0 100%; height: 28px; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 0 6px;
-  background: var(--canvas); color: var(--dim); font-size: 11px;
+  order: 3; flex: 1 0 100%; height: 30px; border: 1px solid var(--edge); border-radius: var(--r); padding: 0 6px;
+  background: var(--top); color: var(--dim); font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
-.search select:focus-visible { outline: 1px solid var(--edge); outline-offset: -1px; }
 
 .status { padding: 6px 10px; font-size: 11px; color: var(--dim); border-bottom: 1px solid var(--rule); min-height: 27px; }
 .status:empty { display: none; }

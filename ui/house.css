@@ -122,13 +122,12 @@ select {
 }
 select option { background: var(--side); color: var(--text); }
 
-/* Search band: input and button edge to edge, between thin lines (theater.css .search, popup.css .lookup). */
-.search { display: flex; border-bottom: 1px solid var(--rule); }
-.search input { flex: 1; height: 34px; border: 0; border-right: 1px solid var(--rule); border-radius: 0; padding: 0 var(--gut); }
-.side .search input { padding: 0 var(--gut-side); }
-.search input:focus-visible { outline: 1px solid var(--edge); outline-offset: -1px; }
-.search button { height: 34px; border: 0; border-radius: 0; padding: 0 12px; font-weight: 600; }
-.search button + button { border-left: 1px solid var(--rule); }
+/* Search band: a rounded field and its button side by side (theater.css .search, popup.css .lookup). */
+.search { display: flex; gap: 8px; padding: 10px var(--gut); border-bottom: 1px solid var(--rule); }
+.side .search { padding: 10px var(--gut-side); }
+.search input { flex: 1; height: 32px; padding: 0 10px; background: var(--top); }
+.search input:focus-visible, .search select:focus-visible { outline: 0; border-color: var(--accent-ink); }
+.search button { height: 32px; padding: 0 12px; }
 
 /* A form row: stacked labels over controls, the main action last. */
 .form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; padding: 10px var(--gut) 12px; border-bottom: 1px solid var(--rule); }

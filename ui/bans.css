@@ -3,20 +3,17 @@
 
 .page { max-width: 1180px; }
 @media (min-width: 1181px) { .page { border-right: 1px solid var(--rule); min-height: calc(100vh - var(--top-h)); } }
-.topbar .stag.on { color: var(--text); border-color: var(--edge); }
 
-/* The check bar: cells divided by thin lines, like the popup's lookup bar. */
-.scanbar { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--rule); }
+/* The check bar: a rounded username field, the period, the option and the button in a row. */
+.scanbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px var(--gut); border-bottom: 1px solid var(--rule); }
 .scanbar > * { height: 34px; }
-.scanbar > * + * { border-left: 1px solid var(--rule); }
-.scanbar #user { flex: 1 1 240px; min-width: 160px; height: 34px; border: 0; border-radius: 0; padding: 0 var(--gut); }
-.scanbar .cell { display: flex; align-items: center; gap: 8px; padding: 0 var(--gut); white-space: nowrap; }
+.scanbar #user { flex: 1 1 240px; min-width: 160px; height: 34px; padding: 0 10px; background: var(--top); }
+.scanbar .cell { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .scanbar .k { font: 400 12px var(--sans); color: var(--faint); font-variant-numeric: tabular-nums; }
-.scanbar select { height: 32px; border: 0; padding-left: 0; background-color: transparent; }
+.scanbar select { height: 34px; }
 .scanbar .check { height: 34px; }
-.scanbar button { height: 34px; border: 0; border-radius: 0; padding: 0 16px; font-weight: 600; }
-.scanbar :is(input, select, button):focus-visible { outline: 1px solid var(--text); outline-offset: -1px; }
-.scanbar :is(#user, select):disabled { background-color: transparent; }
+.scanbar button { height: 34px; padding: 0 16px; }
+.scanbar :is(#user, select):focus-visible { outline: 0; border-color: var(--accent-ink); }
 /* Still visibly ticked while a check runs. */
 .scanbar input[type="checkbox"]:checked:disabled { background-color: var(--faint); border-color: var(--faint); }
 .scanbar .check:has(input:disabled) { cursor: default; }
