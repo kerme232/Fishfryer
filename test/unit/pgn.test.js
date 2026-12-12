@@ -78,8 +78,8 @@ test("non-chess.com links are dropped", () => {
   assert.equal(parseGame(json(PGN, { url: "https://evil.example/game/live/1" })).url, "");
 });
 
-// Builds a game from clock readings (seconds left after each move, increment included;
-// null = no [%clk] on that move). Moves: a knight shuffle that is always legal.
+// Builds a game from clock readings: seconds left after each move, increment included, or
+// null for a move with no [%clk]. The moves are a knight shuffle, which is always legal.
 const SHUFFLE = ["Nf3", "Nf6", "Ng1", "Ng8"];
 function clocked(tc, clocks) {
   const fmt = (t) => `${Math.floor(t / 3600)}:${String(Math.floor((t % 3600) / 60)).padStart(2, "0")}:${(t % 60).toFixed(1).padStart(4, "0")}`;
@@ -112,7 +112,7 @@ test("10+0: plain subtraction", () => {
 });
 
 test("15+10: a big increment never makes a move look negative or paused", () => {
-  // Each side gains 10 s a move; a player who moves in 2 s goes UP by 8 s.
+  // Each side gains 10 s a move, so a player who moves in 2 s goes UP by 8 s.
   const g = clocked("900+10", [910, 910, 918, 915, 926, 900]);
   assert.deepEqual(g.plies.map((p) => p.spent), [0, 0, 2, 5, 2, 25]);
   assert.ok(g.plies.every((p) => p.spent >= 0));
@@ -120,7 +120,7 @@ test("15+10: a big increment never makes a move look negative or paused", () => 
 
 test("a missing [%clk] makes the next move's time unknown, not a false pause", () => {
   // White's 2nd move has no clock. Without the reset, White's 3rd move would read
-  // 180 − 170 + 2 = 12 s (two moves' worth); the right answer is "unknown".
+  // 180 - 170 + 2 = 12 s (two moves' worth). The right answer is "unknown".
   const g = clocked("180+2", [180, 182, null, 181, 170, 180]); // White starts at 180 here, so its first move reads 2 s
   const white = g.plies.filter((p) => p.color === "w").map((p) => p.spent);
   const black = g.plies.filter((p) => p.color === "b").map((p) => p.spent);

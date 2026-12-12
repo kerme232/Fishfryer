@@ -1,20 +1,19 @@
-// Anomalies in one game, for the Replay Theater: moves worth a second look. Both players get
-// exactly the same treatment. Book moves, forced moves and moves still waiting for the
-// engine are never anomalies; only moves are not looked for in moves 1–12 (memorised theory).
+// Anomalies in one game for the Replay Theater: moves worth a second look. Both players are
+// treated exactly the same. Book moves, forced moves and moves still waiting for the engine
+// are never anomalies, and we don't look for only moves in moves 1-12 (memorised theory).
 //
-//   only     only one move kept the balance: the next best was at least 15 win-chance points
-//            worse (which always means more than 150 cp), it wasn't an obvious move (a
-//            recapture, one of two legal moves, getting out of check with three or fewer
-//            choices), and the position wasn't already decided. Found or missed.
+//   only     one move kept the balance: the next best was at least 15 win-chance points worse
+//            (always over 150 cp), the move wasn't obvious (a recapture, one of two legal moves,
+//            out of check with three or fewer choices) and the game wasn't decided. Found or missed.
 //   freeze   a think of at least 45 s that is also long for this player (at least 4 times
-//            their usual time). Games with clocks only.
-//   shift    the telling moves of a sudden lasting improvement: the change point found in
-//            score.js, which has to pass a permutation test (p < 0.01) first.
+//            their usual time). Only in games with clocks.
+//   shift    the telling moves of a sudden lasting improvement: the change point from
+//            score.js, which must first pass a permutation test (p < 0.01).
 //
-// Plateaus, runs of six or more of a player's own moves that each took 3 to 8 seconds, are
-// marked on the clock track. They are not anomalies: plenty of people play at a steady pace.
+// Plateaus (six or more of a player's own moves in a row, each taking 3 to 8 seconds) are
+// marked on the clock track. They aren't anomalies: plenty of people play at a steady pace.
 //
-// None of these says why a move was played. They are places to look, not findings.
+// None of these says why a move was played; they only mark places to look.
 
 import { telling } from "./moves.js";
 
@@ -26,10 +25,12 @@ const ORDER = ["only", "freeze", "shift"];
 // stats: moveStats() for the game; assess: { w, b } from assessPlayer() (either may be missing).
 // Returns {
 //   byPly:    Map(ply -> kinds, in ORDER),
-//   windows:  [{ color, fromMove, toMove, fromPly, toPly, plies, n, top, before, after, p, pause }],
+//   windows:  [{ color, fromMove, toMove, fromPly, toPly, plies, n, top, expTop, before, after, p, pause }],
+//             (expTop: the top-move share a typical player of this rating would get on the
+//             same moves, from the per-move model; null without one)
 //   plateaus: [{ color, fromPly, toPly, plies }],
-//   stops:    plies where playback slows and Shift+arrow lands: only and freeze moves, and the
-//             first move of each shift window, in order
+//   stops:    plies where playback slows and Shift+arrow jumps to (only and freeze moves, and
+//             the first move of each shift window), in order
 // }
 export function anomalies(stats, assess) {
   const byPly = new Map();
@@ -61,6 +62,7 @@ export function anomalies(stats, assess) {
           plies: inside.map((s) => s.ply),
           n: inside.length,
           top: inside.filter((s) => s.rank === 1).length,
+          expTop: expectedTop(a, inside),
           before: shift.before,
           after: shift.after,
           p: shift.p,
@@ -95,7 +97,16 @@ export function anomalies(stats, assess) {
   };
 }
 
-// Runs of at least PLATEAU.moves consecutive own moves, each taking PLATEAU.min to PLATEAU.max
+// The top-move share a typical player would get on `moves`, from the assessment's per-move
+// chances; null without them.
+function expectedTop(a, moves) {
+  if (!a.perMove || !moves.length) return null;
+  const at = new Map(a.perMove.map((m) => [m.ply, m.top]));
+  const ps = moves.map((s) => at.get(s.ply)).filter((p) => p !== undefined);
+  return ps.length === moves.length ? ps.reduce((x, y) => x + y, 0) / ps.length : null;
+}
+
+// Runs of at least PLATEAU.moves own moves in a row, each taking PLATEAU.min to PLATEAU.max
 // seconds. The first move and book moves break a run.
 export function plateausOf(stats, color) {
   const out = [];
@@ -114,7 +125,7 @@ export function plateausOf(stats, color) {
   return out;
 }
 
-// The stop before / after `ply` (exclusive), or null.
+// The nearest stop before or after `ply` (never `ply` itself), or null.
 export function stopBefore(stops, ply) {
   for (let i = stops.length - 1; i >= 0; i--) if (stops[i] < ply) return stops[i];
   return null;

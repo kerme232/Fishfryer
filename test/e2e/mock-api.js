@@ -1,5 +1,5 @@
-// A stand-in for api.chess.com/pub with two months of games for "tester".
-// It counts requests, records how many ran at once, and answers 429 once.
+// A fake api.chess.com/pub with two months of games for "tester".
+// It counts requests, notes how many ran at once, and answers 429 once.
 
 import { readFileSync } from "node:fs";
 
@@ -29,7 +29,7 @@ function game(oppName, myResult, oppResult, { white = true, rated = true, timeCl
   return g;
 }
 
-// A PGN in chess.com's format. moves: [[san, seconds left on the clock], …]
+// A PGN the way chess.com writes it. moves: [[san, seconds left on the clock], ...]
 const clk = (s) => `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 function pgnText(g, { result, termination, moves }) {
   const head = {
@@ -80,13 +80,19 @@ function botGame(file) {
 const BOT_GAMES = [botGame("bot-game.json"), botGame("bot-game-2.json")];
 BOT_GAMES[1].end_time = BOT_GAMES[0].end_time - 86400; // a day earlier
 export const BOT_GAME = BOT_GAMES[0];
-// BotF's own archive: the two games above, plus a newer short one nobody has analysed yet,
-// for the Replay Theater's scan.
+// BotF's archive holds the two games above plus this newer short one, which nobody has
+// analysed yet. The Replay Theater's scan should find it.
 export const FRESH_GAME = game("BotF", "win", "resigned", {
   end: BOT_GAMES[0].end_time + 3600, tc: "600", timeClass: "rapid",
   pgn: { result: "1-0", termination: "Tester won by resignation", moves: ITALIAN },
 });
-const ARCHIVES = { tester: MONTHS, student: { [CUR]: BOT_GAMES }, botf: { [CUR]: [...BOT_GAMES, FRESH_GAME] } };
+// For the popup's "Inspect": a game only TabH's archive has, so Inspect on a chess.com tab
+// has to look it up there and analyse it. Tester (White) resigns after four moves.
+export const TAB_GAME = game("TabH", "resigned", "win", {
+  tc: "60", timeClass: "bullet",
+  pgn: { result: "0-1", termination: "TabH won by resignation", moves: [["e4", 60], ["e5", 60], ["Nf3", 58], ["Nc6", 57]] },
+});
+const ARCHIVES = { tester: MONTHS, student: { [CUR]: BOT_GAMES }, botf: { [CUR]: [...BOT_GAMES, FRESH_GAME] }, tabh: { [CUR]: [TAB_GAME] } };
 
 const PLAYERS = {
   cheata: "closed:fair_play_violations",
@@ -96,6 +102,7 @@ const PLAYERS = {
   tester: "basic",
   student: "basic",
   botf: "premium",
+  tabh: "basic",
 };
 
 export const CURRENT_GAMES = MONTHS[CUR];

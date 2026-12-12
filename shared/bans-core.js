@@ -11,7 +11,7 @@ export function outcomeFor(code) {
 
 const GAME_URL = /^https:\/\/www\.chess\.com\//;
 
-// One month of games from the API -> this player's games, in a small form worth caching.
+// One month of games from the API -> this player's games, trimmed down for caching.
 export function gamesForUser(games, username) {
   const me = String(username || "").trim().toLowerCase();
   const out = [];
@@ -82,8 +82,8 @@ export function classifyStatus(profile) {
 
 const HOUR = 3600_000;
 
-// How long a looked-up status is reused. Open accounts are checked again sooner,
-// since they are the ones that might be closed next.
+// How long a looked-up status is reused. Open accounts get checked again sooner, since
+// they're the ones that might be closed next.
 export function statusFresh(entry, now = Date.now()) {
   if (!entry || typeof entry.t !== "number") return false;
   const age = now - entry.t;

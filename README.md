@@ -7,22 +7,25 @@ Open source under GPL-3.0. Not affiliated with chess.com.
 
 > **Status: all six steps built, pre-flight audit done (0.7.0).** The killswitch, the ban
 > tracker, Stockfish analysis of finished games, the comparison with each player's rating,
-> the player overview, and the Replay Theater with its 15-game archive scan work. Nothing has
+> the player overview, and the Replay Theater with its 30-game archive scan work. Nothing has
 > been tested against real chess.com pages yet, only against mock pages that imitate them.
 
 ## What it does today
 
-**Ban tracker.** Reads your finished games from chess.com's public API, then looks up
-every opponent's account status. It lists the ones chess.com has closed for fair-play
-violations, with your record against each of them. It also shows accounts closed for other
-reasons (which isn't necessarily cheating) and accounts chess.com no longer lists.
+**Ban tracker.** Type a username and press *Check opponents*: it reads that player's
+finished games from chess.com's public API, then looks up every opponent's account status.
+It lists the ones chess.com has closed for fair-play violations, with the player's record
+against each of them, and also accounts closed for other reasons (which isn't necessarily
+cheating) and accounts chess.com no longer has. Counts only, always with how many were
+checked; a long check says roughly how many minutes are left, and a live game pauses it.
 
-**Game analysis.** Pick any player's finished game and FishFryer runs Stockfish 19 (lite,
-WebAssembly, in your browser) over every position with the top 3 lines. For each move it shows
+**Game analysis.** Pick any player's finished game and FishFryer runs Stockfish 19 (the
+full-size engine with its full neural network, WebAssembly, in your browser) over every position
+with the top 3 lines, at depth 16, 18 (standard) or 20. For each move it shows
 the time taken (from the game's clock), the evaluation, the engine's best move, where the move
-ranked, the centipawns it lost, and how far the engine's best move was ahead of its second best.
-Results are saved, so a game is only analysed once per depth. The ban tracker links each game
-straight to this page.
+ranked, the centipawns it lost, how far the engine's best move was ahead of its second best,
+and whether the move counts (and if not, why not). Results are saved after every position, so a
+game is only analysed once per depth. The ban tracker links each game straight to this page.
 
 **Compared with the rating.** Once every position is analysed, each player's numbers are
 compared with what's typical at their rating and time control, and the page says whether they
@@ -30,7 +33,8 @@ are *typical*, *unusual* or *very unusual* for that rating. See [How the compari
 works](#how-the-comparison-works). Both players always get exactly the same treatment.
 
 **Player overview.** Every game analysed on this computer for one player, in one place: each
-game's level, the same numbers pooled across all their games (more games, less chance; see
+game's level, the same numbers pooled across their latest 30 games of one time control, as
+the Replay Theater pools them (more games, less chance; see
 [Across several games](#across-several-games)), the account's status on chess.com, and two
 charts for any one game: centipawns lost move by move (with the typical value for the
 rating, and any sudden change marked), and time per move grouped by how hard the move was.
@@ -40,11 +44,11 @@ chess.com profile; FishFryer itself reports nothing and exports nothing.
 **Replay Theater.** A one-screen workstation for a player's finished games, in three panes.
 
 - **Left, archive scanner.** Enter a username and press Scan: FishFryer reads the player's
-  latest 15 finished standard games from chess.com's monthly archives and analyses each one
-  that hasn't been analysed yet (Stockfish, depth 12, top 3 lines), one at a time. Each row
-  shows the opponent, time control, result and the game's level as a square tag
-  (`TYPICAL`, `UNUSUAL`, `V.UNUSUAL`, or `FEW MOVES` when there's too little to judge). Above the
-  list, the same numbers pooled across every analysed game.
+  latest 30 finished standard games of one time control from chess.com's monthly archives
+  and analyses each one that hasn't been analysed yet (Stockfish, depth 16, top 3 lines),
+  one at a time. Each row shows the opponent, time control, result and the game's level as
+  a square tag (`TYPICAL`, `UNUSUAL`, `V.UNUSUAL`, or `FEW MOVES` when there's too little to
+  judge). Above the list, the same numbers pooled over those games.
 - **Center, board and telemetry.** Player bars above and below the board (name, rating, time
   left, time on the latest move), transport controls, and three tracks on one shared ply axis:
   the evaluation, the centipawns lost on each move, and the seconds spent on each move. Click
@@ -91,8 +95,24 @@ and stays paused, and a scan pauses and carries on from the same position once t
 over. Open it from the toolbar popup or from the player overview.
 
 **Killswitch.** Whenever a live game is on screen in any chess.com tab, FishFryer locks:
-nothing runs, scans pause, the engine is switched off mid-search, and the toolbar badge reads
-`LIVE`. Work continues from the same position once the game is over.
+nothing runs, scans pause, the engine is switched off mid-search, and the toolbar icon turns
+grey with a small amber padlock. Its tooltip says why. Work continues from the same position once
+the game is over, and the icon is back in full colour. A chess.com game page counts as live
+while it loads (the safe choice), so a finished game can show the grey icon until its clocks
+and result have appeared.
+
+**Toolbar popup.** 320 pixels wide, in the Replay Theater's style. The tag at the top right
+reads `IDLE • READY`, or `LOCKED • LIVE GAME` while a live game is on screen in any tab; then
+nothing in the popup can be started. When the active tab is a chess.com game page, the popup
+shows its players (read from the tab's title) and *Inspect Game in Replay Theater ↗* opens that
+game: at once if it was analysed before at depth 18 or more, otherwise after finding it among
+the player's finished games of the last 3 months and analysing it at depth 18. A game still being played is never in that
+archive. When one of the players is you (the username saved by the other pages), it opens your
+opponent's side; click the other name to switch. The username box opens the theater and scans
+that player's latest games. *Recent* lists the last three games opened in the theater: the
+player looked at, their opponent and rating, and the same level tag the theater shows
+(`TYPICAL`, `UNUSUAL`, `V.UNUSUAL`, `FEW MOVES`, `NO RATING`, `N/A 2100+`, `N/A TITLED`); click
+one to open it again. The ban tracker, the analysis page and the overview are in the bottom row.
 
 ## Ground rules
 
@@ -151,6 +171,31 @@ to `api.chess.com/pub`, sent without cookies.
 The killswitch is the second layer. The first is that FishFryer only ever works with finished
 games, so even an unlocked FishFryer has nothing to say about a game in progress.
 
+## The engine
+
+FishFryer bundles Stockfish 19, the strongest chess engine there is, in its full-size browser
+build: the same engine and neural network as desktop Stockfish, compiled to WebAssembly and
+copied unchanged (see `engine/NOTICE.md`). It is not a fork: FishFryer only sends it positions
+from finished games and reads back its top three moves and their scores.
+
+It runs single-threaded so that a given depth always gives the same answer, which keeps
+analyses repeatable. Depths: 16 for the Replay Theater's scans, 18 for a game opened from the
+popup and for the analysis page's standard setting, 20 for its deep setting. In Chromium on
+one core of the test machine (a 2.3 GHz server core), a 71-position game took about 3 minutes
+at depth 16 and 5 at 18, against 10 seconds for the small "lite" build at depth 12 that
+FishFryer used before. A full scan of 30 games therefore takes a while: it runs in the
+background, saves as it goes, and carries on where it stopped. Games analysed by the old
+engine are analysed again.
+
+What this can and can't do: someone cheating with Stockfish on a fast desktop can search
+deeper than a browser can in reasonable time, so FishFryer is not "stronger than the
+cheater's engine". What it measures is how closely a player's moves agree with a strong
+engine's. When a deeper search changes Stockfish's first choice, it is usually between moves
+of nearly equal value, and FishFryer counts centipawns lost and the top three moves, not only
+exact first-choice matches. Still, a player using a different engine, a different depth, or a
+deliberately weakened engine agrees less often with FishFryer's choices and looks more
+ordinary than they are.
+
 ## How the comparison works
 
 **Telling moves.** Most moves say nothing about engine use, so they are left out:
@@ -158,10 +203,10 @@ games, so even an unlocked FishFryer has nothing to say about a game in progress
 - *Opening theory.* Moves that stay inside the 3,865 named lines of Lichess's
   [chess-openings](https://github.com/lichess-org/chess-openings) list (CC0, bundled). The
   game leaves the book at its first move into a position that isn't on any of those lines. The opening's name is
-  shown, and book moves are dimmed in the move list.
+  shown, and book moves are dimmed in the move list (`no: book` in its Counted column).
 - *Moves 1–12*, even past the named lines: prepared players know 10–15 moves of theory and
   the standard traps, and memorised moves look exactly like engine moves. They are marked
-  `1–12` in the analysis page's move list and `MOVES 1–12` in the theater.
+  `no: moves 1–12` in the analysis page's move list and `MOVES 1–12` in the theater.
 - *Forced moves*, with only one legal option.
 - *Decided positions*: once one side has a 90% win chance or more (by the engine's
   evaluation, turned into win chances the way Lichess does), almost any move looks accurate.
@@ -241,7 +286,8 @@ team sees far more data than any extension can.
 
 ### Across several games
 
-The player overview pools a player's telling moves from every analysed game (each game
+The player overview pools a player's telling moves from their latest 30 analysed games of
+one time control, the most played first, the same games the Replay Theater pools (each game
 compared with the typical value for the rating and time control it was played at). More
 games make chance matter less, but one thing doesn't average out: how strong a player
 really is compared with their rating. A fast improver or a new account plays above their
@@ -278,9 +324,24 @@ as above: these are the model checking itself, not real players.
 1. Download or clone this repository.
 2. Open `chrome://extensions`, turn on **Developer mode**.
 3. Click **Load unpacked** and choose the repository folder.
-4. Click the FishFryer icon, enter your chess.com username, and open the ban tracker.
+4. Click the FishFryer icon. On a finished chess.com game, *Inspect Game in Replay Theater*
+   opens it; or type a username and press *Scan*. The ban tracker is in the bottom row.
 
 Chrome 116 or later.
+
+### Updating
+
+Copies downloaded from GitHub can't update themselves, so each release works for about two
+months (the date is in `shared/release.js`). In the last two weeks the popup shows the date;
+after it, FishFryer's pages show where to get the newest version instead of running. To update:
+
+1. Download the newest zip from [Releases](https://github.com/kerme232/Fishfryer/releases).
+2. Unzip it and copy everything inside into your FishFryer folder, replacing the old files.
+3. Open `chrome://extensions` and click ↻ (Reload) on FishFryer.
+
+Use the same folder: Chrome keeps your saved analyses and settings with the extension, and a
+copy loaded from another folder counts as a different extension. The live-game guard doesn't
+look at the date and keeps working either way.
 
 ## Privacy
 
@@ -292,9 +353,14 @@ a Replay Theater scan also looks up the profiles of the players in the scanned g
 their titles (cached for 12 hours).
 The engine and the opening list run inside the extension; positions are never sent anywhere
 (this is why FishFryer bundles an opening list instead of querying the Lichess Opening
-Explorer). The per-player summaries that refine the rating baselines (counts and sums, plus
-the username, so closed accounts can be dropped) stay in your browser's extension storage.
+Explorer). Nothing about the games you analyse changes the typical values: those are fixed,
+measured values that ship with the extension (see [docs/calibration.md](docs/calibration.md)).
 Your username and the statuses and titles it looked up are stored in your browser only.
+Each release's end date (see *Updating*) is compared with this computer's clock; nothing is
+sent anywhere to check it.
+The popup reads the address and title of the active tab, only when it's a chess.com page,
+to offer that game; nothing about the tab is sent anywhere. The last 20 games opened in the
+Replay Theater (players, rating and level) are kept in extension storage for its *Recent* list.
 
 Permissions: `storage`; `scripting`, only to add the live-game guard to chess.com tabs that
 were open before FishFryer started; and host access to `chess.com` (the guard) and
@@ -317,13 +383,26 @@ xvfb-run -a npm run e2e
 `npm test` runs the unit tests (Node 20+). `npm run e2e` loads the extension in Chromium with
 Playwright, serves mock chess.com pages and a mock chess.com API, and checks the killswitch, the
 ban tracker, the analysis (with the real engine), the player overview and the Replay
-Theater (including its layout rules and a scan with the real engine) end to end, and last,
-a restart with a live game already open. Extensions need a headed browser; on Linux without a
+Theater (including its layout rules and a scan with the real engine), the toolbar popup
+(its layout rules, a game opened from a chess.com tab, the lookup and recent games) end to
+end, and last, a restart with a live game already open. Extensions need a headed browser; on Linux without a
 screen, use `xvfb-run`. Set `E2E_SHOTS=<folder>` to save screenshots, and
 `E2E_ONLY=theater,player` (suite names) to run only some suites.
 
+To make a release: `node tools/release.mjs 1.0.0` sets the version, sets the end date to 60
+days from today (`--days` to change it) and writes `dist/fishfryer-1.0.0.zip` for the GitHub
+release (the extension without tests and tools). The browser tests refuse to run once the
+date in `shared/release.js` has passed, since every page would show only the notice.
+
 The engine and chess.js are committed so the extension loads as-is. To update them:
 `npm install`, then `npm run vendor` (see `engine/NOTICE.md`).
+
+The toolbar icon's two states, `icons/icon-active.png` (full colour) and
+`icons/icon-locked.png` (dimmed grey with an amber padlock), each have a 32-pixel version
+(`icon-active@2x.png`, `icon-locked@2x.png`): Chrome shows the 16 px image pixel for pixel
+on screens at 100%, the 32 px one at 200%, and shrinks the 32 px one in between.
+`node scripts/build-icons.js` makes them from `icons/icon16.png` and `icon32.png`; the
+padlock is drawn pixel by pixel for each size in that script.
 
 The opening list is generated from Lichess's chess-openings TSV files:
 `node scripts/build-book.js [folder with a.tsv … e.tsv]` (without a folder it downloads them
@@ -346,48 +425,57 @@ hasn't been analysed yet.
 
 ```
 manifest.json
-background/service-worker.js   killswitch state, badge, answers "get-lock"
+background/service-worker.js   killswitch state, answers "get-lock"
+background/toolbar-icon.js     the toolbar icon: full colour, or grey with a padlock while locked
 content/live-guard.js          reports live games from chess.com tabs
 shared/lock-core.js            the lock rule (pure, unit-tested)
 shared/lock-client.js          used by FishFryer pages to wait for / react to the lock
 shared/bans-core.js            ban tracker logic (pure, unit-tested)
+shared/recent.js               the popup's recent games; reading chess.com game addresses and titles
 api/chesscom.js                chess.com public API: GET only, one request at a time, 300 ms apart,
                                exponential backoff on 429/5xx, gated and cancelled by the lock
 api/profiles.js                account status and title from profiles (cached)
 api/cache.js                   IndexedDB: analyses (partial ones too) and analysed games by player
 engine/uci.js                  Stockfish in a Web Worker over UCI; kill() ends it at once
 engine/analyse.js              every position of a game, MultiPV 3, waits out the lock
-engine/stockfish-19-lite-*     the engine (GPL-3.0, see engine/NOTICE.md)
+engine/stockfish-19-single.*   the engine, full size, unmodified (GPL-3.0, see engine/NOTICE.md)
 forensics/pgn.js               finished games only: moves, positions, time per move from clocks
 forensics/evals.js             scores, mates, win chances
 forensics/moves.js             per-move loss, rank, gaps, only moves, obvious moves, telling moves
 forensics/book.js              opening theory from the bundled list (book-data.js, CC0, generated)
-forensics/baseline.js          typical values per rating: starting estimates + analysed games
+forensics/baseline.js          typical values per rating and time class, read off the measured tables
+forensics/calibration.js       the measured tables, spreads and rates (written by tools/calibrate/fit.js)
 forensics/cusum.js             change-point in per-move losses, with a permutation test
 forensics/timing.js            time vs difficulty from the clocks, long thinks
 forensics/score.js             a player vs their rating, in one game or pooled across games
 forensics/moments.js           anomalies (only moves, freezes, shift windows) and 3–8 s runs
-api/baseline-store.js          keeps analysed games' summaries; drops closed accounts
 vendor/chess.js                move rules (BSD-2, see vendor/NOTICE.md)
-ui/bans.html, bans.js          the ban tracker
+ui/bans.html, .js, .css        the ban tracker
 ui/game.html, game.js          the analysis page
-ui/player.html, player.js      the player overview
+ui/player.html, .js, .css      the player overview
 ui/player-data.js              loads a player's analysed games (overview and theater)
 ui/theater.html, .js, .css     the Replay Theater
-ui/scan.js                     the theater's archive scan: latest games, analysed once each
+ui/scan.js                     the theater's archive scan: latest games, or one game by number
+ui/levels.js                   the square level tags (theater and popup)
+ui/calibration-notes.js        plain-language notes on the measured values and rates
 ui/telemetry.js                the three tracks under the board (SVG, click and drag to scrub)
 ui/fonts/                      JetBrains Mono (OFL-1.1, see ui/fonts/NOTICE.md)
 ui/board.js                    the board: pieces and last-move squares, nothing else
-ui/pieces/                     piece images (cburnett, GPL-2.0+, see ui/pieces/NOTICE.md)
+ui/pieces/                     piece images (mpchess, GPL-3.0, see ui/pieces/NOTICE.md)
 ui/charts.js                   SVG charts: loss per move, time by difficulty (hover + keyboard)
-ui/verdict.js, common.css      level badges, signals table, shared page styles
-ui/theme.css                   colours and base styles
-popup/                         toolbar popup
-icons/, docs/logo.png
+ui/verdict.js                  levels in words, the statistics table, shared wording
+ui/forensic-text.js            the newer numbers in words: z, how rare, IPR, move-time variety
+ui/tokens.css, house.css       colours and fonts for every screen; the pages' shared style
+popup/                         toolbar popup: status, the game in the active tab, lookup, recent games
+icons/                         the logo at 16-128 px; the toolbar's two states (icon-active*, icon-locked*)
+docs/logo.png                  the logo
 test/unit/                     node:test
 test/e2e/                      Playwright with mock pages and API (suites/ holds the scenarios)
 scripts/vendor.js              copies the engine and chess.js from node_modules
 scripts/build-book.js          builds forensics/book-data.js from Lichess's opening list
+scripts/build-icons.js         makes the toolbar icons (full colour and locked) from the logo
+tools/calibrate/               measuring the typical values on real games (docs/calibration.md):
+                               collect.js, status.js, analyse.js (native Stockfish), fit.js, report.js
 ```
 
 Next: testing against real chess.com pages.
@@ -396,5 +484,5 @@ Next: testing against real chess.com pages.
 
 GPL-3.0. See [LICENSE](LICENSE). Bundles Stockfish (GPL-3.0), chess.js (BSD-2-Clause),
 opening names and positions from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)
-(CC0 1.0), the cburnett chess pieces by Colin M.L. Burnett as used by Lichess (GPL-2.0 or
-later), and the JetBrains Mono font (SIL Open Font License 1.1).
+(CC0 1.0), the mpchess chess pieces by Maxime Chupin (GPL-3.0), and the JetBrains Mono font
+(SIL Open Font License 1.1).

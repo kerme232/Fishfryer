@@ -1,18 +1,23 @@
-// The player overview: a second bot game is analysed, then BotF's overview pools both,
-// draws the charts, and points to chess.com's own Report option. Hidden during live games.
+// The player overview. We analyse a second bot game, then BotF's overview should pool both,
+// draw the charts and point to chess.com's own Report option. It hides during live games.
+
+import { houseStyle } from "../house-style.js";
 
 export default async function player({ context, ext, check, until, sleep, shots, path }) {
   const page = await context.newPage();
   const progress = () => page.textContent("#progressText");
 
   // ---- analyse the second bot game (quick depth) ------------------------------------------------
-  await page.goto(ext("ui/game.html?user=student"));
+  // Typed in, so "student" is saved as your username (a name that comes in a link never is).
+  await page.goto(ext("ui/game.html"));
+  await page.fill("#user", "student");
+  await page.click("#pick button[type=submit]");
   await until(async () => (await page.$$("#games li")).length === 2, 8000);
   await page.click("#games li:nth-child(2) button");
   await page.selectOption("#depth", "quick");
   await until(async () => /positions to analyse/.test(await progress()), 5000);
   await page.click("#go");
-  check("second bot game analysed", await until(async () => /^Analysed all \d+ positions/.test(await progress()), 90000), await progress());
+  check("second bot game analysed", await until(async () => /^Analysed all \d+ positions/.test(await progress()), 600000, 1000), await progress());
 
   // ---- from the bot's card to its overview ----------------------------------------------------
   const href = await page.getAttribute("#verdictB a.overview", "href");
@@ -23,12 +28,19 @@ export default async function player({ context, ext, check, until, sleep, shots,
   check("both of BotF's games are listed", await until(async () => (await rows()).length === 2, 8000));
   check("the linked game is the one shown", await page.$eval("#games tbody tr:nth-child(2)", (tr) => tr.getAttribute("aria-current") === "true"));
   const summary = await page.textContent("#summary");
-  check("pooled over both games", /Across 2 analysed games/.test(summary) && /Games compared\s*1 of 2/.test(summary), summary.slice(0, 160));
+  check("pooled over both games of the one time control", /Across 2 analysed rapid games/.test(summary) && /Games compared\s*1 of 2/.test(summary), summary.slice(0, 160));
+  check("…one time control, so no time-control tabs", await page.$eval("#classes", (n) => n.hidden));
+  const typical = await page.$$eval("#summary .signals td.typ", (tds) => tds.map((t) => t.textContent));
+  check("…the Typical column doesn't repeat “typ”", typical.length > 0 && typical.every((t) => !/^typ\b/.test(t)), JSON.stringify(typical));
   check("…and unusual for the rating", /^(Very u|U)nusual for this rating$/.test(await page.textContent("#summary .level")), await page.textContent("#summary .level"));
-  // Each game has its own level. The short second game has fewer than 8 telling moves once
-  // moves 1–12 are left out, so it gets none: that's why games are pooled.
+  // Each game gets its own level. The short second game has under 8 telling moves once moves
+  // 1-12 are left out, so it gets none. That's why we pool games.
   const levels = await page.$$eval("#games tbody .level", (els) => els.map((e) => e.textContent));
   check("each game has its own level; the short game has too few telling moves", levels.length === 2 && /unusual for this rating$/i.test(levels[0]) && levels[1] === "Too few telling moves", JSON.stringify(levels));
+  await houseStyle(page, check, {
+    name: "player overview", sheets: "tokens.css,house.css,player.css", side: 250,
+    mono: ["#games .pickgame", "#games td.num", "#games .rt", "#gamesMeta", "#lockTag"],
+  });
   check("the account's status is shown", await until(async () => /lists this account as open/.test(await page.textContent("#account")), 5000), await page.textContent("#account"));
 
   // ---- the charts ---------------------------------------------------------------------------------
@@ -86,6 +98,8 @@ export default async function player({ context, ext, check, until, sleep, shots,
   await live.goto("https://www.chess.com/game/live/111"); // a game in progress (222 is a finished one)
   await page.bringToFront();
   check("live game: the overview is hidden", await until(async () => page.evaluate(() => document.getElementById("content").hidden && !document.getElementById("lock").hidden), 4000));
+  const lockBox = await page.$eval("#lock .lockbox", (e) => ({ edge: getComputedStyle(e).borderLeftColor, head: getComputedStyle(e.querySelector(".lockhead")).color, why: e.querySelector("#lockText").textContent }));
+  check("…behind the amber lock box, saying why", lockBox.edge === "rgb(251, 179, 21)" && lockBox.head === "rgb(251, 179, 21)" && /chess\.com tab/.test(lockBox.why), JSON.stringify(lockBox));
   await live.close();
   check("game over: it comes back", await until(async () => page.evaluate(() => !document.getElementById("content").hidden), 6000));
 

@@ -1,11 +1,11 @@
-// Builds forensics/book-data.js from Lichess's named-openings list
+// Builds forensics/book-data.js from Lichess's list of named openings
 // (https://github.com/lichess-org/chess-openings, CC0: public domain).
 //
-//   node scripts/build-book.js            downloads a.tsv … e.tsv
+//   node scripts/build-book.js            downloads a.tsv to e.tsv
 //   node scripts/build-book.js <folder>   uses copies already in <folder>
 //
-// Every position reached while playing a named line counts as "book". Positions are
-// stored as short hashes of the board, side to move and castling rights.
+// Any position reached along a named line counts as "book". We store each one as a short
+// hash of the board, the side to move and the castling rights.
 
 import fs from "node:fs";
 import path from "node:path";

@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { changePoint, mulberry32, seedOf } from "../../forensics/cusum.js";
-import { prior, bucketOf, sampleOf, expected, addSample, PRIOR_MOVES } from "../../forensics/baseline.js";
+import { typical, curveFor } from "../../forensics/baseline.js";
+import { CALIBRATION } from "../../forensics/calibration.js";
+import { FEATURES } from "../../forensics/movemodel.js";
 import { assessPlayer, assessAcross, combine, levelOf, rhoFor, vetoesFor, cleanTitle, VETO, STRONG_RATING } from "../../forensics/score.js";
 import { timing, timeGroups, longThinkLimit } from "../../forensics/timing.js";
 import { occupied, median, telling } from "../../forensics/moves.js";
@@ -38,40 +40,60 @@ test("CUSUM: too short, and the same answer every time", () => {
 
 // ---- baselines -----------------------------------------------------------------------------
 
-test("priors interpolate between ratings and clamp at the ends", () => {
-  const p = prior(1200);
-  assert.equal(p.loss, 87.5);
-  assert.ok(Math.abs(p.top - 0.355) < 1e-9 && Math.abs(p.only - 0.42) < 1e-9);
-  assert.deepEqual(prior(100), prior(600));
-  assert.deepEqual(prior(3500), prior(3000));
-  assert.equal(prior(undefined).loss, prior(1200).loss);
-  assert.equal(bucketOf("blitz", 1290), "blitz|1200");
+// The scoring maths is tested against fixed numbers (FishFryer's old estimates), so these
+// tests don't shift every time the calibration is rerun.
+const OLD = [[600, 130, 0.28, 0.3], [1000, 100, 0.33, 0.38], [1400, 75, 0.38, 0.46], [1800, 55, 0.43, 0.54], [2200, 38, 0.48, 0.62], [2600, 27, 0.53, 0.7], [3000, 20, 0.57, 0.76]];
+const TEST_MODEL = {
+  curves: { blitz: OLD, rapid: OLD },
+  spread: { lossMove: 1.6, lossGame: 0.15, lossPlayer: 0.2, topMove: 1, topGame: 0.036, topPlayer: 0.048, onlyMove: 1, onlyGame: 0.048, onlyPlayer: 0.064 },
+  rho: 0.5,
+  rhoGrowth: 0.3,
+};
+
+test("typical values interpolate between table rows and clamp at the ends", () => {
+  const curves = { rapid: [[200, 200, 0.2, 0.3], [400, 100, 0.4, 0.5]], blitz: [[200, 300, 0.1, 0.2], [400, 200, 0.3, 0.4]] };
+  const mid = typical("rapid", 300, curves);
+  assert.ok(Math.abs(mid.loss - 150) < 1e-9 && Math.abs(mid.top - 0.3) < 1e-9 && Math.abs(mid.only - 0.4) < 1e-9, JSON.stringify(mid));
+  assert.equal(typical("blitz", 250, curves).loss, 275);
+  assert.deepEqual(typical("rapid", 100, curves), typical("rapid", 200, curves));
+  assert.deepEqual(typical("rapid", 3000, curves), typical("rapid", 400, curves));
+  assert.deepEqual(typical("rapid", undefined, curves), typical("rapid", 1200, curves));
+  assert.deepEqual(typical("daily", 300, curves), typical("rapid", 300, curves), "no table of its own: rapid's");
+  assert.equal(curveFor("", curves), curves.rapid);
 });
 
-test("analysed games pull the expectation away from the estimate, but not the game itself", () => {
-  const tell = [...Array(40)].map(() => ({ loss: 40, rank: 1, onlyMove: false, obvious: false }));
-  let samples = {};
-  for (let g = 0; g < 10; g++) samples = addSample(samples, `g${g}|w`, sampleOf(tell, "blitz", 1250));
-  const e = expected(samples, "blitz", 1250);
-  // 200 prior moves at ~80 cp + 400 analysed moves at 40 cp
-  const p = prior(1250);
-  assert.equal(e.games, 10);
-  assert.ok(Math.abs(e.loss - (p.loss * PRIOR_MOVES + 400 * 40) / (PRIOR_MOVES + 400)) < 1e-9);
-  assert.equal(expected(samples, "rapid", 1250).games, 0, "other time classes don't count");
-  samples = addSample(samples, "g3|b", sampleOf(tell, "blitz", 1250));
-  assert.equal(expected(samples, "blitz", 1250).games, 11);
-  assert.equal(expected(samples, "blitz", 1250, "g3").games, 9, "both players of the judged game are left out");
-});
-
-test("addSample keeps only the newest", () => {
-  let s = {};
-  for (let i = 0; i < 6; i++) s = addSample(s, `k${i}`, { b: "x" }, 4);
-  assert.deepEqual(Object.keys(s), ["k2", "k3", "k4", "k5"]);
+test("the shipped typical values are measured and make sense", () => {
+  const C = CALIBRATION;
+  assert.equal(C.measured, true, "forensics/calibration.js holds measured values (tools/calibrate/fit.js --write)");
+  for (const tc of ["bullet", "blitz", "rapid", "daily"]) {
+    const table = C.curves[tc];
+    assert.ok(Array.isArray(table) && table.length >= 5, tc);
+    for (let i = 0; i < table.length; i++) {
+      const [r, loss, top, only] = table[i];
+      assert.ok(loss > 0 && top > 0 && top < 1 && only > 0 && only < 1, `${tc} ${table[i]}`);
+      if (i) {
+        const [r0, loss0, top0, only0] = table[i - 1];
+        assert.ok(r > r0, `${tc}: ratings ascend`);
+        assert.ok(loss <= loss0 && top >= top0 && only >= only0, `${tc}: stronger players are closer to the engine (${table[i - 1]} → ${table[i]})`);
+      }
+    }
+    assert.ok(C.sample.byTimeClass[tc] > 0, `${tc} has games behind it`);
+  }
+  for (const [k, v] of Object.entries(C.spread)) assert.ok(Number.isFinite(v) && v >= 0, `${k} = ${v}`);
+  assert.ok(C.rho >= 0 && C.rho < 1 && C.rho + C.rhoGrowth <= 0.95);
+  // The per-move model: fitted on the features FishFryer computes, for every live time class.
+  assert.equal(C.moves.features, FEATURES.length);
+  for (const tc of ["bullet", "blitz", "rapid"]) {
+    for (const part of ["top", "loss"]) {
+      const c = C.moves[part][tc];
+      assert.ok(Array.isArray(c) && c.length === FEATURES.length && c.every(Number.isFinite), `${part} ${tc}`);
+    }
+  }
 });
 
 test("combining signals and levels", () => {
   assert.equal(combine([]), null);
-  assert.ok(Math.abs(combine([3, 3, 3]) - 9 / Math.sqrt(6)) < 1e-9);
+  assert.ok(Math.abs(combine([3, 3, 3], 0.5) - 9 / Math.sqrt(6)) < 1e-9);
   assert.equal(levelOf(null), "not-enough");
   assert.equal(levelOf(1.9), "typical");
   assert.equal(levelOf(2.4), "unusual");
@@ -82,8 +104,8 @@ test("combining signals and levels", () => {
 
 const GAME = { id: "g1", timeClass: "blitz", timeControl: { kind: "live", base: 300, inc: 0 }, white: { name: "W", rating: 1200 }, black: { name: "B", rating: 1200 } };
 let ply = 0;
-// One move's stats. Moves are numbered from 13, past the opening that never counts,
-// unless o says otherwise; book moves are opening moves.
+// One move's stats. Unless o says otherwise, moves are numbered from 13 (past the opening,
+// which never counts) and book moves are opening moves.
 const mv = (o = {}) => ({
   ply: ++ply, moveNumber: 12 + Math.ceil(ply / 2), color: "w", pending: false, book: false, forced: false, first: false,
   contested: true, loss: 0, rank: 1, onlyMove: false, obvious: false, sharp: false,
@@ -96,7 +118,7 @@ test("engine-like play at 1200 is very unusual", () => {
     ...[...Array(24)].map((_, i) => mv({ loss: i % 6 === 0 ? 15 : 0, rank: i % 6 === 0 ? 2 : 1, sharp: i % 3 === 0 })),
     ...[...Array(6)].map(() => mv({ onlyMove: true, sharp: true, rank: 1 })),
   ];
-  const a = assessPlayer({ stats, color: "w", game: GAME, samples: {}, key: "g1|w" });
+  const a = assessPlayer({ stats, color: "w", game: GAME, model: TEST_MODEL, key: "g1|w" });
   assert.equal(a.level, "very-unusual", JSON.stringify(a.signals));
   assert.deepEqual(a.signals.map((s) => s.id), ["loss", "top", "only"]);
   assert.ok(a.signals.every((s) => s.z > 0));
@@ -110,7 +132,7 @@ test("ordinary 1200 play is typical", () => {
     const r = rnd();
     return mv({ loss: r < 0.15 ? 250 : r < 0.5 ? 40 : 5, rank: r < 0.6 ? null : rnd() < 0.6 ? 1 : 2, onlyMove: rnd() < 0.15, sharp: true, spent: 2 + rnd() * 20 });
   });
-  const a = assessPlayer({ stats, color: "w", game: GAME, samples: {}, key: "g1|w" });
+  const a = assessPlayer({ stats, color: "w", game: GAME, model: TEST_MODEL, key: "g1|w" });
   assert.equal(a.level, "typical", JSON.stringify(a.signals));
   assert.equal(a.patterns.length, 0);
 });
@@ -118,7 +140,7 @@ test("ordinary 1200 play is typical", () => {
 test("too few telling moves: no level; decided positions are explained", () => {
   ply = 0;
   const stats = [...Array(5)].map(() => mv()).concat([...Array(12)].map(() => mv({ contested: false, winBefore: 97 })));
-  const a = assessPlayer({ stats, color: "w", game: GAME, samples: {}, key: "x" });
+  const a = assessPlayer({ stats, color: "w", game: GAME, model: TEST_MODEL, key: "x" });
   assert.equal(a.level, "not-enough");
   assert.match(a.notes[0], /Only 5 telling moves/);
   assert.match(a.notes[1], /already decided/);
@@ -128,7 +150,7 @@ test("no rating: nothing to compare with", () => {
   ply = 0;
   const stats = [...Array(20)].map(() => mv());
   const game = { ...GAME, white: { name: "W", rating: null } };
-  const a = assessPlayer({ stats, color: "w", game, samples: {}, key: "g1|w" });
+  const a = assessPlayer({ stats, color: "w", game, model: TEST_MODEL, key: "g1|w" });
   assert.equal(a.level, "no-rating");
   assert.equal(a.signals.length, 0);
 });
@@ -141,7 +163,7 @@ test("a long pause in a worse position, then near-perfect play, is reported", ()
     mv({ loss: 0, rank: 1, spent: 75, winBefore: 25 }), // the pause
     ...[...Array(13)].map(() => mv({ loss: rnd() * 8, rank: 1, spent: 4, winBefore: 45 })),
   ];
-  const a = assessPlayer({ stats, color: "w", game: GAME, samples: {}, key: "g9|w" });
+  const a = assessPlayer({ stats, color: "w", game: GAME, model: TEST_MODEL, key: "g9|w" });
   const p = a.patterns.find((x) => x.id === "pause-then-shift");
   assert.ok(p, JSON.stringify(a.patterns));
   assert.equal(p.pause.spent, 75);
@@ -180,22 +202,22 @@ function gameOf(g, { lossScale = 1, top = 0.355, onlyFound = 0.42, n = 30 } = {}
     const only = i % 6 === 0;
     return mv({ rank: isTop || (only && rnd() < onlyFound) ? 1 : 2, loss: isTop ? 0 : (typical * lossScale) / (1 - top) * (0.5 + rnd()), onlyMove: only, sharp: true, spent: 3 + rnd() * 10 });
   });
-  return assessPlayer({ stats, color: "w", game: { ...GAME, id: `m${g}` }, samples: {}, key: `m${g}|w` });
+  return assessPlayer({ stats, color: "w", game: { ...GAME, id: `m${g}` }, model: TEST_MODEL, key: `m${g}|w` });
 }
 
 test("one game pooled is the game itself", () => {
   const a = gameOf(1, { lossScale: 0.5, top: 0.6 });
-  const across = assessAcross([a]);
+  const across = assessAcross([a], TEST_MODEL);
   assert.equal(across.games, 1);
-  assert.equal(rhoFor(1), 0.5);
+  assert.equal(rhoFor(1, TEST_MODEL), 0.5);
   assert.ok(Math.abs(across.z - a.z) < 1e-9, `${across.z} vs ${a.z}`);
   assert.deepEqual(across.signals.map((s) => Math.round(s.z * 1000)), a.signals.map((s) => Math.round(s.z * 1000)));
 });
 
 test("many games of a strong but honest player don't add up to very unusual", () => {
-  // Plays like someone a few hundred points stronger than their rating, every single game.
+  // Plays like someone a few hundred points above their rating, in every game.
   const games = [...Array(50)].map((_, g) => gameOf(g, { lossScale: 0.7, top: 0.42, onlyFound: 0.5 }));
-  const across = assessAcross(games);
+  const across = assessAcross(games, TEST_MODEL);
   assert.equal(across.games, 50);
   assert.notEqual(across.level, "very-unusual", `z = ${across.z}`);
   assert.ok(across.z < 3);
@@ -204,13 +226,13 @@ test("many games of a strong but honest player don't add up to very unusual", ()
 test("engine-like play across games is very unusual, and games without a level are skipped", () => {
   const games = [...Array(5)].map((_, g) => gameOf(g, { lossScale: 0.05, top: 0.9, onlyFound: 1 }));
   ply = 0;
-  const short = assessPlayer({ stats: [...Array(4)].map(() => mv()), color: "w", game: GAME, samples: {}, key: "s|w" });
-  const across = assessAcross([...games, short]);
+  const short = assessPlayer({ stats: [...Array(4)].map(() => mv()), color: "w", game: GAME, model: TEST_MODEL, key: "s|w" });
+  const across = assessAcross([...games, short], TEST_MODEL);
   assert.equal(across.level, "very-unusual");
   assert.equal(across.games, 5);
   assert.equal(across.skipped, 1);
   assert.equal(across.moves, 150);
-  assert.deepEqual(assessAcross([short]).level, "not-enough");
+  assert.deepEqual(assessAcross([short], TEST_MODEL).level, "not-enough");
 });
 
 test("time groups sort calm moves by difficulty, the same way the timing check does", () => {
@@ -257,8 +279,8 @@ test("the opening book knows the Italian and Fool's Mate", async () => {
 
 // ---- precision: vetoes and players who aren't judged ------------------------------------------------
 
-// White: 7 poor moves (13–19), then 30 near-perfect ones (20–49), every 5 s. Black's moves are
-// added only where a test needs them. Moves are numbered exactly, so windows can be checked.
+// White: 7 poor moves (13-19), then 30 near-perfect ones (20-49), every 5 s. Black's moves are
+// added only where a test needs them. Moves are numbered exactly so windows can be checked.
 function shiftStats(edit = () => {}) {
   const rnd = mulberry32(11);
   const out = [];
@@ -270,7 +292,7 @@ function shiftStats(edit = () => {}) {
   edit(out);
   return out.sort((a, b) => a.ply - b.ply);
 }
-const judge = (stats, game = GAME, titles) => assessPlayer({ stats, color: "w", game, samples: {}, key: "veto|w", titles });
+const judge = (stats, game = GAME, titles) => assessPlayer({ stats, color: "w", game, model: TEST_MODEL, key: "veto|w", titles });
 const at = (stats, moveNumber) => stats.find((s) => s.color === "w" && s.moveNumber === moveNumber);
 
 test("the shift used by the veto tests is found, starting at move 20", () => {
@@ -282,7 +304,7 @@ test("the shift used by the veto tests is found, starting at move 20", () => {
 });
 
 test("veto: a >250 cp unforced mistake within ten moves of the shift's start sets it aside", () => {
-  // (A mistake right at the start just moves the change point past it; this one is the
+  // (A mistake right at the start only moves the change point past it, so this one is the
   // window's 8th move.)
   const a = judge(shiftStats((st) => Object.assign(at(st, 27), { loss: 260, rank: null })));
   assert.equal(a.patterns.length, 0, JSON.stringify(a.patterns));
@@ -346,7 +368,7 @@ test("players rated 2100+ and titled players get N/A: no level, no shift", () =>
 
   // One N/A game makes the whole pool N/A.
   const normal = judge(shiftStats(), { ...GAME, white: { name: "W", rating: 1500 } });
-  assert.equal(assessAcross([normal, strong]).level, "strong");
-  assert.equal(assessAcross([normal, titled, strong]).level, "titled");
-  assert.deepEqual(assessAcross([normal, strong]).signals, []);
+  assert.equal(assessAcross([normal, strong], TEST_MODEL).level, "strong");
+  assert.equal(assessAcross([normal, titled, strong], TEST_MODEL).level, "titled");
+  assert.deepEqual(assessAcross([normal, strong], TEST_MODEL).signals, []);
 });

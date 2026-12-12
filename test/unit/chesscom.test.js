@@ -2,7 +2,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import * as api from "../../api/chesscom.js";
 
-// A stand-in for LockClient.
+// A fake LockClient.
 class FakeLock {
   constructor(locked = false) {
     this.locked = locked;
@@ -48,8 +48,8 @@ beforeEach(() => {
 test("backoff doubles from the base, is capped, and honours Retry-After", () => {
   Object.assign(api.limits, { backoffMs: 1000, maxBackoffMs: 60_000, maxRetryAfterMs: 300_000 });
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((a) => api.backoff(a)), [1000, 2000, 4000, 8000, 16000, 32000, 60000, 60000]);
-  assert.equal(api.backoff(0, "5"), 5000); // Retry-After in seconds wins when longer
-  assert.equal(api.backoff(3, "1"), 8000); // …but never shortens our own wait
+  assert.equal(api.backoff(0, "5"), 5000); // Retry-After in seconds wins when it's longer
+  assert.equal(api.backoff(3, "1"), 8000); // ...but never shortens our own wait
   const now = Date.parse("2026-12-11T12:00:00Z");
   assert.equal(api.backoff(0, "Fri, 11 Dec 2026 12:00:30 GMT", now), 30_000); // HTTP date
   assert.equal(api.backoff(0, "9999"), 300_000); // a silly Retry-After is capped at 5 min
@@ -107,7 +107,7 @@ test("temporary 5xx is retried; other errors are not", async () => {
   serve((url, init, n) => (n === 1 ? json(503, {}) : json(200, { username: "x" })));
   assert.deepEqual(await api.player("x"), { username: "x" });
   serve(() => json(403, {}));
-  await assert.rejects(api.player("x"), (e) => e.status === 403);
+  await assert.rejects(api.player("x"), (e) => e.status === 403 && /VPN/.test(e.message));
   assert.equal(calls.length, 1);
 });
 

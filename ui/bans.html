@@ -5,84 +5,109 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FishFryer · Ban tracker</title>
   <link rel="icon" href="../icons/icon32.png">
-  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="house.css">
   <link rel="stylesheet" href="bans.css">
+  <script type="module" src="../shared/expiry-gate.js"></script>
   <script type="module" src="bans.js"></script>
 </head>
 <body>
-  <main>
-    <header class="top">
-      <img src="../icons/icon128.png" alt="" width="48" height="48">
-      <div>
-        <h1>Ban tracker</h1>
-        <p class="sub">Which of your past opponents chess.com has closed for fair-play violations.</p>
-      </div>
-    </header>
+  <header class="topbar">
+    <img src="../icons/icon32.png" alt="" width="18" height="18">
+    <div class="title">
+      <span class="brand">FishFryer</span><span class="slash">/</span><h1>Ban tracker</h1>
+      <span class="sub">Which opponents chess.com has since closed for fair-play violations.</span>
+    </div>
+    <span id="state" class="stag" title="Whether a live game is on screen, and what the page is doing">CHECKING…</span>
+  </header>
 
-    <div id="lock" class="lockbar" hidden>
-      <strong>Paused.</strong> <span id="lockText"></span> FishFryer carries on once the game is over.
+  <main class="page">
+    <!-- While a live game is on screen we read nothing from chess.com. The form still works and the results stay. -->
+    <div id="lock" class="lockbar" role="status" hidden>
+      <strong id="lockLead">Locked</strong> <span id="lockText"></span>
     </div>
 
-    <form id="form" class="form">
-      <label class="field">chess.com username
-        <input id="user" autocomplete="off" spellcheck="false" required>
-      </label>
-      <label class="field">Period
+    <form id="form" class="scanbar" novalidate aria-label="Check a player's opponents">
+      <input id="user" placeholder="chess.com username" aria-label="chess.com username" autocomplete="off" spellcheck="false">
+      <label class="cell period"><span class="k">Period</span>
         <select id="months">
           <option value="1">This month</option>
-          <option value="3" selected>Last 3 months</option>
-          <option value="6">Last 6 months</option>
-          <option value="12">Last 12 months</option>
+          <option value="3" selected>3 months</option>
+          <option value="6">6 months</option>
+          <option value="12">12 months</option>
           <option value="0">All time</option>
         </select>
       </label>
-      <label class="check"><input type="checkbox" id="rated" checked> Rated games only</label>
-      <div class="buttons">
-        <button id="scan" type="submit" class="primary">Scan</button>
-        <button id="stop" type="button" hidden>Stop</button>
-      </div>
+      <label class="check cell"><input type="checkbox" id="rated" checked> Rated games only</label>
+      <button id="scan" type="submit" title="Read this player's finished games in the period, then look up each opponent's account on chess.com">Check opponents</button>
+      <button id="stop" type="button" hidden>Stop</button>
     </form>
 
-    <p id="progress" class="progress muted" aria-live="polite"></p>
-    <p id="error" class="error" role="alert" hidden></p>
+    <div class="runline">
+      <p id="progress" class="status"></p>
+      <div id="meter" class="runmeter" hidden>
+        <span id="meterKey" class="k">Opponents</span>
+        <span class="meter"><span id="meterFill"></span></span>
+        <span id="meterText" class="count"></span>
+      </div>
+    </div>
+    <p id="error" class="err" role="alert" hidden></p>
+    <p id="announce" class="sr" aria-live="polite"></p>
+
+    <section id="intro" class="empty">
+      <span class="what">NO CHECK YET</span>
+      <span class="say">Type a chess.com username and press Check opponents. FishFryer reads that player's finished games in the period,
+      then looks up each opponent's account on chess.com, one request at a time. Later checks reuse what was read.</span>
+    </section>
 
     <section id="results" hidden>
-      <div class="stats">
-        <div class="stat"><span id="sGames">0</span><small>games</small></div>
-        <div class="stat"><span id="sOpps">0</span><small>opponents checked</small></div>
-        <div class="stat hot"><span id="sFair">0</span><small>closed for fair play</small></div>
-        <div class="stat"><span id="sRecord">–</span><small>your record against them (W–L–D)</small></div>
-      </div>
+      <div id="subject" class="subject"></div>
+      <dl id="stats" class="metrics">
+        <div id="tGames"><dt>Games</dt><dd><span id="sGames">0</span><span id="sGamesNote" class="typ"></span></dd></div>
+        <div title="Opponents whose account FishFryer has looked up on chess.com, of all the opponents in these games"><dt>Opponents checked</dt><dd><span id="sOpps">0</span><span id="sOppsNote" class="typ"></span></dd></div>
+        <div title="Opponents whose account chess.com has closed for fair-play violations"><dt>Closed for fair play</dt><dd><span id="sFair">0</span><span id="sFairNote" class="typ"></span></dd></div>
+        <div id="tRecord"><dt>Record against them</dt><dd><span id="sRecord">–</span><span id="sRecordNote" class="typ"></span></dd></div>
+      </dl>
 
-      <h2>Closed for fair-play violations</h2>
-      <p class="note">chess.com closed these accounts. FishFryer only reads the account status chess.com publishes.</p>
-      <table id="fairTable" class="rows">
-        <thead><tr><th>Opponent</th><th>Games</th><th>You (W–L–D)</th><th>Time controls</th><th>Last game</th></tr></thead>
-        <tbody></tbody>
-      </table>
-      <p id="fairEmpty" class="empty muted" hidden>None of the opponents checked so far.</p>
-
-      <details id="closedBox">
-        <summary>Closed for other reasons (<span id="closedCount">0</span>)</summary>
-        <p class="note">Not necessarily cheating: people close their own accounts, and chess.com closes accounts for other rule breaks.</p>
-        <table id="closedTable" class="rows">
-          <thead><tr><th>Opponent</th><th>Games</th><th>You (W–L–D)</th><th>Time controls</th><th>Last game</th></tr></thead>
+      <section class="tablesec" aria-labelledby="fairHead">
+        <div class="sechead"><h2 id="fairHead">Closed for fair-play violations</h2><span id="fairMeta" class="meta"></span></div>
+        <p class="note section-note">chess.com closed these accounts for fair-play violations. That is chess.com's decision about the account; it doesn't say which games were affected. FishFryer only reads the status chess.com publishes.</p>
+        <table id="fairTable" class="dt rows" aria-labelledby="fairHead">
+          <colgroup><col><col class="c-games"><col class="c-wld"><col class="c-tc"><col class="c-last"><col class="c-act"></colgroup>
+          <thead><tr><th>Opponent</th><th class="num">Games</th><th class="num wld">W–L–D</th><th>Time controls</th><th>Last game</th><th><span class="sr">Analyse</span></th></tr></thead>
           <tbody></tbody>
         </table>
+        <p id="fairEmpty" class="empty" hidden></p>
+      </section>
+
+      <details id="closedBox" class="fold">
+        <summary>Closed for other reasons <span id="closedCount" class="count">0</span></summary>
+        <p class="note section-note">Not a fair-play closure: people close their own accounts, and chess.com also closes accounts for other rule breaks.</p>
+        <table id="closedTable" class="dt rows" aria-label="Closed for other reasons">
+          <colgroup><col><col class="c-games"><col class="c-wld"><col class="c-tc"><col class="c-last"><col class="c-act"></colgroup>
+          <thead><tr><th>Opponent</th><th class="num">Games</th><th class="num wld">W–L–D</th><th>Time controls</th><th>Last game</th><th><span class="sr">Analyse</span></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p id="closedEmpty" class="empty" hidden>None.</p>
       </details>
 
-      <details id="missingBox">
-        <summary>Accounts chess.com no longer lists (<span id="missingCount">0</span>)</summary>
-        <table id="missingTable" class="rows">
-          <thead><tr><th>Opponent</th><th>Games</th><th>You (W–L–D)</th><th>Time controls</th><th>Last game</th></tr></thead>
+      <details id="missingBox" class="fold">
+        <summary>Not found on chess.com <span id="missingCount" class="count">0</span></summary>
+        <p class="note section-note">chess.com has no account under these names any more. An account may have been deleted or its name changed; chess.com doesn't say which, so FishFryer can't tell either.</p>
+        <table id="missingTable" class="dt rows" aria-label="Not found on chess.com">
+          <colgroup><col><col class="c-games"><col class="c-wld"><col class="c-tc"><col class="c-last"><col class="c-act"></colgroup>
+          <thead><tr><th>Opponent</th><th class="num">Games</th><th class="num wld">W–L–D</th><th>Time controls</th><th>Last game</th><th><span class="sr">Analyse</span></th></tr></thead>
           <tbody></tbody>
         </table>
+        <p id="missingEmpty" class="empty" hidden>None.</p>
       </details>
     </section>
 
-    <footer class="muted">
-      Data comes from chess.com's public API, one request at a time. Nothing else leaves your browser.
-      Finished games only; FishFryer locks itself while a live game is on screen.
+    <footer class="pagefoot">
+      Data comes from chess.com's public API, one request at a time; nothing else leaves your browser.
+      Account statuses are read again after 12 hours (open accounts) or 7 days (closed ones).
+      FishFryer shows what chess.com publishes; it doesn't judge anyone.
+      Finished games only: FishFryer locks itself while a live game is on screen.
     </footer>
   </main>
 </body>

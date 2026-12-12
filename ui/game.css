@@ -1,56 +1,92 @@
+/* Game analysis page: what house.css doesn't already cover. */
 
-.layout { display: grid; grid-template-columns: 280px 1fr; gap: 20px; align-items: start; }
+/* ---- the game: players, result, opening --------------------------------------------------- */
 
-.picker { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; position: sticky; top: 16px; }
-.pick { display: grid; gap: 8px; }
-.field { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
-.field input { color: var(--text); font-size: 14px; }
-#pickStatus { margin: 10px 0 6px; min-height: 1.2em; }
-.games { list-style: none; margin: 0; padding: 0; max-height: 70vh; overflow: auto; display: grid; gap: 4px; }
-.games button {
-  width: 100%; text-align: left; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px;
-  background: transparent; border: 1px solid transparent; padding: 7px 8px;
+.ghead { padding: 10px var(--gut) 10px; }
+.players { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+.players .pl { display: inline-flex; align-items: baseline; gap: 7px; min-width: 0; }
+.players .sw { align-self: center; }
+.players .pname { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.players .pname .rt { font-size: 12px; font-weight: 400; color: var(--dim); }
+.players .vs { color: var(--faint); font-size: 12px; }
+.players .glink { margin-left: auto; font-size: 12px; white-space: nowrap; }
+.ghead .meta { margin-top: 5px; font: 11px/1.45 var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
+.ghead .opening { margin-top: 3px; font-size: 12px; line-height: 1.45; color: var(--dim); }
+
+/* ---- the engine run: depth, the one action slot, progress ---------------------------------- */
+
+.runrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px var(--gut); }
+.depth { display: inline-flex; align-items: center; gap: 8px; }
+.depth .lbl { font: 400 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.runrow button { min-width: 84px; }
+.runrow .progress { flex: 1 1 240px; min-width: 0; font: 11px/1.45 var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
+.runrow .count { font: 11px var(--mono); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.run .meter { margin: 0; }
+
+/* ---- the two player cards ------------------------------------------------------------------ */
+
+.card { padding: 10px var(--gut) 12px; min-width: 0; }
+.phead { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
+.phead .sw { align-self: center; }
+.phead .pname { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phead .tag { align-self: center; }
+.phead .subject { flex: none; }
+.card .signals { margin-top: 4px; max-width: 640px; }
+.card .kv { max-width: 480px; }
+.card .signals.own { margin-top: 6px; }
+.card .key { margin-top: 5px; font-size: 11px; line-height: 1.45; color: var(--dim); }
+.card .kv { margin-top: 8px; }
+.card > .foot { margin-top: 8px; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 12px; }
+
+/* Cards side by side once each can be about 420px wide: a thin line between, no boxes. */
+@media (min-width: 1100px) {
+  .sides { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .sides > * + * { border-top: 0; border-left: 1px solid var(--rule); }
 }
-.games button:hover { background: var(--panel-2); border-color: var(--line); }
-.games button[aria-current="true"] { background: var(--panel-2); border-color: var(--accent); }
-.games .res { grid-row: span 2; align-self: center; font-weight: 650; width: 1.4em; text-align: center; }
-.games .res.win { color: var(--accent); }
-.games .res.loss { color: var(--hot); }
-.games .res.draw { color: var(--muted); }
-.games .opp { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.games .info { color: var(--muted); font-size: 12px; }
 
-.view { min-width: 0; }
-.empty { color: var(--muted); background: var(--panel); border: 1px dashed var(--line); border-radius: var(--radius); padding: 40px; text-align: center; margin: 0; }
-.error { margin: 0 0 12px; }
+/* ---- reading this ------------------------------------------------------------------------- */
 
-.head { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
-.players { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 17px; font-weight: 600; }
-.players .vs { color: var(--muted); font-weight: 400; font-size: 14px; }
-.side { display: inline-flex; gap: 8px; align-items: center; }
-#meta { margin: 6px 0 2px; }
-#opening { margin: 0 0 12px; }
-.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.inline { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); }
-.progress { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
-.bar { flex: 1; height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
-.bar span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
-body[data-engine="off"] .bar span { background: var(--muted); }
+.reading .inset { padding-top: 0; padding-bottom: 12px; }
+.reading .note + .note, .reading .note + .foot { margin-top: 6px; }
+.reading #howto b { color: var(--text); }
 
-.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-.moves tr.book td { color: var(--muted); }
-.moves tr.book td.mv { font-weight: 400; }
+/* ---- the moves ---------------------------------------------------------------------------- */
 
-.moves tr.b td { background: rgba(255, 255, 255, .02); }
-.moves td.n { color: var(--muted); width: 3.2em; }
-.moves td.mv { font-weight: 600; }
-.moves .match { color: var(--accent); }
-.moves .meh { color: var(--warn); }
-.moves .bad { color: var(--hot); font-weight: 600; }
-.moves .dim { color: var(--muted); }
-.moves tr.pending td:not(.n):not(.mv):not(.t) { color: transparent; }
+.legend { gap: 12px; text-transform: none; }
+.legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.movesec .key { padding: 0 var(--gut) 8px; font-size: 11px; }
 
-@media (max-width: 860px) {
-  .layout { grid-template-columns: 1fr; }
-  .picker { position: static; }
-}
+.moves td { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.moves tr.b td { border-bottom-color: var(--rule); } /* a hairline within a move, a rule between moves */
+.moves td.n { width: 4.2em; color: var(--faint); }
+.moves th:first-child { text-align: right; }
+.moves td.mv { font-weight: 600; color: var(--text); }
+.moves td.mv .tag { margin-left: 6px; }
+.moves td.mv .tag + .tag { margin-left: 4px; }
+.moves td.t.first { color: var(--faint); }
+.moves td.t.long { color: var(--text); font-weight: 600; }
+.moves td.best.match { color: var(--dim); }
+.moves td.r1 { color: var(--text); font-weight: 600; }
+.moves td:nth-child(6):not(.r1), .moves td.gap { color: var(--dim); }
+.moves td:nth-child(7) { color: var(--dim); }
+.moves td.meh { color: var(--text); }          /* 100 or more lost */
+.moves td.bad { color: var(--text); font-weight: 600; } /* 300 or more: bold instead of a colour */
+.moves td.why { font-size: 11px; color: var(--dim); }
+.moves td.why.yes { color: var(--text); }
+
+/* Moves that don't count are dimmed; COUNTED says why. */
+.moves tr.off td { color: var(--dim); }
+.moves tr.off td.mv, .moves tr.off td.r1, .moves tr.off td.bad, .moves tr.off td.t.long { font-weight: 400; }
+.moves tr.off td.n, .moves tr.off td.t.first { color: var(--faint); }
+
+/* Keep the numbers together on the left and give COUNTED the rest of the width. */
+.moves th:last-child, .moves td:last-child { width: 100%; }
+
+/* Marked moves: their colour on the row's left edge, a faint tint, and always a word. */
+.moves tr.k-only td { background: var(--only-tint); }
+.moves tr.k-only td:first-child { border-left-color: var(--only); }
+.moves tr.k-freeze td { background: var(--freeze-tint); }
+.moves tr.k-freeze td:first-child { border-left-color: var(--freeze); }
+.moves tr.k-shift td { background: var(--shift-tint); }
+.moves tr.k-shift td:first-child { border-left-color: var(--shift); }

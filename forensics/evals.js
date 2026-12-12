@@ -1,8 +1,8 @@
 // Engine scores as plain numbers.
 //
-// A score is { cp } or { mate } from White's point of view. Mates become large
-// centipawn values; losses and gaps are measured on evaluations clamped to ±1000,
-// so one blunder in a won position doesn't swamp a whole game.
+// A score is { cp } or { mate }, from White's point of view. Mates become very large
+// centipawn values. Losses and gaps are measured on scores clamped to ±1000, so one
+// blunder in a won position doesn't swamp a whole game.
 
 export const MATE = 100000;
 export const CLAMP = 1000;
@@ -18,7 +18,7 @@ export function cpOf(score) {
 
 export const clamp = (cp) => Math.max(-CLAMP, Math.min(CLAMP, cp));
 
-// Chance of winning, 0–100, from a centipawn score (the curve Lichess fitted to its games).
+// Chance of winning (0 to 100) from a centipawn score, on the curve Lichess fitted to its games.
 export function winPercent(cp) {
   const c = clamp(cp);
   return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * c)) - 1);

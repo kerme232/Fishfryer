@@ -1,12 +1,17 @@
-// IndexedDB store for finished analyses, so a game is only analysed once per depth.
-// Partial results are saved too: an analysis stopped by the killswitch or by closing the
-// page carries on where it left off.
+// Saves analyses in IndexedDB so we analyse each game only once per depth. Half-done
+// analyses are saved too, so one cut short by the killswitch or a closed page picks up
+// where it stopped.
 //
 // Two stores:
 //   analysis  { key: "<game id>|<engine>|d<depth>", positions, complete, game, savedAt }
 //   games     { id, players: [lowercase names], names, end, key, depth }
-//             one row per fully analysed game, pointing at its deepest complete analysis;
-//             indexed by player, for the player overview.
+//             one row per fully analysed game, pointing at its deepest complete analysis.
+//             Indexed by player, for the player overview.
+//
+// Only analyses by the current engine (ENGINE_ID) count. Games done by an older engine get
+// analysed again, and their old records just sit there unused.
+
+import { ENGINE_ID } from "../engine/uci.js";
 
 const DB_NAME = "fishfryer";
 const DB_VERSION = 2;
@@ -48,6 +53,8 @@ const request = (req) => new Promise((resolve, reject) => {
 
 export const analysisKey = (gameId, engineId, depth) => `${gameId}|${engineId}|d${depth}`;
 const depthOf = (key) => Number((key.match(/\|d(\d+)$/) || [])[1]) || 0;
+const engineOf = (key) => String(key).split("|")[1] || "";
+const current = (row) => !!row && engineOf(row.key) === ENGINE_ID;
 const gameIdOf = (key) => key.slice(0, key.indexOf("|"));
 
 export function getAnalysis(key) {
@@ -62,7 +69,7 @@ export function putAnalysis({ key, positions, complete, game = null }) {
     const games = t.objectStore("games");
     const id = gameIdOf(key);
     const old = await request(games.get(id));
-    if (old && old.depth > depthOf(key)) return; // keep pointing at the deeper analysis
+    if (current(old) && old.depth > depthOf(key)) return; // we already have a deeper one: keep it
     games.put({
       id,
       players: [game.white, game.black].map((s) => String(s.username).toLowerCase()),
@@ -78,16 +85,16 @@ export function putAnalysis({ key, positions, complete, game = null }) {
 export function analysedGame(id) {
   return tx(["analysis", "games"], "readonly", async (t) => {
     const row = await request(t.objectStore("games").get(id));
-    if (!row) return null;
+    if (!current(row)) return null;
     const analysis = await request(t.objectStore("analysis").get(row.key));
     return analysis && analysis.complete && analysis.game ? { ...row, analysis } : null;
   });
 }
 
-// Every fully analysed game a player took part in, newest first, each with its analysis.
+// Every fully analysed game a player played in, newest first, each with its analysis.
 export function analysesFor(user) {
   return tx(["analysis", "games"], "readonly", async (t) => {
-    const rows = await request(t.objectStore("games").index("players").getAll(String(user).toLowerCase()));
+    const rows = (await request(t.objectStore("games").index("players").getAll(String(user).toLowerCase()))).filter(current);
     rows.sort((a, b) => b.end - a.end);
     const store = t.objectStore("analysis");
     const out = [];
@@ -102,7 +109,7 @@ export function analysesFor(user) {
 // Everyone with at least one fully analysed game: [{ name, games }], most games first.
 export function analysedPlayers() {
   return tx("games", "readonly", async (t) => {
-    const rows = await request(t.objectStore("games").getAll());
+    const rows = (await request(t.objectStore("games").getAll())).filter(current);
     const byName = new Map();
     for (const row of rows) {
       row.players.forEach((key, i) => {

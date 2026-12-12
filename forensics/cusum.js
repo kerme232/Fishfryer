@@ -1,11 +1,10 @@
 // CUSUM change-point test: did a player's move quality shift partway through a game?
 //
-// For a series x1…xn (here: centipawns lost per move), the cumulative sum of deviations
-// from the mean, C(k) = Σ_{i≤k} (x_i − mean), drifts away from zero and turns back where
-// the level of the series changes. The split k with the largest |C(k)| is the most likely
-// change point. To tell a real shift from chance, the same statistic is computed on
-// shuffled copies of the series: if few shuffles produce a swing as large, the change is
-// unlikely to be luck (a permutation test, so no assumption about how losses are spread).
+// Take a series x1…xn (here, centipawns lost per move) and keep a running sum of each value
+// minus the mean: C(k) = Σ_{i≤k} (x_i − mean). It drifts from zero and turns back where the
+// level changes, so the split k with the largest |C(k)| is the most likely change point. To
+// rule out chance we do the same on shuffled copies: if few swing as far, it's unlikely to be
+// luck. (A permutation test, so it assumes nothing about how losses are spread.)
 
 // Small seeded generator, so the same game always gets the same answer.
 export function mulberry32(seed) {

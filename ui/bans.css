@@ -1,44 +1,91 @@
-main { max-width: 920px; margin: 0 auto; padding: 28px 24px 48px; }
-.top { display: flex; gap: 14px; align-items: center; margin-bottom: 20px; }
-.top img { border-radius: 10px; }
-.top .sub { margin: 4px 0 0; }
+/* Ban tracker styles that house.css doesn't cover. One column up to 1180px wide, flush left,
+   with a thin line on its right in wider windows. */
 
-.lockbar { margin-bottom: 16px; }
+.page { max-width: 1180px; }
+@media (min-width: 1181px) { .page { border-right: 1px solid var(--rule); min-height: calc(100vh - var(--top-h)); } }
+.topbar .stag.on { color: var(--text); border-color: var(--edge); }
 
-.form {
-  display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: end;
-  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px;
+/* The check bar: cells divided by thin lines, like the popup's lookup bar. */
+.scanbar { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--rule); }
+.scanbar > * { height: 34px; }
+.scanbar > * + * { border-left: 1px solid var(--rule); }
+.scanbar #user { flex: 1 1 240px; min-width: 160px; height: 34px; border: 0; border-radius: 0; padding: 0 var(--gut); }
+.scanbar .cell { display: flex; align-items: center; gap: 8px; padding: 0 var(--gut); white-space: nowrap; }
+.scanbar .k { font: 400 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.scanbar select { height: 32px; border: 0; padding-left: 0; background-color: transparent; }
+.scanbar .check { height: 34px; }
+.scanbar button { height: 34px; border: 0; border-radius: 0; padding: 0 16px; font-weight: 600; }
+.scanbar :is(input, select, button):focus-visible { outline: 1px solid var(--text); outline-offset: -1px; }
+.scanbar :is(#user, select):disabled { background-color: transparent; }
+/* Still visibly ticked while a check runs. */
+.scanbar input[type="checkbox"]:checked:disabled { background-color: var(--faint); border-color: var(--faint); }
+.scanbar .check:has(input:disabled) { cursor: default; }
+
+/* The run line: the status sentence, the meter on the right. Hidden when both are empty. */
+.runline { display: flex; align-items: center; gap: 16px; padding: 0 var(--gut); border-bottom: 1px solid var(--rule); min-height: 27px; }
+.runline .status { padding: 6px 0; flex: 1 1 auto; }
+.runline:has(#progress:empty):has(#meter[hidden]) { display: none; }
+.runmeter { flex: 0 0 280px; display: flex; align-items: center; gap: 8px; font: 10px var(--mono); font-variant-numeric: tabular-nums; }
+.runmeter .k { letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.runmeter .meter { flex: 1 1 auto; height: 4px; }
+.runmeter .meter > span { background: var(--text); }
+.runmeter.paused .meter > span { background: var(--warn); }
+.runmeter .count { color: var(--text); white-space: nowrap; }
+
+#intro { border-bottom: 1px solid var(--rule); }
+#intro .say { display: block; max-width: 92ch; }
+
+/* Results: whose games, then four Theater-style tiles with the sample size under each. */
+#subject { padding: 8px var(--gut) 6px; white-space: normal; }
+#stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#stats dd .typ { color: var(--dim); }
+
+.tablesec { border-bottom: 1px solid var(--rule); }
+.section-note { padding: 0 var(--gut) 8px; }
+details.fold { border-bottom: 1px solid var(--rule); }
+details.fold > summary { font-size: 11px; }
+details.fold > summary:focus-visible { outline: 1px solid var(--text); outline-offset: -1px; }
+details.fold > summary .count { color: var(--text); }
+details.fold[open] > summary { color: var(--text); }
+
+/* The three tables use the same column widths, so they line up open or closed. */
+.rows { table-layout: fixed; min-width: 560px; }
+.rows col.c-games { width: 72px; }
+.rows col.c-wld { width: 96px; }
+.rows col.c-tc { width: 200px; }
+.rows col.c-last { width: 150px; }
+.rows col.c-act { width: 92px; }
+.rows td { height: 26px; }
+.rows td.opp { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rows td.tc { font: 11px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rows td.last { font: 11px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rows td.act { text-align: right; padding-right: var(--gut); }
+.rows th:last-child { padding-right: var(--gut); }
+.rows a.analyse {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border: 1px solid var(--edge); border-radius: 2px;
+  font-size: 11px; color: var(--text); text-decoration: none;
 }
-.field { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
-.field input, .field select { color: var(--text); font-size: 14px; }
-.field input { width: 220px; }
-.check { display: flex; gap: 7px; align-items: center; padding-bottom: 8px; }
-.buttons { display: flex; gap: 8px; margin-left: auto; }
-
-.progress { min-height: 1.45em; margin: 14px 2px 0; }
-.error { margin: 8px 2px 0; }
-
-.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; }
-.stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
-.stat span { display: block; font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.stat small { color: var(--muted); }
-.stat.hot span { color: var(--hot); }
-
-.rows { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.rows th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
-.rows td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
-.rows tbody tr:hover { background: var(--panel); }
-.rows .loss { color: var(--hot); }
+.rows a.analyse:hover { background: var(--row); }
 .rows:has(tbody:empty) { display: none; }
+.tablesec .empty, details .empty { padding: 6px var(--gut) 10px; }
 
-details { margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
-details summary { cursor: pointer; }
-details .note { margin: 8px 0; }
-.empty { margin: 6px 2px; }
+.pagefoot { color: var(--dim); }
 
-footer { margin-top: 36px; font-size: 12px; }
-
-@media (max-width: 640px) {
-  .stats { grid-template-columns: repeat(2, 1fr); }
-  .buttons { margin-left: 0; }
+/* Narrow windows: the check bar takes two rows, and the tiles go two per row. */
+@media (max-width: 720px) {
+  .scanbar #user { flex-basis: calc(100% - 140px); }
+  .scanbar .cell.period { border-left: 0; border-top: 1px solid var(--rule); flex: 1 1 auto; }
+  .scanbar .check { border-top: 1px solid var(--rule); }
+  .scanbar #scan, .scanbar #stop { order: 1; }
+  .scanbar .cell.period, .scanbar .check { order: 2; }
+  #stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #stats > div:nth-child(3) { border-left: 0; }
+  #stats > div:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .runline { flex-wrap: wrap; }
+  .runmeter { flex: 1 1 100%; padding-bottom: 6px; }
+  .rows col.c-games { width: 56px; }
+  .rows col.c-wld { width: 84px; }
+  .rows col.c-tc { width: 120px; }
+  .rows col.c-last { width: 112px; }
+  .rows col.c-act { width: 80px; }
 }

@@ -1,7 +1,7 @@
 // Account status and title from chess.com profiles, cached in chrome.storage.local as
 // statusCache: { "<lowercase username>": { s: status, t: when looked up, title } }.
-// The status feeds the ban tracker and keeps closed accounts out of the baselines; the
-// title (GM, IM, FM…) means a player is never judged.
+// The ban tracker uses the status, and it keeps closed accounts out of the baselines. We
+// never judge a player with a title (GM, IM, FM...).
 
 import * as api from "./chesscom.js";
 import { classifyStatus, statusFresh, pruneStatusCache } from "../shared/bans-core.js";
@@ -11,7 +11,7 @@ export function entryOf(profile, now = Date.now()) {
   return { s: classifyStatus(profile), t: now, title: cleanTitle(profile && profile.title) };
 }
 
-// { "<lowercase username>": "GM", … } for every titled player looked up so far.
+// { "<lowercase username>": "GM", ... } for every titled player looked up so far.
 export function titlesIn(cache) {
   const out = {};
   for (const [key, e] of Object.entries(cache || {})) if (e && e.title) out[key] = e.title;
@@ -23,8 +23,8 @@ export async function knownTitles() {
   return titlesIn(statusCache);
 }
 
-// Looks up the profiles that aren't cached (or are stale, or were cached before titles
-// were kept), one request at a time. Returns the titles of everyone known.
+// Looks up, one request at a time, every profile we don't have, have only an old copy of,
+// or saved before we kept titles. Returns the titles of everyone we know.
 export async function lookUp(names, { signal, onProgress } = {}) {
   let cache = pruneStatusCache((await chrome.storage.local.get("statusCache")).statusCache);
   const keys = [...new Set(names.map((n) => String(n || "").toLowerCase()).filter((n) => api.validUsername(n)))];

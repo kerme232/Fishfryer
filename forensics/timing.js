@@ -1,14 +1,15 @@
 // Time versus difficulty, from the clock times in a live game.
 //
-// People think longer when only one move works and it isn't obvious; they also miss
-// many of those moves. Finding nearly all of them at the same steady pace as easy moves
-// is unusual. Moves in time trouble, premoves, the opening (book and moves 1–12) and forced
-// moves are left out.
+// People think longer when only one move works and it isn't obvious, and they miss many of
+// those moves. Finding nearly all of them at the same steady pace as easy moves is unusual.
+// We leave out moves in time trouble, premoves, the opening (book and moves 1-12) and forced
+// moves.
 
 import { median } from "./moves.js";
 
-export const SCRAMBLE_SECONDS = 15; // below this (or 10% of the base time) a player is in time trouble
+export const SCRAMBLE_SECONDS = 15; // time trouble: under this many seconds, or 10% of the base time if more
 export const PREMOVE_SECONDS = 0.3;
+export const VARIETY_MOVES = 10; // calm moves needed to say how varied the move times are
 
 const cv = (xs) => {
   if (xs.length < 2) return null;
@@ -23,8 +24,8 @@ export function longThinkLimit(times) {
   return Math.max(30, 4 * (median(times) || 0));
 }
 
-// The calm moves of one player, sorted by how hard they were. null if the game has no
-// live clock. Each group holds the per-move stats (with .spent).
+// One player's calm moves, grouped by how hard they were. null if the game has no live
+// clock. Each group holds per-move stats (with .spent).
 export function timeGroups(stats, color, game) {
   const tc = game.timeControl;
   if (!tc || tc.kind !== "live") return null;
@@ -65,4 +66,44 @@ export function timing(stats, color, game) {
     limit,
     longThinks: mine.filter((s) => s.spent >= limit).map((s) => ({ ply: s.ply, moveNumber: s.moveNumber, spent: s.spent, winBefore: s.winBefore })),
   };
+}
+
+// How varied a player's move times are: the spread (standard deviation) of the log of the
+// seconds spent, over moves after the opening made with time in hand (not in time trouble).
+// People mix quick replies with long thinks; relaying an engine's moves, or a timer that
+// waits a set or random time, evens the times out. On honest players' games the spread also
+// depends on rating, number of moves and time control, so we compare it with what the
+// calibration expects for those (expectedSpread).
+//
+// entropy: the same spread in bits (entropy of a bell curve that wide, log2(spread·√(2πe))),
+// shown as "clock entropy". null with no live clock or too few such moves.
+export function variety(stats, color, game) {
+  const tc = game && game.timeControl;
+  if (!tc || tc.kind !== "live") return null;
+  const floor = Math.max(SCRAMBLE_SECONDS, 0.1 * tc.base);
+  const times = stats
+    .filter((s) => s.color === color && !s.pending && !s.opening && !s.first && s.spent !== null && s.spent !== undefined && s.clockBefore !== null && s.clockBefore !== undefined && s.clockBefore >= floor)
+    .map((s) => s.spent);
+  if (times.length < VARIETY_MOVES) return null;
+  const logs = times.map((t) => Math.log(t + 0.1));
+  const m = logs.reduce((a, b) => a + b, 0) / logs.length;
+  const spread = Math.sqrt(logs.reduce((a, x) => a + (x - m) ** 2, 0) / (logs.length - 1));
+  return {
+    moves: times.length,
+    spread,
+    entropy: Math.log2(Math.max(spread, 1e-6) * Math.sqrt(2 * Math.PI * Math.E)),
+    quick: times.filter((t) => t < 1.2).length,
+    long: times.filter((t) => t >= 35).length,
+  };
+}
+
+// The spread an honest player of this rating typically shows in this time control, from the
+// calibration (model.clock: per time class, coefficients for 1, (rating − 1200) / 400,
+// ln(moves) and ln(base + 40 · increment)). null without one.
+export function expectedSpread(v, rating, game, model) {
+  const c = model && model.clock && game && model.clock[game.timeClass];
+  const tc = game && game.timeControl;
+  if (!c || !v || !rating || !tc || tc.kind !== "live") return null;
+  const x = [1, (rating - 1200) / 400, Math.log(v.moves), Math.log(tc.base + 40 * (tc.inc || 0))];
+  return x.reduce((a, xi, i) => a + xi * c[i], 0);
 }

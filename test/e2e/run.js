@@ -1,7 +1,7 @@
-// End-to-end test: loads the unpacked extension in Chromium, serves mock chess.com
-// pages and a mock chess.com API, and runs the suites in ./suites.
+// End-to-end tests: load the unpacked extension in Chromium, serve fake chess.com pages and
+// a fake chess.com API, and run the suites in ./suites.
 //
-//   xvfb-run -a npm run e2e      (extensions need a headed browser; xvfb provides a screen)
+//   xvfb-run -a npm run e2e      (extensions need a browser with a window; xvfb gives it a screen)
 
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -14,9 +14,19 @@ import killswitchAndBans from "./suites/killswitch-bans.js";
 import analysis from "./suites/analysis.js";
 import player from "./suites/player.js";
 import theater from "./suites/theater.js";
+import board from "./suites/board.js";
+import popup from "./suites/popup.js";
 import existingTabs from "./suites/existing-tabs.js";
+import expiry from "./suites/expiry.js";
+import { releaseStatus, EXPIRES } from "../../shared/release.js";
 
-const suites = [killswitchAndBans, analysis, player, theater, existingTabs]; // existingTabs reloads the extension: keep it last
+const suites = [killswitchAndBans, analysis, player, theater, board, popup, expiry, existingTabs]; // existingTabs reloads the extension, so it goes last
+
+if (releaseStatus().state === "expired") {
+  console.error(`This copy expired on ${EXPIRES} (shared/release.js), so every page would only show the out-of-date notice.`);
+  console.error("Set a later date there (tools/release.mjs does it on every release) and run again.");
+  process.exit(1);
+}
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -36,7 +46,7 @@ async function until(fn, ms = 8000, every = 100) {
 }
 
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "fishfryer-e2e-"));
-const shots = process.env.E2E_SHOTS; // a folder: save screenshots of the pages there
+const shots = process.env.E2E_SHOTS; // a folder to save page screenshots in
 const context = await chromium.launchPersistentContext(profile, {
   headless: false,
   ...(shots ? { deviceScaleFactor: 2, viewport: { width: 980, height: 900 } } : {}),

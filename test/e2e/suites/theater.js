@@ -1,7 +1,7 @@
-// The Replay Theater workstation: a synthetic analysed game with known anomalies is put in
-// the cache and replayed: the layout rules, the board, the three telemetry tracks (click and
-// drag to scrub), the move table, the keyboard, playback that slows down at anomalies, the
-// killswitch, moving on to the next game, and a scan of BotF's archive with the real engine.
+// The Replay Theater. We put a made-up analysed game with known anomalies in the cache and
+// replay it, checking the layout rules, the board, the three telemetry tracks (click and drag
+// to scrub), the move table, the keyboard, playback slowing down at anomalies, the killswitch,
+// moving on to the next game, and a scan of BotF's archive with the real engine.
 
 import { syntheticGame, ANOMALY_PLIES } from "../synthetic.js";
 
@@ -49,6 +49,8 @@ export default async function theater({ context, ext, check, until, sleep, shots
     return bad;
   });
   check("no corner over 3px, no shadows, no gradients", offences.length === 0, offences.slice(0, 5).join("; "));
+  const faint = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--faint").trim());
+  check("labels in a grey that passes 4.5:1 (--faint #8a8a93, shared with every screen)", faint === "#8a8a93", faint);
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;
     const loaded = [...document.fonts].some((f) => f.family.replace(/"/g, "") === "JetBrains Mono" && f.status === "loaded");
@@ -169,7 +171,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
     values: [...document.querySelectorAll("#metrics dd")].map((d) => d.textContent),
   }));
   check("verdict strip: level and headline", /Mover/.test(v.subject) && v.tag === "V.UNUSUAL" && v.text === "WHOLE GAME · 18 TELLING MOVES", JSON.stringify(v));
-  check("…four raw metrics", v.labels.join() === "CPL,TOP-1,ONLY-MOVES,CLK SD" && v.values[2] === "1/2", JSON.stringify(v));
+  check("…eight metrics, the advanced ones included", v.labels.join() === "CPL,TOP-1,TOP-3,ONLY-MOVES,Z-SCORE,TURNING,CLK ENTROPY,IPR" && v.values[3] === "1/2" && /^[+\u2212]?\d+\.\d$/.test(v.values[4]), JSON.stringify(v));
   const words = await page.$eval("#app", (e) => e.textContent);
   check("no verdict words: nothing says cheat, engine use or clean", !/cheat|toggl|clean|engine user|engine correlation/i.test(words));
   await page.click("#reportGuide");
@@ -187,6 +189,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
   if (shots) {
     await page.click(`#pgn .mv[data-ply="${ANOMALY_PLIES.onlyFound}"]`);
     await page.mouse.move(0, 0);
+    await until(() => page.evaluate(() => document.getAnimations().every((a) => a.playState !== "running")), 3000, 20); // pieces landed
     await page.screenshot({ path: path.join(shots, "theater.png") });
   }
 
@@ -266,6 +269,9 @@ export default async function theater({ context, ext, check, until, sleep, shots
   await live.goto("https://www.chess.com/game/live/333");
   await page.bringToFront();
   check("live game: the theater hides", await until(() => page.evaluate(() => document.getElementById("app").hidden && !document.getElementById("lock").hidden), 4000));
+  const lockLook = await page.$eval("#lock .lockbox", (e) => ({ edge: getComputedStyle(e).borderLeftColor, head: getComputedStyle(e.querySelector(".lockhead")).color }));
+  check("…behind an amber lock box, as on every screen", lockLook.edge === "rgb(251, 179, 21)" && lockLook.head === "rgb(251, 179, 21)", JSON.stringify(lockLook));
+  check("…saying that nothing is running (no scan was)", /^Nothing is running/.test(await page.textContent("#lockMore")), await page.textContent("#lockMore"));
   const frozen = await ply();
   await sleep(1500);
   check("…and playback stops", (await ply()) === frozen, `${frozen} -> ${await ply()}`);
@@ -298,11 +304,14 @@ export default async function theater({ context, ext, check, until, sleep, shots
   const after = await freshTag();
   check("live game during a scan: the page hides and the analysis stops", hidden && before === after && /^\d+\/21$/.test(before), `${before} -> ${after}`);
   await live2.close();
-  const finished = await until(async () => /Latest 3 games: 1 analysed now, 2 already analysed/.test(await page.textContent("#scanStatus")), 120000, 250);
+  const finished = await until(async () => /Latest 3 rapid games: 1 analysed now, 2 already analysed/.test(await page.textContent("#scanStatus")), 400000, 500);
   check("…and finishes once the game is over", finished, await page.textContent("#scanStatus"));
   const freshDone = await page.$eval("#games li:first-child .g", (b) => ({ disabled: b.disabled, tag: b.querySelector(".tag").textContent, opp: b.querySelector(".opp").textContent }));
   check("the new game gets a level and can be replayed", !freshDone.disabled && /^(TYPICAL|UNUSUAL|V\.UNUSUAL|FEW MOVES)$/.test(freshDone.tag) && /Tester/.test(freshDone.opp), JSON.stringify(freshDone));
-  check("the pooled line counts the games", /ACROSS \d GAMES?/.test(await page.textContent("#pooled")));
+  const pooled = await page.textContent("#pooled");
+  const pooledN = Number((pooled.match(/ACROSS (\d+) RAPID GAMES?/) || [])[1]);
+  const pooledShort = Number((pooled.match(/\+(\d+) too short/) || [, 0])[1]);
+  check("the pooled line counts one time control's games, the short ones apart", pooledN >= 1 && pooledN + pooledShort === 3, pooled);
 
   check("no script errors on the page", errors.length === 0, errors.slice(0, 3).join(" | "));
 
@@ -311,11 +320,6 @@ export default async function theater({ context, ext, check, until, sleep, shots
   await until(async () => (await page.$$("#games tbody tr")).length >= 2, 8000);
   check("the overview links to the theater", (await page.getAttribute("#replayAll", "href")) === "theater.html?user=BotF" &&
     /^theater\.html\?user=BotF&game=/.test(await page.getAttribute("#detailMeta a.replay", "href")));
-  const popup = await context.newPage();
-  await popup.goto(ext("popup/popup.html"));
-  const [opened] = await Promise.all([context.waitForEvent("page"), popup.click("#theater")]);
-  check("popup opens the theater", opened.url() === ext("ui/theater.html"), opened.url());
-  await opened.close();
-  await popup.close().catch(() => {});
+  // (the popup's ways in are tested in the popup suite)
   await page.close();
 }

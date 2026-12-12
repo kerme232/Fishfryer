@@ -1,31 +1,10 @@
-/* Replay Theater: a fixed-height three-pane workstation.
-   Rules: the page never scrolls (only the game list and the move table do); hairline
-   dividers instead of boxes; corners of 3px at most; no shadows, no gradients, no pills;
-   every number in a monospaced font with tabular figures. */
+/* Replay Theater: a fixed-height workstation with three panes.
+   Rules: the page never scrolls (only the game list and the move table do). Thin dividers
+   instead of boxes, corners of 3px at most, no shadows, gradients or pills. Every number is
+   in a monospaced font with tabular figures. */
 
-@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/JetBrainsMono-400.woff2) format("woff2"); }
-@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/JetBrainsMono-600.woff2) format("woff2"); }
-
-:root {
-  color-scheme: dark;
-  --canvas: #121214;
-  --side: #18181b;
-  --row: #222226;
-  --rule: #27272a;
-  --edge: #3f3f46;
-  --text: #e4e4e7;
-  --dim: #a1a1aa;
-  --faint: #71717a;
-  --only: #e76624;
-  --freeze: #338ced;
-  --shift: #00a888;
-  --plateau: #a1a1aa;
-  --warn: #fbb315;
-  --crit: #dc3c3d;
-  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font: 13px/1.35 var(--sans);
-}
+/* Colours and fonts come from ui/tokens.css (shared with the popup and the analysis pages). */
+:root { font: 13px/1.35 var(--sans); }
 
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: var(--canvas); color: var(--text); }
@@ -60,7 +39,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 
 /* ---- left: archive scanner ------------------------------------------------------------- */
 
-.search { display: flex; border-bottom: 1px solid var(--rule); }
+.search { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--rule); }
 .search input {
   flex: 1; min-width: 0; background: var(--canvas); border: 0; border-right: 1px solid var(--rule); border-radius: 0;
   padding: 0 10px; height: 34px; font-family: var(--mono); font-size: 12px;
@@ -68,13 +47,22 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .search input:focus-visible { outline: 1px solid var(--edge); outline-offset: -1px; }
 .search button { border: 0; border-radius: 0; height: 34px; padding: 0 14px; font-weight: 600; }
 .search #stopScan { border-left: 1px solid var(--rule); }
+.search select {
+  order: 3; flex: 1 0 100%; height: 28px; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 0 6px;
+  background: var(--canvas); color: var(--dim); font-family: var(--mono); font-size: 11px;
+}
+.search select:focus-visible { outline: 1px solid var(--edge); outline-offset: -1px; }
 
 .status { padding: 6px 10px; font-size: 11px; color: var(--dim); border-bottom: 1px solid var(--rule); min-height: 27px; }
 .status:empty { display: none; }
 .pooled {
-  display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--rule);
+  display: flex; flex-direction: column; gap: 3px; padding: 6px 10px; border-bottom: 1px solid var(--rule);
   font-family: var(--mono); font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums;
 }
+.pooled .prow { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+.pooled .prow > span { white-space: nowrap; }
+.pooled .prow:first-child { color: var(--text); justify-content: space-between; }
+.pooled .prow.dim { color: var(--faint); font-size: 10px; }
 
 .games, .players ol { list-style: none; margin: 0; padding: 0; flex: 1; }
 .games li, .players li { border-bottom: 1px solid var(--rule); }
@@ -100,7 +88,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .players button { width: 100%; display: flex; justify-content: space-between; border: 0; border-radius: 0; padding: 6px 10px; text-align: left; }
 .players .count { font-family: var(--mono); color: var(--faint); font-variant-numeric: tabular-nums; }
 
-/* Square status tags: a label always, colour only on the edge. */
+/* Square status tags: always a label, with colour only on the edge. */
 .tag {
   display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .03em; line-height: 14px;
   padding: 0 4px; border: 1px solid var(--edge); border-radius: 2px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums;
@@ -118,15 +106,29 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .board { position: relative; width: 100%; aspect-ratio: 1; }
 .board-grid { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: 100%; height: 100%; user-select: none; }
 .sq { position: relative; }
-.sq.light { background: #dee3e6; }
-.sq.dark { background: #8ca2ad; }
-.sq.last::before { content: ""; position: absolute; inset: 0; background: rgba(205, 210, 106, .55); }
-.sq img { position: relative; display: block; width: 100%; height: 100%; pointer-events: none; }
-.coord { position: absolute; font-family: var(--mono); font-size: 9px; font-weight: 600; line-height: 1; pointer-events: none; z-index: 1; }
-.coord.rank { top: 2px; left: 2px; }
-.coord.file { bottom: 2px; right: 3px; }
-.sq.light .coord { color: #8ca2ad; }
-.sq.dark .coord { color: #dee3e6; }
+/* The familiar green-and-cream board, with the move just played in yellow. */
+.sq.light { background: #eeeed2; }
+.sq.dark { background: #769656; }
+.sq.last::before { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 51, .5); animation: sq-in .16s ease-out; }
+/* A king in check sits on a red square that flashes as the check lands. Mate is a deeper red. */
+.sq.check::after { content: ""; position: absolute; inset: 0; background: rgba(220, 60, 61, .55); animation: check-in .5s ease-out; }
+.sq.mate::after { background: rgba(220, 60, 61, .85); }
+/* Stacking order, bottom to top: square marks, pieces, coordinates, a moving piece, the result. */
+.sq img { position: relative; z-index: 1; display: block; width: 100%; height: 100%; pointer-events: none; will-change: transform; }
+.sq img.ghost { position: absolute; inset: 0; }
+.sq img.moving { z-index: 3; }
+.coord { position: absolute; font-family: var(--sans); font-size: clamp(9px, 1.55cqmin, 14px); font-weight: 700; line-height: 1; pointer-events: none; z-index: 2; }
+.mark { position: absolute; top: 2px; right: 2px; z-index: 4; min-width: 15px; padding: 2px 3px; border-radius: 2px; font: 600 10px/1 var(--mono); text-align: center; color: #fff; pointer-events: none; animation: mark-in .25s ease-out; }
+.mark.win { background: var(--shift); }
+.mark.loss { background: var(--crit); }
+.mark.draw { background: #52525b; }
+@keyframes sq-in { from { opacity: 0; } }
+@keyframes check-in { 0% { opacity: 0; } 30% { opacity: 1; } 60% { opacity: .45; } 100% { opacity: 1; } }
+@keyframes mark-in { from { opacity: 0; transform: scale(.6); } }
+.coord.rank { top: 3px; left: 3px; }
+.coord.file { bottom: 3px; right: 4px; }
+.sq.light .coord { color: #769656; }
+.sq.dark .coord { color: #eeeed2; }
 
 .pbar { display: flex; align-items: center; gap: 8px; height: 28px; font-size: 12px; }
 .pbar .chip { width: 10px; height: 10px; border: 1px solid var(--edge); flex: none; }
@@ -152,8 +154,11 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .transport svg { width: 12px; height: 12px; fill: currentColor; display: block; }
 .transport .playbtn { display: inline-flex; align-items: center; gap: 6px; min-width: 76px; justify-content: center; font-weight: 600; }
 .transport .sep { width: 1px; height: 18px; background: var(--rule); margin: 0 6px; }
-.transport .grow { flex: 1; }
-.transport .keys { font-size: 10px; font-family: var(--mono); margin-right: 8px; }
+.transport .grow { flex: 1 1 0; }
+.transport .keys { font-size: 10px; font-family: var(--mono); margin-right: 8px; white-space: nowrap; }
+.transport > * { flex-shrink: 0; }
+/* Below about 1360 px there's no room for the key hint (the button titles still give it). */
+@media (max-width: 1359px) { .transport .keys { display: none; } }
 #plyText { font-size: 11px; min-width: 72px; text-align: right; }
 
 .toggle { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 12px; cursor: pointer; user-select: none; color: var(--dim); }
@@ -165,7 +170,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 
 /* ---- center: telemetry -------------------------------------------------------------------- */
 
-/* The board gives up about 45 px to the timeline: taller tracks, and room around them. */
+/* The board gives about 45 px to the timeline, for taller tracks and room around them. */
 .telemetry { border-top: 1px solid var(--rule); flex: none; padding-bottom: 10px; }
 .thead { display: flex; align-items: center; gap: 12px; height: 24px; padding: 0 12px; border-bottom: 1px solid var(--rule); margin-bottom: 8px; }
 .readout { flex: 1; min-width: 0; font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -195,7 +200,8 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 
 .metrics { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; border-top: 1px solid var(--rule); }
 .metrics > div { padding: 6px 10px 7px; border-left: 1px solid var(--rule); min-width: 0; }
-.metrics > div:first-child { border-left: 0; }
+.metrics > div:nth-child(4n + 1) { border-left: 0; }
+.metrics > div:nth-child(n + 5) { border-top: 1px solid var(--rule); }
 .metrics dt { font-family: var(--mono); font-size: 9px; letter-spacing: .06em; color: var(--faint); }
 .metrics dd { margin: 1px 0 0; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 600; white-space: nowrap; }
 .metrics .typ { display: block; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 10px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -223,7 +229,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .mv:hover { background: var(--row); }
 .mv .san { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mv .cpl, .mv .t { text-align: right; color: var(--dim); }
-.mv .cpl.off { color: #52525b; }
+.mv .cpl.off { color: var(--faint); } /* not counted: fainter, still readable */
 .mv .cpl.big { color: var(--text); }
 .mv.cur { background: #34343b; outline: 1px solid #71717a; outline-offset: -1px; border-left-color: #fafafa; }
 .mv.cur .san { color: #ffffff; font-weight: 600; }
@@ -255,11 +261,13 @@ dialog::backdrop { background: rgba(9, 9, 11, .72); }
 
 /* ---- lock -------------------------------------------------------------------------------- */
 
+/* Amber, as on every screen: a live game pauses FishFryer, it isn't an error. */
 .lock { position: fixed; inset: 0; display: grid; place-items: center; background: var(--canvas); z-index: 10; }
-.lockbox { width: min(460px, calc(100vw - 40px)); border: 1px solid var(--crit); border-left-width: 2px; background: var(--side); padding: 12px 16px; }
-.lockhead { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .08em; color: #f1a3a3; }
+.lockbox { width: min(460px, calc(100vw - 40px)); border: 1px solid var(--warn-edge); border-left: 2px solid var(--warn); background: var(--side); padding: 12px 16px; }
+.lockhead { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--warn); }
 .lockbox p { margin: 8px 0 0; }
 
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; }
+  .sq.last::before, .sq.check::after, .mark { animation: none; }
 }

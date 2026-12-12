@@ -1,18 +1,128 @@
-body { width: 300px; padding: 14px 16px 12px; display: grid; gap: 12px; }
-header { display: flex; align-items: center; gap: 10px; }
-header img { border-radius: 7px; }
-header h1 { font-size: 17px; }
+/* Toolbar popup, in the Replay Theater's terminal style: 320px wide, thin dividers instead
+   of boxes, corners of 2px at most, and no shadows, gradients or pills. Status, ratings and
+   game numbers use a monospaced font with even-width digits. */
 
-.status {
-  display: flex; gap: 9px; align-items: flex-start; padding: 9px 11px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+/* Colours and fonts: ui/tokens.css, shared with the Replay Theater and the analysis pages. */
+:root { font: 12px/1.35 var(--sans); }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--canvas); color: var(--text); }
+body { width: 320px; }
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; margin: 0; }
+:focus-visible { outline: 1px solid var(--text); outline-offset: -1px; }
+
+.num, .meta, .stag, .tag, .rt { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+button {
+  background: transparent; border: 1px solid var(--edge); border-radius: 2px; cursor: pointer;
+  padding: 0 10px; height: 26px; font-size: 12px; color: var(--text);
 }
-.status .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; background: var(--muted); }
-.status.ready .dot { background: var(--accent); }
-.status.locked { background: #3a1513; border-color: #7a2a24; color: #ffd9d4; }
-.status.locked .dot { background: var(--hot); }
+button:hover { background: var(--row); }
+button:disabled { color: var(--faint); border-color: var(--rule); background: transparent; cursor: default; }
 
-.field { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
-.field input { color: var(--text); font-size: 14px; }
+/* ---- top bar ------------------------------------------------------------------------------ */
 
-.foot { margin: 0; font-size: 12px; }
+.top {
+  display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px 0 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.top img { display: block; border-radius: 2px; }
+.brand { font-weight: 600; font-size: 13px; letter-spacing: .01em; margin-right: auto; }
+
+.stag {
+  font-size: 10px; font-weight: 600; letter-spacing: .04em; line-height: 16px; white-space: nowrap;
+  padding: 0 6px; border: 1px solid var(--rule); border-radius: 2px; color: var(--faint);
+}
+.stag.ready { color: var(--ok); border-color: rgba(79, 184, 138, .45); background: rgba(79, 184, 138, .08); }
+.stag.locked { color: var(--warn); border-color: rgba(251, 179, 21, .6); background: rgba(251, 179, 21, .1); }
+
+.lockline {
+  margin: 0; padding: 8px 12px; font-size: 11px; color: var(--text);
+  background: rgba(251, 179, 21, .06); border-bottom: 1px solid var(--rule); border-left: 2px solid var(--warn);
+}
+
+/* ---- section heads ---------------------------------------------------------------------------- */
+
+.sec {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  font-size: 10px; letter-spacing: .06em; color: var(--faint);
+}
+.sec .meta { font-size: 10px; display: flex; align-items: center; gap: 6px; min-height: 16px; }
+
+/* ---- the game in the active tab ------------------------------------------------------------- */
+
+.tabbox { background: var(--side); border-bottom: 1px solid var(--rule); padding: 8px 12px 10px; display: grid; gap: 7px; }
+.match { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; }
+.match .vs { color: var(--faint); font-size: 11px; flex: none; }
+.pl {
+  display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 45%;
+  height: 24px; padding: 0 6px; border: 1px solid transparent; color: var(--dim);
+}
+.pl[aria-pressed="true"] { border-color: var(--edge); background: var(--row); color: var(--text); font-weight: 600; }
+.pl .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl .ttl { font-family: var(--mono); font-size: 10px; color: var(--faint); font-weight: 400; }
+.sw { flex: none; width: 8px; height: 8px; border: 1px solid var(--faint); }
+.sw.w { background: var(--text); }
+.sw.b { background: var(--canvas); }
+.solo { color: var(--dim); font-size: 12px; }
+.solo b { color: var(--text); }
+
+button.primary {
+  width: 100%; height: 30px; border: 1px solid var(--text); background: var(--text); color: var(--canvas);
+  font-weight: 600; letter-spacing: .01em;
+}
+button.primary:hover { background: #fafafa; border-color: #fafafa; }
+button.primary:disabled { background: transparent; border-color: var(--rule); color: var(--faint); }
+
+/* ---- archive lookup --------------------------------------------------------------------------- */
+
+.lookup { display: flex; border-bottom: 1px solid var(--rule); }
+.lookup input {
+  flex: 1; min-width: 0; height: 34px; padding: 0 12px; border: 0; border-right: 1px solid var(--rule); border-radius: 0;
+  background: var(--canvas); font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.lookup input::placeholder { color: var(--faint); }
+.lookup input[aria-invalid="true"] { box-shadow: none; outline: 1px solid var(--crit); outline-offset: -1px; }
+.lookup button { height: 34px; border: 0; border-radius: 0; padding: 0 16px; font-weight: 600; }
+.err { margin: 0; padding: 6px 12px; font-size: 11px; color: var(--text); border-bottom: 1px solid var(--rule); border-left: 2px solid var(--crit); }
+
+/* ---- recent games ----------------------------------------------------------------------------- */
+
+.recent .sec { padding: 8px 12px 4px; }
+.recent ol { list-style: none; margin: 0; padding: 0; }
+.recent li { border-top: 1px solid var(--rule); }
+.recent li:last-child { border-bottom: 1px solid var(--rule); }
+.r {
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto 74px; align-items: center; gap: 8px;
+  height: 30px; padding: 0 12px; border: 0; border-left: 2px solid transparent; border-radius: 0; text-align: left;
+}
+.r:hover { background: var(--row); border-left-color: var(--text); }
+.r .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.r .sub { color: var(--text); font-weight: 600; }
+.r .ttl { font-family: var(--mono); font-size: 10px; color: var(--faint); margin-right: 4px; }
+.r .vs { color: var(--faint); }
+.r .rt { font-size: 11px; color: var(--dim); text-align: right; }
+.r .tag { justify-self: end; }
+.r:disabled .sub, .r:disabled .rt { color: var(--faint); }
+.r:disabled:hover { background: transparent; border-left-color: transparent; }
+.empty { margin: 0; padding: 4px 12px 10px; color: var(--dim); font-size: 11px; border-bottom: 1px solid var(--rule); }
+
+/* Square level tags, as in the Theater: always a label, and colour only on the edge. */
+.tag {
+  display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: .03em; line-height: 14px; white-space: nowrap;
+  padding: 0 4px; border: 1px solid var(--edge); border-radius: 2px; color: var(--dim);
+}
+.tag.lvl-unusual { border-color: var(--warn); color: var(--text); background: rgba(251, 179, 21, .12); }
+.tag.lvl-very-unusual { border-color: var(--crit); color: var(--text); background: rgba(220, 60, 61, .16); }
+.tag.lvl-none { border-color: var(--rule); color: var(--faint); }
+
+/* ---- other pages ------------------------------------------------------------------------------ */
+
+.tools { display: grid; grid-template-columns: repeat(3, 1fr); }
+.tools button {
+  height: 30px; border: 0; border-radius: 0; border-right: 1px solid var(--rule);
+  color: var(--dim); font-size: 11px; padding: 0 6px;
+}
+.tools button:last-child { border-right: 0; }
+.tools button:hover { color: var(--text); }

@@ -1,11 +1,17 @@
-// Stockfish in a Web Worker, spoken to over UCI.
+// Stockfish in a Web Worker, talked to over UCI.
 //
 // Only FishFryer's own extension pages create an Engine, and only for positions from
-// finished games. kill() ends the worker at once; the killswitch calls it the moment a
-// live game appears, and any search in progress rejects with EngineKilled.
+// finished games. kill() ends the worker at once. The killswitch calls it as soon as a live
+// game appears, and any search in progress rejects with EngineKilled.
+// An out-of-date copy (shared/release.js) won't start the engine.
 
-export const ENGINE_NAME = "Stockfish 19 lite";
-export const ENGINE_ID = "sf19lite"; // part of cache keys: change it when the engine changes
+import { isExpired, EXPIRED_MESSAGE } from "../shared/release.js";
+
+export const ENGINE_NAME = "Stockfish 19";
+export const ENGINE_ID = "sf19"; // part of cache keys: change it when the engine changes
+// A search normally stops at its depth. This cap only catches the rare position that would
+// take far longer; we keep the depth it reached and save that with it.
+export const MAX_MOVETIME = 60000;
 
 export class EngineKilled extends Error {
   constructor() {
@@ -14,7 +20,7 @@ export class EngineKilled extends Error {
   }
 }
 
-// One UCI "info" line -> { depth, multipv, score: { cp } | { mate }, bound, nodes, time, pv: [uci…] } or null.
+// One UCI "info" line -> { depth, multipv, score: { cp } | { mate }, bound, nodes, time, pv: [uci, ...] } or null.
 export function parseInfo(line) {
   if (!line.startsWith("info ") || line.startsWith("info string")) return null;
   const t = line.split(/\s+/);
@@ -45,7 +51,7 @@ export function parseInfo(line) {
   return info;
 }
 
-// The deepest iteration that reported every line we expect; else the newest line per rank.
+// The deepest depth that reported every line we expect. Failing that, the newest line per rank.
 export function pickLines(byDepth, expect) {
   const depths = [...byDepth.keys()].sort((a, b) => b - a);
   for (const d of depths) {
@@ -58,7 +64,7 @@ export function pickLines(byDepth, expect) {
 }
 
 export class Engine {
-  constructor(url = new URL("./stockfish-19-lite-single.js", import.meta.url)) {
+  constructor(url = new URL("./stockfish-19-single.js", import.meta.url)) {
     this.url = url;
     this.worker = null;
     this.waiter = null;
@@ -73,6 +79,7 @@ export class Engine {
 
   start() {
     if (this.worker) return this.ready;
+    if (isExpired()) return Promise.reject(new Error(EXPIRED_MESSAGE));
     const worker = new Worker(this.url);
     this.worker = worker;
     this.multipv = 0;
@@ -83,7 +90,7 @@ export class Engine {
     };
     this.ready = (async () => {
       await this.command("uci", /^uciok/);
-      this.send("setoption name Hash value 32");
+      this.send("setoption name Hash value 64");
       await this.command("isready", /^readyok/);
     })();
     this.ready.catch(() => {});
@@ -132,7 +139,7 @@ export class Engine {
   }
 
   // Searches one position. expect = how many lines to return (at most the number of legal moves).
-  async analyse(fen, { depth = 14, multipv = 3, expect = multipv, movetime = 5000 } = {}) {
+  async analyse(fen, { depth = 18, multipv = 3, expect = multipv, movetime = MAX_MOVETIME } = {}) {
     await this.start();
     if (this.multipv !== multipv) {
       this.send(`setoption name MultiPV value ${multipv}`);
@@ -147,7 +154,6 @@ export class Engine {
     return { depth: picked.depth, lines: picked.lines, bestmove: done.split(/\s+/)[1] };
   }
 
-  // Ends the worker immediately. A search in progress rejects with EngineKilled.
   kill() {
     if (!this.worker) return;
     this.worker.terminate();
