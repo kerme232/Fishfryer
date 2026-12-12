@@ -1,12 +1,11 @@
-// chess.com tabs that were open before FishFryer started. Chrome does not add content
-// scripts to pages that are already open when an extension is installed, updated,
-// reloaded or switched back on, so the background has to find those tabs and add the
-// guard itself.
+// chess.com tabs that were open before FishFryer started. Chrome doesn't add content scripts
+// to pages already open when an extension is installed, updated, reloaded or turned back on,
+// so the background has to find those tabs and add the guard itself.
 //
-// Simulated without a real reload (Chromium won't reload an extension loaded from the
-// command line): the tabs' guards are switched off, storage.session is wiped (as a
-// reload wipes it) and the service worker is stopped, so it starts from scratch on the
-// next message, exactly as it does after an install or reload.
+// We can't do a real reload (Chromium won't reload an extension loaded from the command
+// line), so we fake one: switch off the tabs' guards, wipe storage.session (a reload wipes it)
+// and stop the service worker. It then starts from scratch on the next message, just as it
+// does after an install or reload.
 
 export default async function existingTabs({ context, ext, check, until, sleep }) {
   const live = await context.newPage();
@@ -43,7 +42,7 @@ export default async function existingTabs({ context, ext, check, until, sleep }
   await cdp.detach();
   await sleep(300);
 
-  const first = await lockState(); // wakes the worker: it starts from scratch
+  const first = await lockState(); // wakes the worker, which starts from scratch
   check("after a restart with tabs already open: locked straight away", first.locked === true, JSON.stringify(first));
   check("…and the restarted background puts the grey icon and its tooltip up again, no badge", await toolbarIs("locked", /locked while a live game/), JSON.stringify(await toolbar()));
   check("the live tab is locked by its re-added guard within 3 s", await until(async () => {
@@ -56,8 +55,8 @@ export default async function existingTabs({ context, ext, check, until, sleep }
   check("the re-added guard sees the game end: unlocks within 6 s", await until(async () => !(await lockState()).locked, 6000), JSON.stringify(await lockState()));
   check("…and the toolbar icon and tooltip are back to normal", await toolbarIs("active", /^FishFryer$/), JSON.stringify(await toolbar()));
 
-  // A background that can't work out the lock (its storage fails here) answers "locked", as
-  // pages assume when it doesn't answer at all, and shows the grey icon until it can again.
+  // A background that can't work out the lock (here its storage fails) answers "locked", which
+  // is what pages assume when it doesn't answer at all. It shows the grey icon until it recovers.
   await lockState(); // the worker is running
   const worker = context.serviceWorkers().find((w) => w.url().startsWith(ext(""))) || (await context.waitForEvent("serviceworker"));
   await worker.evaluate(() => {

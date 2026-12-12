@@ -1,5 +1,5 @@
-// Stand-ins for chess.com pages. They only copy the parts the guard looks at:
-// clock elements, a game-over window, result marks and a few buttons.
+// Fake chess.com pages. They copy only what the guard looks at: the clocks, the
+// game-over window, result marks and a few buttons.
 
 import { TAB_GAME } from "./mock-api.js";
 
@@ -45,19 +45,19 @@ export const pages = {
   "/game/live/111": livePage,
   "/game/live/333": livePage,
   "/game/live/444": livePage,
-  // Finished: frozen clocks, one still carrying the "turn" class, and the result shown.
+  // Finished: clocks stopped (one still has the "turn" class) and the result shown.
   "/game/live/222": shell(`
     ${board("clock-player-turn", "3:12")}
     <div class="move-list"><div class="move">1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#</div><div class="game-result">1-0</div></div>
     <button>Game Review</button>`),
-  // A finished game titled the way chess.com titles game pages, for the popup.
+  // A finished game, with the page title chess.com gives game pages, for the popup.
   [new URL(TAB_GAME.url).pathname]: shell(`
     ${board("", "0:57")}
     <div class="move-list"><div class="move">1. e4 e5 2. Nf3 Nc6</div><div class="game-result">0-1</div></div>
     <button>Game Review</button>`, `Chess: ${TAB_GAME.white.username} vs ${TAB_GAME.black.username} - Chess.com`),
   // Lobby before a game: clocks drawn, nothing running, no result.
   "/play/online": shell(`${board("", "10:00")}<button>Play</button><nav><a>New Game</a></nav>`),
-  // Someone else's game being watched: clocks tick on a non-play page.
+  // Watching someone else's game: clocks tick on a page that isn't a play page.
   "/watch": shell(`${board("")}${clockScript(true)}`),
   "/member/someone": shell(`<h1>someone</h1><p>Joined 2020</p><a href="/games">Games</a>`),
 };

@@ -40,8 +40,8 @@ test("CUSUM: too short, and the same answer every time", () => {
 
 // ---- baselines -----------------------------------------------------------------------------
 
-// The scoring mechanics are tested against fixed numbers (FishFryer's old estimates), so these
-// tests don't move whenever the calibration is run again.
+// The scoring maths is tested against fixed numbers (FishFryer's old estimates), so these
+// tests don't shift every time the calibration is rerun.
 const OLD = [[600, 130, 0.28, 0.3], [1000, 100, 0.33, 0.38], [1400, 75, 0.38, 0.46], [1800, 55, 0.43, 0.54], [2200, 38, 0.48, 0.62], [2600, 27, 0.53, 0.7], [3000, 20, 0.57, 0.76]];
 const TEST_MODEL = {
   curves: { blitz: OLD, rapid: OLD },
@@ -104,8 +104,8 @@ test("combining signals and levels", () => {
 
 const GAME = { id: "g1", timeClass: "blitz", timeControl: { kind: "live", base: 300, inc: 0 }, white: { name: "W", rating: 1200 }, black: { name: "B", rating: 1200 } };
 let ply = 0;
-// One move's stats. Moves are numbered from 13, past the opening that never counts,
-// unless o says otherwise; book moves are opening moves.
+// One move's stats. Unless o says otherwise, moves are numbered from 13 (past the opening,
+// which never counts) and book moves are opening moves.
 const mv = (o = {}) => ({
   ply: ++ply, moveNumber: 12 + Math.ceil(ply / 2), color: "w", pending: false, book: false, forced: false, first: false,
   contested: true, loss: 0, rank: 1, onlyMove: false, obvious: false, sharp: false,
@@ -215,7 +215,7 @@ test("one game pooled is the game itself", () => {
 });
 
 test("many games of a strong but honest player don't add up to very unusual", () => {
-  // Plays like someone a few hundred points stronger than their rating, every single game.
+  // Plays like someone a few hundred points above their rating, in every game.
   const games = [...Array(50)].map((_, g) => gameOf(g, { lossScale: 0.7, top: 0.42, onlyFound: 0.5 }));
   const across = assessAcross(games, TEST_MODEL);
   assert.equal(across.games, 50);
@@ -279,8 +279,8 @@ test("the opening book knows the Italian and Fool's Mate", async () => {
 
 // ---- precision: vetoes and players who aren't judged ------------------------------------------------
 
-// White: 7 poor moves (13–19), then 30 near-perfect ones (20–49), every 5 s. Black's moves are
-// added only where a test needs them. Moves are numbered exactly, so windows can be checked.
+// White: 7 poor moves (13-19), then 30 near-perfect ones (20-49), every 5 s. Black's moves are
+// added only where a test needs them. Moves are numbered exactly so windows can be checked.
 function shiftStats(edit = () => {}) {
   const rnd = mulberry32(11);
   const out = [];
@@ -304,7 +304,7 @@ test("the shift used by the veto tests is found, starting at move 20", () => {
 });
 
 test("veto: a >250 cp unforced mistake within ten moves of the shift's start sets it aside", () => {
-  // (A mistake right at the start just moves the change point past it; this one is the
+  // (A mistake right at the start only moves the change point past it, so this one is the
   // window's 8th move.)
   const a = judge(shiftStats((st) => Object.assign(at(st, 27), { loss: 260, rank: null })));
   assert.equal(a.patterns.length, 0, JSON.stringify(a.patterns));

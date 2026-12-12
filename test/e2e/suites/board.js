@@ -1,9 +1,8 @@
-// The Replay Theater's board in motion, on a short scripted game (no engine): pieces slide,
-// taken pieces fade where they stood (en passant too), castling moves both pieces, a
-// promoting pawn becomes its new piece, a king in check is marked, the result shows on the
-// kings at the end, stepping back brings taken pieces back, and every kind of move has its
-// sound, which can be turned off (and stays off). Nothing moves with reduced motion, and
-// scrubbing the timeline is silent.
+// The Replay Theater's board in motion, on a short scripted game (no engine). Pieces slide,
+// taken pieces fade where they stood (en passant too), castling moves both pieces, a promoting
+// pawn turns into its new piece, a king in check is marked, and the result shows on the kings
+// at the end. Stepping back brings taken pieces back. Each kind of move has a sound you can
+// turn off (it stays off). With reduced motion nothing slides; scrubbing the timeline is silent.
 
 import { scriptedGame } from "../synthetic.js";
 
@@ -39,9 +38,9 @@ export default async function board({ context, ext, check, until, sleep, shots, 
   const pieces = () => page.$$eval("#board img:not(.ghost)", (els) => els.length);
   const marked = (cls) => page.$$eval(`#board .sq.${cls}`, (els) => els.map((e) => e.dataset.sq).sort().join());
   const ply = async () => Number(((await page.textContent("#plyText")).match(/PLY (\d+)/) || [])[1]);
-  // Pictures of a move in motion: every animation the move starts is held still from the
-  // moment it's made (a busy machine could otherwise finish it before the picture), shown at
-  // each of `pictures` ([file, ms]), and looked at with `during`, then let go.
+  // Screenshots of a move in motion. We pause every animation the move starts right away (a
+  // busy machine could otherwise finish it before the screenshot), take one at each of
+  // `pictures` ([file, ms]), check the board with `during`, then let the animations go.
   const inMotion = async (key, pictures, during) => {
     await page.evaluate(() => {
       const animate = Element.prototype.animate;
@@ -89,7 +88,7 @@ export default async function board({ context, ext, check, until, sleep, shots, 
 
   // 2... Rxd6
   let taken;
-  if (shots) taken = await inMotion("ArrowRight", [["board-slide.png", 60], ["board-capture.png", 140]], ghostSquares); // mid-slide; landing, the taken pawn fading
+  if (shots) taken = await inMotion("ArrowRight", [["board-slide.png", 60], ["board-capture.png", 140]], ghostSquares); // mid-slide; then landing, with the taken pawn fading
   else {
     await page.keyboard.press("ArrowRight");
     taken = await ghostSquares();
@@ -156,7 +155,7 @@ export default async function board({ context, ext, check, until, sleep, shots, 
   await page.mouse.click(box.x + 68 + (2 / 7) * (box.w - 102), box.y + 20);
   check("scrubbing jumps without sliding or sound", (await ply()) === 2 && (await flying()) === 0 && (await heard()) === "", String(await ply()));
 
-  // Sound off, remembered.
+  // Sound off, and it's remembered.
   await page.click("#sound");
   await page.keyboard.press("ArrowRight");
   await settled();

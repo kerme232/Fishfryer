@@ -1,5 +1,5 @@
-// Out-of-date copies (shared/release.js): the date logic, every page loading the notice first,
-// and the engine and the chess.com requests refusing to start once the date has passed.
+// Out-of-date copies (shared/release.js): the date maths, every page loading the notice first,
+// and the engine and chess.com requests refusing to start once the date has passed.
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -20,7 +20,7 @@ test("an expiry date counts down in whole local days and locks from that day on"
   assert.equal(releaseStatus(on(2027, 2, 8, 23), exp).state, "warn");
   assert.equal(releaseStatus(on(2027, 2, 9, 0), exp).state, "expired");
   assert.equal(releaseStatus(on(2027, 6, 1), exp).state, "expired");
-  // Across a daylight-saving change the count is still whole days.
+  // Across a daylight-saving change, the count is still in whole days.
   assert.equal(releaseStatus(on(2027, 3, 1, 1), "2027-04-01").daysLeft, 31);
   assert.equal(releaseStatus(on(2027, 10, 20, 23), "2027-11-10").daysLeft, 21);
 });

@@ -64,7 +64,7 @@ test("moveStats: losses, ranks, gaps, forced moves and mates", () => {
     { depth: 12, legal: 30, terminal: null, sideToMove: "b", lines: [{ uci: "d8h4", score: { mate: -1 } }, { uci: "a7a6", score: { cp: 300 } }] },
     { depth: 12, legal: 0, terminal: "checkmate", sideToMove: "w", lines: [] },
   ];
-  const s = moveStats(game, positions, { openingMoves: 0 }); // a 2-move game: count the opening here
+  const s = moveStats(game, positions, { openingMoves: 0 }); // a 2-move game, so count the opening here
 
   // 1. f3: not in the top 3, so judged by the position after it: best +30, played -10.
   assert.equal(s[0].rank, null);
@@ -86,8 +86,7 @@ test("moveStats: losses, ranks, gaps, forced moves and mates", () => {
   // Time spent comes through.
   assert.deepEqual(s.map((x) => x.spent), [0, 0, 9, 5.5]);
 
-  // Qh4# is the only move that mates, but the position was already decided, so it
-  // doesn't count as a telling move.
+  // Qh4# is the only mating move, but the game was already decided: not a telling move.
   assert.equal(s[3].onlyMove, true);
   assert.equal(s[3].contested, false);
   assert.equal(s[1].contested, true);
@@ -103,7 +102,7 @@ test("moveStats: losses, ranks, gaps, forced moves and mates", () => {
   assert.deepEqual(booked.map((x) => x.book), [true, true, false, false]);
   assert.deepEqual(booked.map((x) => x.opening), [true, true, false, false]);
 
-  // Moves 1–12 never count, book or not.
+  // Moves 1-12 never count, book or not.
   assert.equal(OPENING_MOVES, 12);
   const early = moveStats(game, positions);
   assert.ok(early.every((x) => x.opening && !x.book));

@@ -7,8 +7,8 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   const bans = await context.newPage();
   await bans.goto(ext("ui/bans.html"));
   const lockShown = () => bans.evaluate(() => !document.getElementById("lock").hidden);
-  // The toolbar: which icon Chrome last took (noted by the background once Chrome accepts
-  // it), the tooltip, and any badge text (there should never be any).
+  // The toolbar: the icon Chrome last took (the background notes it once Chrome accepts it),
+  // the tooltip, and any badge text (there should never be any).
   const toolbar = (tabId) => bans.evaluate(async (tabId) => ({
     icon: (await chrome.storage.session.get("toolbarIcon")).toolbarIcon,
     title: await chrome.action.getTitle({}),
@@ -115,7 +115,7 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   check("scan stops making requests while locked", api.count === frozen, `${frozen} -> ${api.count}`);
   await live2.close();
   check("closing the live tab unlocks", await until(async () => !(await lockState()).locked, 3000));
-  // While it runs, the line and the tile count the same opponents.
+  // While it runs, the progress line and the tile count the same opponents.
   let counts = null;
   await until(async () => {
     counts = await bans.evaluate(() => [document.getElementById("progress").textContent, document.getElementById("sOpps").textContent]);
@@ -145,7 +145,7 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   const finished = await context.newPage();
   await finished.goto("https://www.chess.com/game/live/222");
   await sleep(2000);
-  // A game page counts as live while it loads (fail-safe), so these look once it has.
+  // A game page counts as live while it loads (to be safe), so we check once it has loaded.
   check("a finished game page does not lock once loaded", (await lockState()).locked === false, JSON.stringify(await lockState()));
   check("…and the toolbar icon is in full colour once it has loaded", await toolbarIs("active"), JSON.stringify(await toolbar()));
   await finished.close();
@@ -165,7 +165,7 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   await watch.evaluate(() => window.stallClock());
   check("…and unlock once they stop", await until(async () => !(await lockState()).locked, 7000));
 
-  // live page reload keeps the lock
+  // reloading a live page keeps the lock
   await live.goto("https://www.chess.com/game/live/444");
   await until(async () => (await lockState()).locked, 2000);
   let flapped = false;

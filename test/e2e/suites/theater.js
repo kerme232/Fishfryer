@@ -1,7 +1,7 @@
-// The Replay Theater workstation: a synthetic analysed game with known anomalies is put in
-// the cache and replayed: the layout rules, the board, the three telemetry tracks (click and
-// drag to scrub), the move table, the keyboard, playback that slows down at anomalies, the
-// killswitch, moving on to the next game, and a scan of BotF's archive with the real engine.
+// The Replay Theater. We put a made-up analysed game with known anomalies in the cache and
+// replay it, checking the layout rules, the board, the three telemetry tracks (click and drag
+// to scrub), the move table, the keyboard, playback slowing down at anomalies, the killswitch,
+// moving on to the next game, and a scan of BotF's archive with the real engine.
 
 import { syntheticGame, ANOMALY_PLIES } from "../synthetic.js";
 

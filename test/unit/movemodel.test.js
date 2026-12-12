@@ -6,8 +6,8 @@ import { fitLogistic, fitLogLinear } from "../../tools/calibrate/logit.js";
 import { mulberry32 } from "../../forensics/cusum.js";
 
 const CURVE = [[600, 130, 0.28, 0.3], [1000, 100, 0.33, 0.38], [1400, 75, 0.38, 0.46], [1800, 55, 0.43, 0.54], [2200, 38, 0.48, 0.62]];
-// A hand-made per-move model: the top move is easier to find the bigger its lead over the
-// second best, and when the move is obvious; losses are bigger where there's one good move.
+// A hand-made per-move model. The top move is easier to find the further it leads the second
+// best, and when it's obvious. Losses are bigger where only one move is good.
 const k = FEATURES.length;
 const coef = (o) => FEATURES.map((f) => o[f] ?? 0);
 const MOVES = {
@@ -65,10 +65,10 @@ test("in easy positions more top moves are expected than in hard ones, and findi
   assert.ok(a.expected.top > 0.85 && b.expected.top < 0.3, `${a.expected.top} ${b.expected.top}`);
   assert.equal(a.expected.positions, true);
   assert.equal(a.perMove.length, 20);
-  // Both played the top move every time: much more telling in the hard game.
+  // Both played the top move every time, which says much more in the hard game.
   const top = (x) => x.signals.find((s) => s.id === "top").z;
   assert.ok(top(b) > 2 * top(a), `${top(b)} vs ${top(a)}`);
-  // The same games judged with the rating's single value can't tell them apart.
+  // Judged by the rating's single typical value, the two games look the same.
   const fa = assessPlayer({ stats: easyGame, color: "w", game: GAME, model: FLAT, key: "e|w" });
   const fb = assessPlayer({ stats: hardGame, color: "w", game: GAME, model: FLAT, key: "h|w" });
   assert.ok(Math.abs(top(fa) - top(fb)) < 1e-9);

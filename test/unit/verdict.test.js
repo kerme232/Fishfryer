@@ -1,6 +1,6 @@
-// The wording shared by the game analysis page and the player overview (ui/verdict.js): levels in
-// plain words, clocks, why a move doesn't count, and the rows of the statistics table, which
-// never show a typical value that wasn't measured.
+// The wording the game analysis page and the player overview share (ui/verdict.js): levels in
+// plain words, clocks, why a move doesn't count, and the statistics table rows, which never
+// show a typical value that wasn't measured.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LEVELS } from "../../forensics/score.js";
@@ -60,7 +60,7 @@ test("statistics rows: compared signals first, then the player's own numbers wit
   for (const r of rows.slice(2)) assert.equal(r.z, null);
   for (const r of rows) assert.ok(r.code && r.label && r.title, r.id);
 
-  // Not compared (too few telling moves): the own numbers only.
+  // Not compared (too few telling moves): only the player's own numbers.
   const few = statRows({ signals: [], totals: { n: 4, lossSum: 100, top: 1, top3: 3, faced: 0, found: 0 }, expected: {}, turning: { faced: 0, found: 0, expected: null }, variety: null });
   assert.deepEqual(few.map((r) => [r.id, r.value, r.typical]), [["loss", "25 cp", ""], ["top", "25%", ""], ["top3", "75%", ""], ["only", "none faced", ""], ["turning", "none faced", ""]]);
 });
@@ -86,7 +86,7 @@ test("move-time variety below 0.5 bits comes with plain words, the number kept",
   assert.equal(bitsWords(1.4), "");
   assert.equal(bitsWords(null), "");
   assert.match(BITS_TITLE, /below zero/);
-  // The bits are a logarithm: very alike move times give a number under zero.
+  // The bits are a logarithm, so very similar move times give a number below zero.
   assert.ok(bits(0.1) < 0);
   const rows = statRows({ signals: [], totals: null, turning: null, variety: { spread: 0.1, expected: null } });
   assert.equal(rows.length, 1);

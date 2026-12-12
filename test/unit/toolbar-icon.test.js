@@ -10,7 +10,7 @@ import { buildIcons, readPng, decodePng, encodePng, FILES, SOURCES, LOCKS, PALET
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-// A stand-in for chrome.action whose setIcon calls finish only when the test says so.
+// A fake chrome.action whose setIcon calls finish only when the test says so.
 function fakeAction() {
   const calls = [];
   const titles = [];
@@ -96,9 +96,9 @@ function padlockCells(size) {
 }
 
 // A see-through padlock pixel must be its colour laid over the grey icon (or over nothing).
-// Over a grey, a colour's channel differences (red minus blue, green minus blue) survive,
-// all scaled by one factor: its share of the result, which times the result's opacity is
-// the colour's own opacity (Porter-Duff "over").
+// Laid over grey, a colour keeps its channel differences (red minus blue, green minus blue),
+// all scaled by one factor: the colour's share of the result. That share times the result's
+// opacity is the colour's own opacity (Porter-Duff "over").
 function seeThrough(want, got, where) {
   const [r, g, b, a] = got;
   const sa = want[3] / 255;
@@ -138,7 +138,7 @@ test("locked: a small padlock in the bottom-right corner, drawn as designed", ()
     assert.ok(x0 >= size * 0.4, `${size} px: the padlock keeps clear of the fish's head and eye (bottom left)`);
     share[size] = { w: (x1 - x0 + 1) / size, h: (y1 - y0 + 1) / size };
   }
-  // The same padlock at both sizes: about the same share of the icon.
+  // The padlock takes about the same share of the icon at both sizes.
   assert.ok(Math.abs(share[16].w - share[32].w) <= 0.13 && Math.abs(share[16].h - share[32].h) <= 0.13, JSON.stringify(share));
 });
 

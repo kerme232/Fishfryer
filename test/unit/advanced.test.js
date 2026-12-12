@@ -1,5 +1,5 @@
-// The advanced numbers: the engine's first three choices, turning points, move-time variety,
-// combining signals with measured correlations, rarity and the performance rating.
+// The advanced numbers: the engine's top three moves, turning points, move-time variety,
+// combining signals using measured correlations, rarity, and the performance rating.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { moveStats, TURNING, TOP_LINES } from "../../forensics/moves.js";
@@ -39,8 +39,8 @@ const mv = (o = {}) => ({
   bestCapture: false, spent: 5, clockBefore: 150, winBefore: 50, evalBefore: 0, turning: false, valueAfter: 0, missedMate: false, ...o,
 });
 
-// A game played like a typical player of `rating` by the test model (each move's chances from
-// the model itself), or with a share of engine moves, or with turning points found at a set rate.
+// A made-up game by a typical player of `rating`, with each move's odds taken from the test
+// model. Options mix in a share of engine moves, or turning points found at a set rate.
 function played(seed, rating, { engine = 0, turnings = 0, turningFound = null, spent = null } = {}) {
   const rnd = mulberry32(seed);
   ply = 0;
@@ -66,7 +66,7 @@ test("moveStats marks the engine's first three choices and the turning points", 
   // White to move, 0.5 pawn down, the best move 2.5 pawns better than the next: a turning point.
   const positions = [
     pos([{ uci: "a2a4", score: { cp: -50 } }, { uci: "a2a3", score: { cp: -300 } }, { uci: "a1b1", score: { cp: -320 } }], "w"),
-    // Black to move, 3 pawns up (White's view −300): not a turning point; h1g1 isn't listed.
+    // Black to move, 3 pawns up (-300 from White's side): not a turning point. h1g1 isn't listed.
     pos([{ uci: "h1h2", score: { cp: -300 } }, { uci: "h1g2", score: { cp: -290 } }, { uci: "h1g1x", score: { cp: -280 } }], "b"),
     pos([{ uci: "a1b1", score: { cp: -290 } }], "w"),
   ];

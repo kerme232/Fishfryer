@@ -1,6 +1,6 @@
-// The toolbar popup: the terminal look, the chess.com game in the active tab (Inspect opens
-// the Replay Theater on it, finding and analysing it if needed), the username lookup, and the
-// recent games list. The popup is opened as popup.html?tab=<id> to read a given tab.
+// The toolbar popup: its terminal look, the chess.com game in the active tab (Inspect opens
+// the Replay Theater on it, finding and analysing it if needed), the username lookup and the
+// recent games list. We open it as popup.html?tab=<id> so it reads the tab we pick.
 
 import { TAB_GAME } from "../mock-api.js";
 
@@ -12,7 +12,7 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
   const otherTab = await context.newPage();
   await otherTab.goto("https://www.chess.com/member/someone");
 
-  // The popup closes itself once it has opened a page, as a real one does: each step opens it afresh.
+  // Like a real popup, it closes itself after opening a page, so each step opens a fresh one.
   const errors = [];
   let pop = null;
   const openPopup = async (tabId = null) => {
@@ -79,8 +79,8 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
   check("…with one primary action", (await pop.textContent("#inspect")) === "Inspect Game in Replay Theater ↗" && !(await pop.isDisabled("#inspect")));
   if (shots) await pop.screenshot({ path: path.join(shots, "popup.png"), clip: { x: 0, y: 0, width: 320, height: await pop.evaluate(() => document.body.scrollHeight) } });
 
-  // White's side first: Tester's archive doesn't have this game (and nothing here has analysed
-  // it yet), and the theater says so.
+  // White's side first: Tester's archive doesn't have this game and nothing here has analysed
+  // it yet, so the theater says so.
   await pop.click('.pl[data-side="w"]');
   check("popup: a name switches the side", (await pressed()) === "w");
   let theater = await openFrom(() => pop.click("#inspect"));
@@ -88,7 +88,7 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
     await until(async () => /isn't among Tester's finished standard games of the last 3 months/.test(await theaterStatus(theater)), 15000), await theaterStatus(theater));
   await theater.close();
 
-  // TabH's side: not in this computer's cache, so the theater finds it in TabH's archive and analyses it.
+  // TabH's side: not cached here, so the theater finds it in TabH's archive and analyses it.
   await openPopup(chessId);
   await until(() => pop.isVisible("#tabBox"), 3000);
   check("popup: opens on the opponent's side again", (await pressed()) === "b");
@@ -116,7 +116,7 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
     (await theater.getAttribute("#games .g[aria-current='true']", "disabled")) === null);
   await theater.close();
 
-  // Inspect again: analysed before, so it shows at once.
+  // Inspect again: it was analysed before, so it shows at once.
   await openPopup(chessId);
   await until(() => pop.isVisible("#tabBox"), 3000);
   theater = await openFrom(() => pop.click("#inspect"));

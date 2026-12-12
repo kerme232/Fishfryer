@@ -15,7 +15,7 @@ test("anomalies: only moves, freezes, for both players alike", () => {
   ply = 0;
   const stats = [
     mv({ book: true, onlyMove: true }), // 1. book: never
-    mv({ onlyMove: true, gap: 200 }), // 1… Black's only move found: Black is judged the same way
+    mv({ onlyMove: true, gap: 200 }), // 1... Black's only move found: Black is judged the same way
     mv({ onlyMove: true, rank: 1, gap: 320 }), // 2. only move found
     mv(),
     mv({ onlyMove: true, rank: 2, loss: 180 }), // 3. only move missed
@@ -23,7 +23,7 @@ test("anomalies: only moves, freezes, for both players alike", () => {
     mv({ onlyMove: true, obvious: true }), // 4. obvious (a recapture): not an anomaly
     mv(),
     mv({ spent: 50 }), // 5. a 50 s think: freeze
-    mv({ spent: 44 }), // 5… 44 s: under the 45 s floor
+    mv({ spent: 44 }), // 5... 44 s: under the 45 s floor
     mv({ onlyMove: true, contested: false }), // 6. already decided: no
     mv(),
     mv({ forced: true, spent: 60 }), // 7. forced: never, however long

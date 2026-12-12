@@ -1,7 +1,7 @@
-// Out-of-date copies (shared/release.js), with the page's clock moved: from the expiry date
-// on, every FishFryer page shows where to get the newest version instead of itself, and the
-// engine and the chess.com requests refuse to start; in the last two weeks only the popup
-// mentions the date; before that nothing shows.
+// Out-of-date copies (shared/release.js), with the page's clock moved. From the expiry date
+// on, every FishFryer page points to the newest version instead of showing itself, and the
+// engine and chess.com requests refuse to start. In the last two weeks before it, only the
+// popup mentions the date. Before that, nothing shows.
 
 import { EXPIRES, WARN_DAYS } from "../../../shared/release.js";
 

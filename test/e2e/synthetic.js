@@ -1,11 +1,11 @@
-// A made-up analysed game with known anomalies, for testing the Replay Theater without
+// A made-up analysed game with known anomalies, so we can test the Replay Theater without
 // running the engine. "Mover" (White) plays 30 moves against "Sparring":
-//   move 15  a 50-second think (everything else takes 5 s)  -> freeze
-//   move 17  the only move that holds, found in 4 s          -> only move found
-//   move 19  the only move that holds, missed                -> only move missed
-// (all after move 12: moves 1–12 never count). Both players otherwise take 5 s a move, so
-// both have a 3–8 s run on the clock track. The engine lines are invented: the played move
-// is usually best by a little.
+//   move 15  a 50-second think                       -> freeze
+//   move 17  the only move that holds, found in 4 s  -> only move found
+//   move 19  the only move that holds, missed        -> only move missed
+// All three come after move 12, since moves 1-12 never count. Otherwise both players take
+// 5 s a move, so each has a 3-8 s run on the clock track. The engine lines are invented:
+// the played move is usually best by a little.
 
 import { Chess } from "../../vendor/chess.js";
 import { parseGame } from "../../forensics/pgn.js";
@@ -19,8 +19,8 @@ const DEPTH = 14;
 export const ANOMALY_PLIES = { freeze: 29, onlyFound: 33, onlyMissed: 37 };
 
 export function syntheticGame() {
-  // Deterministic "random" moves that avoid captures, checks and mates, so no move is
-  // forced, obvious or game-ending.
+  // Repeatable "random" moves with no captures, checks or mates, so no move is forced,
+  // obvious or game-ending.
   let seed = 7;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
   const chess = new Chess();
@@ -52,7 +52,7 @@ export function syntheticGame() {
     "", `${text} 1-0`, "",
   ].join("\n");
 
-  // Engine lines, White's point of view.
+  // Engine lines, from White's side.
   const replay = new Chess();
   const positions = [];
   for (let i = 0; i <= moves.length; i++) {
@@ -76,8 +76,8 @@ export function syntheticGame() {
   return { key: analysisKey(game.id, ENGINE_ID, DEPTH), positions, complete: true, game: json };
 }
 
-// A short made-up game from a set-up position that has a bit of everything the board shows:
-// en passant, castling, a capture, a promotion with check and checkmate. "Scripter" (White)
+// A short made-up game from a set-up position, with a bit of everything the board shows:
+// en passant, castling, a capture, a promotion with check, and checkmate. "Scripter" (White)
 // beats "Foil". The engine lines are invented: the played move is always best.
 export const SCRIPTED_FEN = "2r3k1/1P3ppp/8/3pP3/8/8/5PPP/R3K2R w KQ d6 0 1";
 export const SCRIPTED_MOVES = ["exd6", "Rd8", "O-O", "Rxd6", "b8=Q+", "Rd8", "Qxd8#"];

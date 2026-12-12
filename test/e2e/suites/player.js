@@ -1,5 +1,5 @@
-// The player overview: a second bot game is analysed, then BotF's overview pools both,
-// draws the charts, and points to chess.com's own Report option. Hidden during live games.
+// The player overview. We analyse a second bot game, then BotF's overview should pool both,
+// draw the charts and point to chess.com's own Report option. It hides during live games.
 
 import { houseStyle } from "../house-style.js";
 
@@ -8,7 +8,7 @@ export default async function player({ context, ext, check, until, sleep, shots,
   const progress = () => page.textContent("#progressText");
 
   // ---- analyse the second bot game (quick depth) ------------------------------------------------
-  // Typed in, so "student" becomes your username (a name that comes with a link never does).
+  // Typed in, so "student" is saved as your username (a name that comes in a link never is).
   await page.goto(ext("ui/game.html"));
   await page.fill("#user", "student");
   await page.click("#pick button[type=submit]");
@@ -33,8 +33,8 @@ export default async function player({ context, ext, check, until, sleep, shots,
   const typical = await page.$$eval("#summary .signals td.typ", (tds) => tds.map((t) => t.textContent));
   check("…the Typical column doesn't repeat “typ”", typical.length > 0 && typical.every((t) => !/^typ\b/.test(t)), JSON.stringify(typical));
   check("…and unusual for the rating", /^(Very u|U)nusual for this rating$/.test(await page.textContent("#summary .level")), await page.textContent("#summary .level"));
-  // Each game has its own level. The short second game has fewer than 8 telling moves once
-  // moves 1–12 are left out, so it gets none: that's why games are pooled.
+  // Each game gets its own level. The short second game has under 8 telling moves once moves
+  // 1-12 are left out, so it gets none. That's why we pool games.
   const levels = await page.$$eval("#games tbody .level", (els) => els.map((e) => e.textContent));
   check("each game has its own level; the short game has too few telling moves", levels.length === 2 && /unusual for this rating$/i.test(levels[0]) && levels[1] === "Too few telling moves", JSON.stringify(levels));
   await houseStyle(page, check, {

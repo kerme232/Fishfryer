@@ -1,13 +1,13 @@
-// Game analysis: listing finished games, running Stockfish, saved results, the
-// killswitch stopping the engine mid-analysis (and hiding the page), and the comparison
-// with each rating. Also the house style: square corners, mono numbers, readable greys.
+// The game analysis page: the list of finished games, running Stockfish, saved results, the
+// killswitch stopping the engine mid-analysis and hiding the page, and how each player
+// compares with their rating. Also the house style (house-style.js).
 
 import { CURRENT_GAMES } from "../mock-api.js";
 import { houseStyle } from "../house-style.js";
 
 export default async function analysis({ context, ext, check, until, sleep, shots, path }) {
   const page = await context.newPage();
-  // Cell texts; for the move cell, just the move (without its tags).
+  // Each cell's text; for the move cell, only the move (not its tags).
   const rows = () => page.$$eval("#moves tbody tr", (trs) => trs.map((tr) => [...tr.cells].map((c, i) => (i === 1 ? c.firstChild.textContent : c.textContent).trim())));
   const tags = () => page.$$eval("#moves tbody tr", (trs) => trs.map((tr) => [...tr.querySelectorAll(".tag")].map((t) => t.textContent).join(",")));
   const level = (id) => page.textContent(`#${id} .level`);
@@ -15,7 +15,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   const done = () => page.$$eval("#moves tbody tr:not(.pending)", (trs) => trs.length);
   const progress = () => page.textContent("#progressText");
   const savedUser = () => page.evaluate(async () => (await chrome.storage.sync.get({ username: "" })).username);
-  // How many positions of a game are saved at a depth (api/cache.js), read in the page.
+  // How many positions of a game are saved at a given depth (api/cache.js). Runs in the page.
   const storedPositions = (json, depth) => page.evaluate(async ([json, depth]) => {
     const { getAnalysis, analysisKey } = await import(chrome.runtime.getURL("api/cache.js"));
     const { ENGINE_ID } = await import(chrome.runtime.getURL("engine/uci.js"));
@@ -98,7 +98,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   check("the 20-move game is loaded", await until(async () => (await rows()).length === 20, 3000));
   await page.click("#go");
   await until(async () => (await done()) >= 3, 20000);
-  // Saved after every position, not every eighth: a reload loses at most one.
+  // We save after every position (not every eighth), so a reload loses one at most.
   const shownNow = await done();
   const storedNow = await storedPositions(CURRENT_GAMES[0], 18);
   check("each analysed position is saved at once", storedNow >= shownNow, `${shownNow} rows shown, ${storedNow} positions saved`);
@@ -117,7 +117,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   check("partial results aren't compared with the rating", /^Pending\s*\d+ of 21 positions analysed$/.test(await level("verdictW")), await level("verdictW"));
   await live.close();
   check("game over: engine back on", await until(engineOn, 4000));
-  // Picking another game stops the analysis and says so; Continue finishes it later.
+  // Picking another game stops the analysis and says so. Continue finishes it later.
   await until(async () => (await done()) >= frozenAt + 1, 60000);
   await page.click("#games li:nth-child(1) button");
   check("another game picked mid-analysis: the engine stops", await until(async () => !(await engineOn()), 1500));
@@ -154,11 +154,11 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   check("the comparison is against the 1180 rating", /Typical at 1180/.test(await page.textContent("#verdictB .signals thead")));
   const typ = await page.$$eval("#verdictB .signals tbody tr:not(.extra) td.typ", (tds) => tds.map((td) => td.textContent));
   check("typical values read “typ 81 ± 17”, the unit on the value", typ.length >= 2 && /^typ \d+ ± \d+$/.test(typ[0]) && /^typ \d+% ± \d+$/.test(typ[1]), JSON.stringify(typ));
-  // The newer statistics, as in the Theater: the combined z with how rare it is, top-3,
-  // turning points and move-time variety (own numbers; typical only where it's measured).
+  // The newer numbers, as in the Theater: combined z and how rare it is, top-3, turning points
+  // and move-time variety. Own values always; a typical value only where one was measured.
   const sum = await page.textContent("#verdictB .vsum");
   check("the combined score, and how many ordinary players score that high", /^Combined score [+−]\d+\.\d SD: (about |under )?(1 in [\d,]+|more than half)/.test(sum), sum);
-  // The value alone is in .v; words that go with it (very even move times) sit under it in .vnote.
+  // .v has just the value. Words that go with it ("very even move times") sit below it in .vnote.
   const extras = await page.$$eval("#verdictB .signals tbody tr", (trs) => trs.map((tr) => [tr.className, tr.cells[1].querySelector(".v").textContent, tr.cells[2].textContent,
     tr.cells[1].querySelector(".vnote") ? tr.cells[1].querySelector(".vnote").textContent : "", tr.cells[1].title]));
   const extra = (id) => extras.find(([c]) => c.split(" ").includes(`sig-${id}`));
@@ -174,8 +174,8 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   check("no “Not finished” anywhere", !/Not finished/.test(await page.textContent("body")));
   const foot = await page.textContent("#basis");
   check("the typical values are the measured ones", /^Typical values measured on [\d,]+ \w+ games of randomly chosen chess\.com players/.test(foot), foot);
-  // 14. fxe3 was the only good move (a big gap to the second best), but it takes back a
-  // piece, so it isn't counted or tagged as a hard only-move.
+  // 14. fxe3 was the only good move (far ahead of the next best), but it takes back a piece,
+  // so it isn't counted or tagged as a hard only-move.
   const botRows = await rows();
   const botTags = await tags();
   const recapture = botRows.findIndex((r) => r[0] === "14." && r[1] === "fxe3");
@@ -212,7 +212,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   await page.close();
 }
 
-// The house style (test/e2e/house-style.js), on the analysis page.
+// The house style checks (test/e2e/house-style.js) for the analysis page.
 function gameStyle(page, check, when) {
   return houseStyle(page, check, {
     name: "game page", when, side: 250, sheets: "tokens.css,house.css,game.css",

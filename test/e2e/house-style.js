@@ -1,8 +1,8 @@
-// The house style (ui/house.css), checked the way the Theater and popup suites check theirs:
+// Checks a page against the house style (ui/house.css), as the Theater and popup suites do:
 // square corners, no shadows or gradients, numbers in JetBrains Mono with tabular figures, no
-// grey too faint to read, the house sheets only, the 250px side pane where there is one,
-// nothing wider than the window, and no export or share controls. Shared by the analysis
-// page, the player overview and the ban tracker suites.
+// grey too faint to read, only the house sheets, the 250px side pane if there is one, nothing
+// wider than the window, and no export or share controls. Used by the analysis page, player
+// overview and ban tracker suites.
 export async function houseStyle(page, check, { name, sheets, mono, side = null, when = "" }) {
   const look = await page.evaluate(async (sel) => {
     await document.fonts.ready;
