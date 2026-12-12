@@ -25,7 +25,7 @@
   --faint: #aea59c;    /* labels, units, repeated meta */
   /* move marks (each hue means the same thing on every screen) */
   --only: #e76624;     /* ONLY: only one move kept the balance */
-  --freeze: #338ced;   /* FREEZE: a long think */
+  --freeze: #9d7cf0;   /* FREEZE: a long think (violet: blue is the main button) */
   --shift: #00a888;    /* SHIFT: a sudden lasting improvement */
   --plateau: #cfc8c0;  /* 3-8 s runs */
   /* the main action on a screen: one blue button, white words (4.97:1; hover 4.7:1) */
@@ -46,7 +46,7 @@
   --warn-wash: rgba(251, 179, 21, .06);
   --crit-tint: rgba(220, 60, 61, .16);
   --only-tint: rgba(231, 102, 36, .10);
-  --freeze-tint: rgba(51, 140, 237, .10);
+  --freeze-tint: rgba(157, 124, 240, .12);
   --shift-tint: rgba(0, 168, 136, .09);
   --ok-edge: rgba(79, 184, 138, .45);
   --ok-tint: rgba(79, 184, 138, .08);

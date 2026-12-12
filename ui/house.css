@@ -7,8 +7,8 @@
    Rules: thin dividers instead of boxes, corners of 2px at most, no shadows, gradients or
    pills. Numbers are in JetBrains Mono with tabular figures. A tag always has a word, with
    colour only on its edge (and a faint tint). Each hue means one thing: amber and red are the
-   levels (amber is also the live-game lock), orange, blue and teal are the ONLY, FREEZE and
-   SHIFT marks, and green is the Ready status. Sentences use --text or --dim; --faint is for
+   levels (amber is also the live-game lock), orange, violet and teal are the ONLY, FREEZE and
+   SHIFT marks, green is the Ready status and blue the main button. Sentences use --text or --dim; --faint is for
    labels, units and repeated meta. Unlike the Theater, the page scrolls: these are documents. */
 
 :root {

@@ -10,7 +10,7 @@ const COLOR = {
   context: "#6b645e", // --off: moves that don't count; the table view and the tooltip say why
   only: "#e76624", // --only: only one move kept the balance
   shift: "#00a888", // --shift: a sudden lasting improvement
-  freeze: "#338ced", // --freeze: a long think
+  freeze: "#9d7cf0", // --freeze: a long think
   grid: "#3d3936", // --rule
   axis: "#4f4a45", // --edge
   ink: "#f7f3ee", // --text

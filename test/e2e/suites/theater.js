@@ -77,7 +77,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
     const g = (id) => svg.querySelector(`g.track.${id}`);
     const center = (r) => Number(r.getAttribute("x")) + Number(r.getAttribute("width")) / 2;
     const onlyMarks = [...g("cpl").querySelectorAll('rect[y="3"]:not(.key)')].filter((r) => r.getAttribute("fill") === "#e76624").map(center);
-    const freezeBars = [...g("clock").querySelectorAll("rect:not(.key)")].filter((r) => r.getAttribute("fill") === "#338ced").map(center);
+    const freezeBars = [...g("clock").querySelectorAll("rect:not(.key)")].filter((r) => r.getAttribute("fill") === "#9d7cf0").map(center);
     return {
       tracks: [...svg.querySelectorAll("g.track")].map((t) => t.getAttribute("class").replace("track ", "")),
       evalArea: g("eval").querySelectorAll("path").length,

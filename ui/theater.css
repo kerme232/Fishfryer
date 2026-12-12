@@ -236,7 +236,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .mv.cur .cpl, .mv.cur .t { color: var(--text); }
 .mv.cur .cpl.off { color: var(--dim); }
 .mv.k-only { border-left-color: var(--only); background: rgba(231, 102, 36, .10); }
-.mv.k-freeze { border-left-color: var(--freeze); background: rgba(51, 140, 237, .10); }
+.mv.k-freeze { border-left-color: var(--freeze); background: rgba(157, 124, 240, .12); }
 .mv.k-shift { border-left-color: var(--shift); background: rgba(0, 168, 136, .09); }
 .mv.k-only.cur, .mv.k-freeze.cur, .mv.k-shift.cur { background: #4a4541; }
 .pgn tr.result td { color: var(--dim); padding: 8px 10px; font-size: 11px; height: auto; border-bottom: 0; }

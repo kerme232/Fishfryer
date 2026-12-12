@@ -10,7 +10,7 @@ const NS = "http://www.w3.org/2000/svg";
 
 export const COLORS = {
   only: "#e76624",
-  freeze: "#338ced",
+  freeze: "#9d7cf0",
   shift: "#00a888",
   bar: "#8a827a",
   barDim: "#4f4a45",
