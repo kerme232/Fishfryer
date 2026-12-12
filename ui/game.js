@@ -454,11 +454,12 @@ function links(player, complete) {
     el("a", { className: "ext", href: `https://www.chess.com/member/${encodeURIComponent(player.name)}`, target: "_blank", rel: "noopener noreferrer", textContent: "chess.com profile" }));
 }
 
-// Rows of [label in plain words, the Replay Theater's code, value, hover text].
+// Rows of [label in plain words, value, hover text]. The Replay Theater's codes (CPL, TOP-1)
+// stay in the Theater; here the words are enough.
 function kv(rows) {
   const dl = el("dl", { className: "kv" });
-  for (const [label, code, value, title] of rows) {
-    dl.append(el("dt", { title: title || "" }, label, code ? el("span", { className: "code", textContent: code }) : ""), el("dd", { textContent: value, title: title || "" }));
+  for (const [label, value, title] of rows) {
+    dl.append(el("dt", { title: title || "", textContent: label }), el("dd", { textContent: value, title: title || "" }));
   }
   return dl;
 }
@@ -476,10 +477,10 @@ function clockPart(a, anom, color) {
   let freezes = 0;
   for (const s of a.stats) if (s.color === color && (anom.byPly.get(s.ply) || []).includes("freeze")) freezes++;
   return kv([
-    ["Usual time on easy moves", "", fmtSecs(t.medianEasy), "Median time on moves where several options were about equally good (after move 12, with time in hand)"],
-    ["Hard only-moves found, with time to think", "", t.hard ? `${t.found} of ${t.hard}${t.found ? ` · median ${fmtSecs(t.medianFound)}` : ""}` : "none faced",
+    ["Usual time on easy moves", fmtSecs(t.medianEasy), "Median time on moves where several options were about equally good (after move 12, with time in hand)"],
+    ["Hard only-moves found, with time to think", t.hard ? `${t.found} of ${t.hard}${t.found ? ` · median ${fmtSecs(t.medianFound)}` : ""}` : "none faced",
       "Only moves (one move kept the balance, and not an obvious one) played with time in hand: how many were found, and how long they took. Most players slow down for these and miss some."],
-    [`Freezes: ${FREEZE_SECONDS} s or more, 4× the usual`, "FREEZE", String(freezes), `Thinks of ${FREEZE_SECONDS} seconds or more that were also at least 4 times this player's usual time, marked FREEZE in the moves below`],
+    [`Freezes: ${FREEZE_SECONDS} s or more, 4× the usual`, String(freezes), `Thinks of ${FREEZE_SECONDS} seconds or more that were also at least 4 times this player's usual time, marked FREEZE in the moves below`],
   ]);
 }
 
@@ -512,12 +513,12 @@ function verdictCard(target, color, a, anom) {
     const rows = statRows(a);
     parts.push(statsTable(rows, ["This game", `Typical at ${player.rating}`, a.expected.positions
       ? `What a typical ${game.timeClass || ""} player rated ${player.rating} would score on these same moves, in these positions, ± one standard deviation`
-      : `For ${game.timeClass || "this time control"} games at this rating, ± one standard deviation`], { codes: true }));
+      : `For ${game.timeClass || "this time control"} games at this rating, ± one standard deviation`]));
     parts.push(el("p", { className: "key", textContent: `+ means more engine-like than typical: less loss, more of the engine's moves.${rows.some((r) => !r.typical) ? " A blank typical value: nothing to compare with (none measured yet, or nothing faced)." : ""}` }));
   } else {
     parts.push(headline(levelPhrase(a.level), a.level === "not-enough" ? `${a.moves} of ${MIN_MOVES} needed` : `${a.moves} telling moves`));
     const rows = statRows(a);
-    if (a.totals.n && rows.length) parts.push(statsTable(rows, ["This game"], { codes: true, compare: false }));
+    if (a.totals.n && rows.length) parts.push(statsTable(rows, ["This game"], { compare: false }));
   }
   parts.push(clockPart(a, anom, color), notesPart(a), links(player, true));
   target.setAttribute("aria-label", `${color === "w" ? "White" : "Black"}: ${player.name}`);
@@ -533,9 +534,9 @@ function pendingCard(target, color, player, stats, done, total) {
   ];
   if (!totals.moves && stats[0] && stats[0].opening) parts.push(el("p", { className: "vsum", textContent: "Book moves and moves 1–12 never count: counting starts at move 13 at the earliest." }));
   parts.push(kv([
-    ["Telling moves so far", "", String(totals.moves), "After the opening, with a real choice, before the game was decided"],
-    ["Average loss", "CPL", totals.avgLoss == null ? "–" : `${fmtCp(totals.avgLoss)} cp`, "Centipawns lost per telling move so far (100 is about a pawn)"],
-    ["Engine's top move", "TOP-1", fmtPct(totals.topMove), "Share of telling moves so far where the engine's first choice was played"],
+    ["Telling moves so far", String(totals.moves), "After the opening, with a real choice, before the game was decided"],
+    ["Average loss", totals.avgLoss == null ? "–" : `${fmtCp(totals.avgLoss)} cp`, "Centipawns lost per telling move so far (100 is about a pawn)"],
+    ["Engine's top move", fmtPct(totals.topMove), "Share of telling moves so far where the engine's first choice was played"],
   ]));
   parts.push(el("p", { className: "foot", textContent: `Compared with the rating once all ${total} positions are analysed.` }), links(player, false));
   target.setAttribute("aria-label", `${color === "w" ? "White" : "Black"}: ${player.name}`);

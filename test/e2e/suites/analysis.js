@@ -147,10 +147,11 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   check("the bot's numbers stand out for 1180", /unusual/i.test(black), black);
   check("the level is the Theater's tag plus plain words", /^(Very u|U)nusual for this rating$/.test(black) &&
     /^(Very u|U)nusual$/.test(await page.textContent("#verdictB .level .tag")), black);
-  const signalRows = await page.$$eval("#verdictB .signals tbody tr", (trs) => trs.map((tr) => tr.cells[0].querySelector(".lbl").textContent));
+  const signalRows = await page.$$eval("#verdictB .signals tbody tr", (trs) => trs.map((tr) => tr.cells[0].textContent));
   check("the bot's card compares loss and top moves", signalRows[0] === "Average loss" && signalRows[1] === "Engine's top move", JSON.stringify(signalRows));
-  const codes = await page.$$eval("#verdictB .signals tbody tr", (trs) => trs.map((tr) => [tr.cells[0].querySelector(".code").textContent, tr.cells[0].title]));
-  check("…each code next to plain words, explained in a tooltip", codes[0][0] === "CPL" && codes[1][0] === "TOP-1" && codes.every(([c, t]) => c && t.length > 40), JSON.stringify(codes.map((c) => c[0])));
+  const codes = await page.$$eval("#verdictW .code, #verdictB .code", (cs) => cs.map((c) => c.textContent));
+  const tips = await page.$$eval("#verdictB .signals tbody tr", (trs) => trs.map((tr) => tr.cells[0].title));
+  check("…in plain words, without the Theater's codes, each explained in a tooltip", codes.length === 0 && tips.every((t) => t.length > 40), JSON.stringify(codes));
   check("the comparison is against the 1180 rating", /Typical at 1180/.test(await page.textContent("#verdictB .signals thead")));
   const typ = await page.$$eval("#verdictB .signals tbody tr:not(.extra) td.typ", (tds) => tds.map((td) => td.textContent));
   check("typical values read “81 ± 17”, the unit on the value, without “typ” under the Typical head", typ.length >= 2 && /^\d+ ± \d+$/.test(typ[0]) && /^\d+% ± \d+$/.test(typ[1]), JSON.stringify(typ));
