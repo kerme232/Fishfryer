@@ -23,19 +23,19 @@
   --faint: #aea59c;    /* labels, units, repeated meta */
   /* move marks (each hue means the same thing on every screen) */
   --only: #e76624;     /* ONLY: only one move kept the balance */
-  --freeze: #9d7cf0;   /* FREEZE: a long think (violet: blue is the main button) */
+  --freeze: #9d7cf0;   /* FREEZE: a long think (violet: red, amber and green grade the moves) */
   --shift: #00a888;    /* SHIFT: a sudden lasting improvement */
   --plateau: #cfc8c0;  /* 3-8 s runs */
   /* other buttons: filled grey with a dark edge along the bottom (text 9.3:1) */
   --btn: #45403c;
   --btn-hover: #514b46;
   --btn-edge: #1f1d1b;
-  /* the main action on a screen: one blue button, white words (4.97:1; hover 4.7:1) */
-  --accent: #2f6fc8;
-  --accent-hover: #3373cc;
-  --accent-edge: #245394; /* the thicker line along its bottom */
+  /* the main action on a screen: one red button, white words (5.3:1; hover 5.0:1) */
+  --accent: #c8312e;
+  --accent-hover: #d0342f;
+  --accent-edge: #8f2320; /* the thicker line along its bottom */
   --on-accent: #ffffff;
-  --accent-ink: #6aa6ee; /* blue words: "Fryer" in the name (5.3:1 or more on every surface) */
+  --accent-ink: #ff6157; /* red words: "Fryer" in the name (4.5:1 or more on --top, --canvas and --side) */
   /* the fryer thermometer's three zones (fills, never text); the level tags use the same
      fills, with --text on them (5.6:1 and 8.2:1) */
   --zone-typical: #4b4642;

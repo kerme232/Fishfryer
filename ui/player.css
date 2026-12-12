@@ -41,7 +41,7 @@
 .classes button { gap: 8px; }
 .classes button .n { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .classes button { font-weight: 400; }
-.classes button[aria-pressed="true"] { background: var(--btn-hover); outline: 2px solid var(--accent); outline-offset: -2px; font-weight: 600; }
+.classes button[aria-pressed="true"] { background: var(--btn-hover); outline: 2px solid var(--accent-ink); outline-offset: -2px; font-weight: 600; }
 .classes button[aria-pressed="true"] .n { color: var(--dim); }
 
 /* The games of one time control taken together. */

@@ -74,7 +74,7 @@ body { width: 320px; }
 .solo { color: var(--dim); font-size: 13px; }
 .solo b { color: var(--text); }
 
-/* The main action: blue, with a darker blue edge. */
+/* The main action: red, with a darker red edge. */
 button.primary {
   width: 100%; height: 36px; border-bottom: 3px solid var(--accent-edge);
   background: var(--accent); color: var(--on-accent); font-size: 14px;

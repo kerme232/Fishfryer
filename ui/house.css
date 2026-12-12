@@ -8,7 +8,7 @@
    no shadows, gradients or pills. Numbers have even-width digits (tabular figures). A tag always has a word, on a
    filled background with no outline. Each hue means one thing: amber and red are the
    levels (amber is also the live-game lock), orange, violet and teal are the ONLY, FREEZE and
-   SHIFT marks, green is the Ready status and blue the main button. Sentences use --text or
+   SHIFT marks, green is the Ready status and red the main button. Sentences use --text or
    --dim; --faint is for labels, units and repeated meta. Unlike the Theater, the page scrolls: these are documents. */
 
 :root {
@@ -99,7 +99,7 @@ a:hover { text-decoration-color: var(--text); }
 :where(button:hover, a.button:hover) { background: var(--btn-hover); }
 :where(button:active, a.button:active) { transform: translateY(1px); }
 :where(button:disabled) { color: var(--faint); background: var(--side); border-bottom-color: transparent; cursor: default; transform: none; }
-/* The main action: blue, with a darker blue edge (as in popup.css). */
+/* The main action: red, with a darker red edge (as in popup.css). */
 button.primary { background: var(--accent); border-bottom-color: var(--accent-edge); color: var(--on-accent); }
 button.primary:hover { background: var(--accent-hover); }
 button.primary:disabled { background: var(--side); border-bottom-color: transparent; color: var(--faint); }
