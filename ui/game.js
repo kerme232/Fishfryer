@@ -464,7 +464,7 @@ function kv(rows) {
   return dl;
 }
 
-// "Combined score +2.4 SD: about 1 in 120 ordinary rapid players rated 1180 score this high or higher in a game."
+// "About 1 in 120 ordinary rapid players rated 1180 play this close to the engine, or closer, in a game. Combined score +2.4 SD; …"
 const zLine = (a) => zSentence(a.z, a.rarity, `ordinary ${state.game.timeClass ? `${state.game.timeClass} ` : ""}players rated ${a.player.rating}`);
 
 // Clock numbers: usual time on easy moves, hard only-moves found, and freezes (FREEZE in the

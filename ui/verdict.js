@@ -92,15 +92,16 @@ export function lockReason(l) {
 // moves" becomes "No telling moves".
 export const noteText = (note) => String(note).replace(/^Only 0 telling moves\b/, "No telling moves");
 
-// "Combined score +2.4 SD: about 1 in 120 ordinary rapid players rated 1180 score this high or
-// higher in a game." who: "ordinary rapid players rated 1180"; over: "in a game" or "over this
-// many games".
+// The plain sentence first, then the number behind it: "About 1 in 120 ordinary rapid players
+// rated 1180 play this close to the engine, or closer, in a game. Combined score +2.4 SD;
+// unusual starts at +2, very unusual at +3." who: "ordinary rapid players rated 1180"; over:
+// "in a game" or "over this many games".
 export function zSentence(z, rarity, who, over = "in a game") {
   const r = rarityText(rarity);
-  const how = r === "common" ? `more than half of ${who} score this high or higher ${over}`
-    : `${/^under/.test(r) ? r : `about ${r}`} ${who} score this high or higher ${over}`;
+  const many = r === "common" ? "More than half of" : /^under/.test(r) ? `Under${r.slice(5)}` : `About ${r}`;
   return el("p", { className: "vsum" },
-    "Combined score ", el("b", { className: "num", textContent: `${zText(z)} SD` }), `: ${how}. Unusual starts at +2, very unusual at +3.`);
+    `${many} ${who} play this close to the engine, or closer, ${over}. Combined score `,
+    el("b", { className: "num", textContent: `${zText(z)} SD` }), "; unusual starts at +2, very unusual at +3.");
 }
 
 // Levels in words for the house pages: the Replay Theater's square tag, then the rest of the

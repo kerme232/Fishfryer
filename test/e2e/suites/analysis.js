@@ -158,7 +158,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   // The newer numbers, as in the Theater: combined z and how rare it is, top-3, turning points
   // and move-time variety. Own values always; a typical value only where one was measured.
   const sum = await page.textContent("#verdictB .vsum");
-  check("the combined score, and how many ordinary players score that high", /^Combined score [+−]\d+\.\d SD: (about |under )?(1 in [\d,]+|more than half)/.test(sum), sum);
+  check("how many ordinary players play this close to the engine, then the combined score", /^(About 1 in [\d,]+|Under 1 in a million|More than half of) ordinary rapid players rated 1180 play this close to the engine, or closer, in a game\. Combined score [+−]\d+\.\d SD; unusual starts at \+2/.test(sum), sum);
   // .v has just the value. Words that go with it ("very even move times") sit below it in .vnote.
   const extras = await page.$$eval("#verdictB .signals tbody tr", (trs) => trs.map((tr) => [tr.className, tr.cells[1].querySelector(".v").textContent, tr.cells[2].textContent,
     tr.cells[1].querySelector(".vnote") ? tr.cells[1].querySelector(".vnote").textContent : "", tr.cells[1].title]));
