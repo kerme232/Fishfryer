@@ -29,7 +29,7 @@
   --plateau: #a1a1aa;  /* 3-8 s runs */
   /* states: levels and the system */
   --ok: #4fb88a;       /* the Ready status only */
-  --warn: #fbb315;     /* UNUSUAL level; LOCKED */
+  --warn: #fbb315;     /* UNUSUAL level; the live-game lock */
   --crit: #dc3c3d;     /* VERY UNUSUAL level; errors */
   /* fixed values the Theater and popup use, given names here */
   --hair: #1f1f23;     /* thin row lines inside tables */

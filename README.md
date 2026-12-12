@@ -102,7 +102,7 @@ while it loads (the safe choice), so a finished game can show the grey icon unti
 and result have appeared.
 
 **Toolbar popup.** 320 pixels wide, in the Replay Theater's style. The tag at the top right
-reads `Ready`, or `LOCKED • LIVE GAME` while a live game is on screen in any tab; then
+reads `Ready`, or `Locked · live game` while a live game is on screen in any tab; then
 nothing in the popup can be started. When the active tab is a chess.com game page, the popup
 shows its players (read from the tab's title) and *Inspect Game in Replay Theater ↗* opens that
 game: at once if it was analysed before at depth 18 or more, otherwise after finding it among

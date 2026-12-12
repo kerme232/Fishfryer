@@ -145,14 +145,14 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
   await live.goto("https://www.chess.com/game/live/333");
   await openPopup(chessId);
   const liveId = await tabIdOf("https://www.chess.com/game/live/333");
-  check("popup: a live game in another tab locks it too", await until(async () => (await status()) === "LOCKED • LIVE GAME", 4000) &&
+  check("popup: a live game in another tab locks it too", await until(async () => (await status()) === "Locked · live game", 4000) &&
     /Everything stays off until it ends, in every tab/.test(await pop.textContent("#lockText")), `${await status()} | ${await pop.textContent("#lockText")}`);
   check("…with no Inspect, Scan or recent rows to click", (await pop.isHidden("#tabBox")) && (await pop.isDisabled("#scan")) &&
     (await pop.$$eval("#recent .r", (bs) => bs.every((b) => b.disabled))));
   const amber = await pop.$eval("#status", (e) => getComputedStyle(e).color);
   check("…in amber", amber === "rgb(251, 179, 21)", amber);
   await openPopup(liveId);
-  await until(async () => (await status()) === "LOCKED • LIVE GAME", 4000);
+  await until(async () => (await status()) === "Locked · live game", 4000);
   check("popup: on the live game's own tab, no extra note", /^Locked: a game clock is running in a chess.com tab\.$/.test(await pop.textContent("#lockText")), await pop.textContent("#lockText"));
   if (shots) await pop.screenshot({ path: path.join(shots, "popup-locked.png"), clip: { x: 0, y: 0, width: 320, height: await pop.evaluate(() => document.body.scrollHeight) } });
   await live.close();
