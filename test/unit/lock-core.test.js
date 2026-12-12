@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  computeLock, prune, nextExpiry, markNavigating, sameLock, describeLock, LIVE_TTL_MS, NAV_GRACE_MS, CHECK_MS,
+  computeLock, prune, nextExpiry, markNavigating, sameLock, describeLock, lockTag, lockHeading, lockUntil, LIVE_TTL_MS, NAV_GRACE_MS, CHECK_MS,
 } from "../../shared/lock-core.js";
 
 const NOW = 1_000_000_000;
@@ -59,6 +59,17 @@ test("describeLock: no answer from the background, and tabs still being checked"
   assert.match(describeLock({ locked: true, tabs: [], error: true }), /background isn't answering/);
   assert.match(describeLock({ locked: true, tabs: [] }), /checking for a live game/);
   assert.match(describeLock({ locked: true, tabs: [{ tabId: 3, reason: "checking" }] }), /open before FishFryer started/);
+});
+
+test("every page names a lock the same way, and says when it lifts", () => {
+  const live = { locked: true, tabs: [{ tabId: 1, reason: "clock-ticking" }] };
+  const noAnswer = { locked: true, tabs: [], error: true };
+  assert.equal(lockTag(live), "LOCKED • LIVE GAME");
+  assert.equal(lockTag(noAnswer), "LOCKED • NO ANSWER");
+  assert.equal(lockHeading(live), "LOCKED • LIVE GAME ON SCREEN");
+  assert.equal(lockHeading(noAnswer), "LOCKED • NO ANSWER");
+  assert.equal(lockUntil(live), "once the game is over");
+  assert.match(lockUntil(noAnswer), /can confirm that no live game is on screen/);
 });
 
 test("a tab being checked locks, then lapses after CHECK_MS if it never reports", () => {

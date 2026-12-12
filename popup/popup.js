@@ -7,7 +7,7 @@
 // The tests use popup.html?tab=<id> to read that tab instead of the active one.
 
 import { LockClient } from "../shared/lock-client.js";
-import { describeLock } from "../shared/lock-core.js";
+import { describeLock, lockTag } from "../shared/lock-core.js";
 import { validUsername } from "../api/chesscom.js";
 import { recentGames, gameRefOf, sameGame, playersOfTitle } from "../shared/recent.js";
 import { levelTag } from "../ui/levels.js";
@@ -50,7 +50,7 @@ lock.onChange((l) => {
 function renderStatus() {
   const s = $("status");
   s.className = `stag ${state.mode}`;
-  s.textContent = { pending: "CHECKING…", locked: "LOCKED • LIVE GAME", ready: "IDLE • READY" }[state.mode];
+  s.textContent = { pending: "CHECKING…", locked: lockTag(state.lock), ready: "IDLE • READY" }[state.mode];
   s.title = state.mode === "ready" ? "No live game on screen in any tab" : describeLock(state.lock);
 
   const line = $("lockText");

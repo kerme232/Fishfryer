@@ -11,7 +11,7 @@
 import * as api from "../api/chesscom.js";
 import { lookUp, knownTitles } from "../api/profiles.js";
 import { LockClient } from "../shared/lock-client.js";
-import { describeLock } from "../shared/lock-core.js";
+import { describeLock, lockHeading, lockUntil } from "../shared/lock-core.js";
 import { analysedPlayers } from "../api/cache.js";
 import { telling, valueOf } from "../forensics/moves.js";
 import { winPercent, formatEval } from "../forensics/evals.js";
@@ -118,11 +118,13 @@ lock.onChange((l) => {
   }
   $("app").hidden = l.locked;
   $("lock").hidden = !l.locked || !!l.pending;
+  $("lockHead").textContent = lockHeading(l);
   $("lockText").textContent = describeLock(l);
   // Say what really happens after the game: only a running scan carries on.
+  const until = lockUntil(l);
   $("lockMore").textContent = state.scan
-    ? "The engine is off and playback is stopped. The scan carries on by itself once the game is over; playback stays paused."
-    : "Nothing is running: the engine is off and playback is stopped. Once the game is over, everything is as you left it.";
+    ? `The engine is off and playback is stopped. The scan carries on by itself ${until}; playback stays paused.`
+    : `Nothing is running: the engine is off and playback is stopped. ${until.charAt(0).toUpperCase()}${until.slice(1)}, everything is as you left it.`;
 });
 addEventListener("pagehide", () => {
   pause();

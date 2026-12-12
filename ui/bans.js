@@ -4,6 +4,7 @@
 
 import * as api from "../api/chesscom.js";
 import { LockClient } from "../shared/lock-client.js";
+import { lockTag } from "../shared/lock-core.js";
 import { entryOf } from "../api/profiles.js";
 import {
   gamesForUser, pickArchives, isCurrentMonth, monthLabel, monthOf,
@@ -24,7 +25,7 @@ const paused = () => lock.locked && !lock.lock.pending;
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const record = (r) => `${r.win}–${r.loss}–${r.draw}`;
-const day = (seconds) => (seconds ? new Date(seconds * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "");
+const day = (seconds) => (seconds ? new Date(seconds * 1000).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "");
 
 // ---- the period, in months -----------------------------------------------------------------
 
@@ -84,7 +85,7 @@ function stateTag() {
   let text = "IDLE • READY";
   let cls = "ready";
   if (l.pending) [text, cls] = ["CHECKING…", ""];
-  else if (l.locked) [text, cls] = [l.error ? "LOCKED • NO ANSWER" : "LOCKED • LIVE GAME", "locked"];
+  else if (l.locked) [text, cls] = [lockTag(l), "locked"];
   else if (running()) {
     cls = "on";
     text = run.phase === "months" ? `READING • ${run.done}/${run.total}` : run.phase === "opponents" ? `LOOKING UP • ${run.done}/${run.total}` : "READING…";
