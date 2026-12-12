@@ -18,7 +18,6 @@ export const COLORS = {
   evalUp: "#e2dcd4",
   evalDown: "#6b645e",
   evalLine: "#cfc8c0",
-  rule: "#3d3936",
   axis: "#4f4a45",
   text: "#aea59c", // --faint (ui/tokens.css): track names, keys and scales must stay readable
   cursor: "#f7f3ee",
@@ -105,9 +104,6 @@ export class Telemetry {
     for (const t of TRACKS) {
       const g = node("g", { transform: `translate(0 ${top})`, class: `track ${t.id}` }, svg);
       tracks[t.id] = { g, h: t.h, top };
-      node("line", { x1: 0, x2: W, y1: t.h - 0.5, y2: t.h - 0.5, stroke: COLORS.rule }, g);
-      node("line", { x1: GUTTER_L - 0.5, x2: GUTTER_L - 0.5, y1: 0, y2: t.h, stroke: COLORS.rule }, g);
-      node("line", { x1: W - GUTTER_R + 0.5, x2: W - GUTTER_R + 0.5, y1: 0, y2: t.h, stroke: COLORS.rule }, g);
       const label = node("text", { x: 8, y: 13, fill: COLORS.text, class: "tlabel" }, g);
       label.textContent = t.label;
       t.key.forEach(([kind, text], i) => {

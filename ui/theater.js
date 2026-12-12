@@ -628,7 +628,7 @@ function itemNode(it, i) {
     el("span", { className: `res ${res}`, textContent: res === "win" ? "W" : res === "loss" ? "L" : "D" }),
     el("span", { className: "opp" }, opp.name, el("span", { className: "rt", textContent: opp.rating ? String(opp.rating) : "" })),
     el("span", { className: "tc", textContent: tcText(g) }),
-    el("span", { className: "date", textContent: `${shortDay(g.end)}, ${it.color === "w" ? "white" : "black"}` }),
+    el("span", { className: "date", textContent: `${it.color === "w" ? "White" : "Black"}, ${shortDay(g.end)}` }),
     itemTag(it));
   btn.dataset.i = String(i);
   btn.setAttribute("aria-current", i === state.gi ? "true" : "false");
