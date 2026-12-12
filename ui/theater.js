@@ -17,6 +17,7 @@ import { telling, valueOf } from "../forensics/moves.js";
 import { winPercent, formatEval } from "../forensics/evals.js";
 import { assessAcross, performanceRating, MIN_MOVES, STRONG_RATING, TURNING_MIN } from "../forensics/score.js";
 import { anomalies, stopBefore, stopAfter, KINDS, FREEZE_SECONDS } from "../forensics/moments.js";
+import { gradeOf, gradeWhy, gradeCounts, countText, GRADE, GRADES } from "../forensics/quality.js";
 import { Engine } from "../engine/uci.js";
 import { buildRow, loadPlayerGames, outcome } from "./player-data.js";
 import { latestGames, mostPlayed, findGame, analyseOne, SCAN_GAMES, INSPECT_MONTHS, INSPECT_DEPTH } from "./scan.js";
@@ -305,6 +306,7 @@ function select(i, ply = 0, record = true) {
       spent: s.first ? null : s.spent,
       counted: state.counted.has(s.ply),
       kinds: r.anom.byPly.get(s.ply) || [],
+      grade: gradeOf(s),
     })),
     windows: r.anom.windows,
     plateaus: r.anom.plateaus,
@@ -424,6 +426,8 @@ function renderReadout(ply, hovering) {
     parts.push(k("Best", s.bestSan || "–"));
     parts.push(k("Rank", s.rank ? `#${s.rank}` : ">3"));
     parts.push(k("CPL", cp(s.loss)));
+    const g = gradeOf(s);
+    if (g) parts.push(el("span", { className: `k grade gr-${g}`, textContent: GRADE[g].mark ? `${GRADE[g].mark} ${GRADE[g].word}` : GRADE[g].word, title: gradeWhy(s, g) }));
     if (s.gap !== null) parts.push(k("Δ1→2", cp(s.gap)));
     const chance = chanceAt(r, s);
     if (chance !== null) {
@@ -459,6 +463,7 @@ function renderVerdict() {
     $("vText").textContent = "Scan a player to begin";
     $("vText").className = "vtext num";
     metrics.replaceChildren(...METRIC_LABELS.map((l) => metric(l, "–", "")));
+    $("vGrades").replaceChildren();
     $("reportGuide").disabled = true;
     return;
   }
@@ -490,6 +495,8 @@ function renderVerdict() {
     text.title = a.notes.filter((n) => /set aside/.test(n)).join(" ");
   }
   else text.textContent = `Whole game, ${a.moves} telling moves`;
+  const counts = gradeCounts(r.stats, r.color);
+  $("vGrades").replaceChildren(...GRADES.map((g) => el("span", { className: `tag gr${counts[g] ? ` gr-${g}` : ""}`, textContent: countText(g, counts[g]) })));
 
   const t = a.totals;
   const judged = a.z !== null && a.z !== undefined;
@@ -579,11 +586,16 @@ function moveButton(s) {
   const b = el("button", { type: "button", className: `mv${kinds.length ? ` k-${kinds[0]}` : ""}`, tabIndex: -1 });
   b.dataset.ply = String(s.ply);
   const cpl = s.pending || s.loss === null ? "" : cp(s.loss);
+  const g = gradeOf(s);
+  const bad = g && g !== "best";
+  const san = el("span", { className: `san${g === "best" ? " gr-best" : ""}`, textContent: s.san });
+  if (bad) san.append(el("span", { className: `gm gr-${g}`, textContent: GRADE[g].mark }));
   b.append(
-    el("span", { className: "san", textContent: s.san }),
-    el("span", { className: `cpl${counted ? "" : " off"}${counted && s.loss >= 100 ? " big" : ""}`, textContent: cpl }),
+    san,
+    el("span", { className: `cpl${counted ? "" : " off"}${bad ? ` gr-${g}` : ""}`, textContent: cpl }),
     el("span", { className: "t", textContent: s.first ? "" : spentText(s.spent) }));
-  const notes = kinds.map((k) => (k === "only" ? `ONLY move ${s.rank === 1 ? "found" : "missed"} (Δ1→2 ${cp(s.gap)} cp)` : k === "freeze" ? `FREEZE: ${spentText(s.spent)}` : "SHIFT window"));
+  const notes = g ? [gradeWhy(s, g)] : [];
+  notes.push(...kinds.map((k) => (k === "only" ? `ONLY move ${s.rank === 1 ? "found" : "missed"} (Δ1→2 ${cp(s.gap)} cp)` : k === "freeze" ? `FREEZE: ${spentText(s.spent)}` : "SHIFT window")));
   if (!counted && !s.pending) notes.push(s.book ? "book move: not counted" : s.opening ? "moves 1–12: not counted" : s.forced ? "forced: not counted" : "decided position: not counted");
   b.title = notes.join("\n");
   return b;

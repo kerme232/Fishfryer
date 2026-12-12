@@ -12,6 +12,8 @@ export const COLORS = {
   only: "#e76624",
   freeze: "#9d7cf0",
   shift: "#00a888",
+  mistake: "#f45a4f", // mistakes and blunders (ui/tokens.css --mistake-fill)
+  inacc: "#fbb315", // inaccuracies (--inacc)
   bar: "#8a827a",
   barDim: "#4f4a45",
   plateau: "#cfc8c0",
@@ -26,8 +28,8 @@ export const COLORS = {
 
 // Each track's key sits in the left margin, under its name, next to the marks it explains.
 const TRACKS = [
-  { id: "eval", label: "Eval", h: 66, key: [] },
-  { id: "cpl", label: "CPL", h: 52, key: [["only", "Only"], ["shift", "Shift"]] },
+  { id: "eval", label: "Eval", h: 62, key: [] },
+  { id: "cpl", label: "CPL", h: 56, key: [["mistake", "Mistake"], ["inacc", "Inaccuracy"], ["only", "Only"], ["shift", "Shift"]] },
   { id: "clock", label: "Clock", h: 52, key: [["freeze", "Freeze"], ["plateau", "3–8 s run"]] },
 ];
 const GUTTER_L = 68;
@@ -107,7 +109,7 @@ export class Telemetry {
       const label = node("text", { x: 8, y: 13, fill: COLORS.text, class: "tlabel" }, g);
       label.textContent = t.label;
       t.key.forEach(([kind, text], i) => {
-        const y = 24 + i * 11;
+        const y = 23 + i * 10;
         if (kind === "plateau") node("path", { d: `M8.5 ${y + 1}V${y - 4.5}H14.5V${y + 1}`, fill: "none", stroke: COLORS.plateau, class: "key" }, g);
         else node("rect", { x: 8, y: y - 6, width: 7, height: 7, fill: COLORS[kind], class: "key" }, g);
         const kt = node("text", { x: 19, y: y + 1, fill: COLORS.text, class: "tkey" }, g);
@@ -178,7 +180,10 @@ export class Telemetry {
     for (const m of d.moves) {
       if (m.loss === null || m.loss === undefined) continue;
       const bh = Math.max(1, (Math.min(m.loss, CPL_CAP) / CPL_CAP) * room);
-      const fill = m.kinds.includes("only") ? COLORS.only : m.kinds.includes("shift") ? COLORS.shift : m.counted ? COLORS.bar : COLORS.barDim;
+      // A bad move's bar takes its grade's colour (red for mistakes and blunders); an only
+      // move keeps its square above the bar either way.
+      const fill = m.grade === "mistake" || m.grade === "blunder" ? COLORS.mistake : m.grade === "inaccuracy" ? COLORS.inacc
+        : m.kinds.includes("only") ? COLORS.only : m.kinds.includes("shift") ? COLORS.shift : m.counted ? COLORS.bar : COLORS.barDim;
       node("rect", { x: this.x(m.ply) - bw / 2, y: base - bh, width: bw, height: bh, fill, rx: Math.min(1, bw / 2) }, g);
       if (m.kinds.includes("only")) node("rect", { x: this.x(m.ply) - 3, y: 3, width: 6, height: 6, fill: COLORS.only }, g);
     }

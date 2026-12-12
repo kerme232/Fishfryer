@@ -102,6 +102,13 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 .tag.lvl-very-unusual { color: var(--text); background: var(--zone-very); }
 .tag.lvl-none, .tag.pending { color: var(--faint); }
 .tag.error { color: var(--text); background: var(--crit-tint); }
+/* Grade tags and counts (as in house.css). */
+.tag.gr-best { color: var(--text); background: var(--best-fill); }
+.tag.gr-inaccuracy { color: var(--on-grade); background: var(--inacc-fill); }
+.tag.gr-mistake { color: var(--on-grade); background: var(--mistake-fill); }
+.tag.gr-blunder { color: #ffffff; background: var(--blunder); font-weight: 700; }
+.grades { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0 10px 4px; }
+.grades:empty { display: none; }
 
 /* ---- center: board ------------------------------------------------------------------------ */
 
@@ -179,6 +186,10 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 .readout { flex: 1; min-width: 0; font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .readout b { color: var(--text); font-weight: 600; }
 .readout .k { color: var(--faint); margin-left: 9px; }
+.readout .grade { font-weight: 600; }
+.readout .grade.gr-best { color: var(--best); }
+.readout .grade.gr-inaccuracy { color: var(--inacc); }
+.readout .grade:is(.gr-mistake, .gr-blunder) { color: var(--mistake); }
 .readout.hovering { color: var(--text); }
 .sw { display: inline-block; width: 8px; height: 8px; flex: none; }
 .sw.only { background: var(--only); }
@@ -232,7 +243,18 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 .mv .san { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mv .cpl, .mv .t { text-align: right; color: var(--dim); }
 .mv .cpl.off { color: var(--faint); } /* not counted: fainter, still readable */
-.mv .cpl.big { color: var(--text); }
+/* Move grades (forensics/quality.js): a best move in green; a bad one gets its mark (?!, ?,
+   ??) on a solid chip after the move, and its CPL in the grade's colour. */
+.mv .san.gr-best { color: var(--best); }
+.mv .gm { display: inline-block; margin-left: 4px; padding: 0 3px; border-radius: 3px; font: 700 10px/14px var(--sans); vertical-align: 1px; }
+.gm.gr-inaccuracy { color: var(--on-grade); background: var(--inacc-fill); }
+.gm.gr-mistake { color: var(--on-grade); background: var(--mistake-fill); }
+.gm.gr-blunder { color: #ffffff; background: var(--blunder); }
+.mv .cpl.gr-inaccuracy { color: var(--inacc); }
+.mv .cpl.gr-mistake, .mv .cpl.gr-blunder { color: var(--mistake); }
+.mv .cpl.gr-blunder { font-weight: 700; }
+/* On a marked move's tint the inks fall under 4.5:1: plain words there, the chip still shows. */
+.mv:is(.k-only, .k-freeze, .k-shift):not(.cur) :is(.san.gr-best, .cpl[class*="gr-"]) { color: var(--text); }
 .mv.cur { background: var(--cur); }
 .mv.cur .san { color: #ffffff; font-weight: 600; }
 .mv.cur .cpl, .mv.cur .t { color: var(--text); }

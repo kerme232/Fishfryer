@@ -88,7 +88,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
     };
   });
   check("three tracks: eval, CPL, clock", tracks.tracks.join() === "eval,cpl,clock" && tracks.evalArea >= 2, JSON.stringify(tracks));
-  check("each track's key sits beside it", tracks.keys.join() === "Only,Shift,Freeze,3–8 s run", tracks.keys.join());
+  check("each track's key sits beside it", tracks.keys.join() === "Mistake,Inaccuracy,Only,Shift,Freeze,3–8 s run", tracks.keys.join());
   check("CPL track marks the two only moves", tracks.onlyMarks.length === 2, JSON.stringify(tracks.onlyMarks));
   check("clock track marks the freeze and the 3–8 s runs (the freeze splits White's)", tracks.freezeBars.length === 1 && tracks.plateaus === 3, JSON.stringify(tracks));
   const [x13, x17] = tracks.onlyMarks;
