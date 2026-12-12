@@ -343,8 +343,8 @@ details.fold > summary .count { color: var(--faint); font-variant-numeric: tabul
 .fryer .pin { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--text); }
 .fryer .pin b { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: 700; white-space: nowrap; }
 .fryer .ticks { position: relative; height: 16px; margin-top: 6px; font-size: 11px; color: var(--faint); }
-.fryer .ticks span { position: absolute; padding-left: 4px; border-left: 1px solid var(--edge); white-space: nowrap; }
-.fryer .ticks span:first-child { transform: translateX(-50%); padding-left: 0; border-left: 0; }
+.fryer .ticks span { position: absolute; padding-left: 2px; white-space: nowrap; }
+.fryer .ticks span:first-child { transform: translateX(-50%); padding-left: 0; }
 .vsum b { color: var(--text); font-weight: 600; }
 .notes { list-style: none; margin: 10px 0 0; padding: 0; }
 .notes li { padding: 4px 0; font-size: 13px; line-height: 1.45; color: var(--dim); }
