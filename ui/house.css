@@ -146,7 +146,6 @@ select option { background: var(--side); color: var(--text); }
 /* Game list in a side pane (theater.css .g): result, opponent and rating, clock, then a date
    line. W is in text colour, L and D in --faint. No red or green here. */
 .games { list-style: none; margin: 0; padding: 0; }
-.games li { border-bottom: 1px solid var(--rule); }
 .g {
   width: 100%; height: auto; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; grid-template-rows: auto auto;
   column-gap: 6px; row-gap: 1px; align-items: center; justify-content: stretch; text-align: left; white-space: normal;
@@ -246,23 +245,26 @@ body[data-engine="on"] .meter > span { background: var(--text); }
 .metrics dd { margin: 1px 0 0; font: 600 16px var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .metrics .typ { display: block; font: 400 10px var(--sans); font-variant-numeric: tabular-nums; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Key-value lists: label left in sans, value right in mono (ui/verdict.js kvList builds dl.kv). */
+/* Key-value lists: label left, value right, every other row a shade lighter (ui/verdict.js
+   kvList builds dl.kv). */
 .kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0; }
-.kv dt { padding: 4px 0; color: var(--dim); font-size: 13px; border-bottom: 1px solid var(--hair); }
-.kv dd { padding: 4px 0 4px 12px; text-align: right; font: 13px var(--sans); font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--hair); white-space: nowrap; }
+.kv dt { padding: 4px 0 4px 8px; color: var(--dim); font-size: 13px; }
+.kv dd { padding: 4px 8px 4px 12px; text-align: right; font: 13px var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kv dt:nth-of-type(odd), .kv dd:nth-of-type(odd) { background: var(--stripe); }
 
 /* ---- tables ------------------------------------------------------------------------------- */
 
-/* Data tables whose head sticks below the top bar (theater.css .pgn). border-collapse:
-   separate keeps the head's bottom line attached while it sticks. */
+/* Data tables whose head sticks below the top bar (theater.css .pgn). No lines between rows:
+   every other row is a shade lighter. */
 .dt { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; }
 .dt th {
   position: sticky; top: var(--top-h); z-index: 1; background: var(--canvas); text-align: left; white-space: nowrap;
-  padding: 6px 6px 5px; border-bottom: 1px solid var(--rule);
+  padding: 6px 6px 5px;
   font: 600 12px/14px var(--sans); color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
-.dt td { height: 24px; padding: 0 6px; border-bottom: 1px solid var(--hair); vertical-align: middle; }
+.dt td { height: 24px; padding: 0 6px; vertical-align: middle; }
+.dt tbody tr:where(:nth-child(even)) td { background: var(--stripe); } /* in :where() so marked and picked rows win */
 .dt td:first-child { border-left: 2px solid transparent; padding-left: calc(var(--gut) - 2px); }
 .dt th:first-child { padding-left: var(--gut); }
 .dt .num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -291,16 +293,18 @@ details.fold[open] > summary::before { content: "\2212"; }
 details.fold > summary:hover { color: var(--text); }
 details.fold > summary .count { color: var(--faint); font-variant-numeric: tabular-nums; }
 
-/* Comparison table (ui/verdict.js statsTable): this game / typical / vs typical. */
+/* Comparison table (ui/verdict.js statsTable): this game / typical / vs typical, every other
+   row a shade lighter. */
 .signals { width: 100%; border-collapse: collapse; font-size: 13px; }
 .signals th {
-  text-align: right; padding: 0 0 4px 10px; white-space: nowrap; border-bottom: 1px solid var(--rule);
+  text-align: right; padding: 0 8px 4px 10px; white-space: nowrap;
   font: 600 12px/14px var(--sans); color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
-.signals th:first-child { text-align: left; padding-left: 0; }
-.signals td { padding: 4px 0 4px 10px; border-bottom: 1px solid var(--hair); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.signals td:first-child { padding-left: 0; text-align: left; white-space: normal; font-family: var(--sans); color: var(--dim); }
+.signals th:first-child { text-align: left; padding-left: 8px; }
+.signals td { padding: 4px 8px 4px 10px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.signals td:first-child { padding-left: 8px; text-align: left; white-space: normal; font-family: var(--sans); color: var(--dim); }
+.signals tbody tr:where(:nth-child(odd)) td { background: var(--stripe); }
 .signals td.typ { color: var(--dim); }
 .signals td.hi { color: var(--text); font-weight: 600; background: var(--warn-tint); } /* 2 SD or more, always with its number */
 .signals tr.extra td { color: var(--dim); }
@@ -342,7 +346,7 @@ details.fold > summary .count { color: var(--faint); font-variant-numeric: tabul
 .fryer .ticks span:first-child { transform: translateX(-50%); padding-left: 0; border-left: 0; }
 .vsum b { color: var(--text); font-weight: 600; }
 .notes { list-style: none; margin: 10px 0 0; padding: 0; }
-.notes li { padding: 5px 0; font-size: 13px; line-height: 1.45; color: var(--dim); border-top: 1px solid var(--hair); }
+.notes li { padding: 4px 0; font-size: 13px; line-height: 1.45; color: var(--dim); }
 .notes li.pattern { color: var(--text); }
 .notes .tag { margin-right: 2px; }
 

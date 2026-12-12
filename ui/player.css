@@ -8,7 +8,6 @@
 .side .status:not(:empty) { color: var(--text); border-left: 2px solid var(--crit); }
 .plist-sec { display: flex; flex-direction: column; min-height: 0; flex: 1 1 0; }
 .plist { list-style: none; margin: 0; padding: 0; }
-.plist li { border-bottom: 1px solid var(--rule); }
 .plist a {
   display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 30px; padding: 6px var(--gut-side) 6px 8px;
   border-left: 2px solid transparent; color: var(--text); text-decoration: none; font-size: 13px;
@@ -74,7 +73,7 @@
 #games .res.win { color: var(--text); font-weight: 600; }
 #games .res.loss, #games .res.draw { color: var(--dim); }
 #games td.lvl .tag.k-shift { margin-left: 8px; }
-#games tr.sep td { height: auto; padding: 8px var(--gut) 5px; border-bottom: 1px solid var(--rule); font: 400 12px var(--sans); color: var(--faint); cursor: default; background: none; font-variant-numeric: tabular-nums; }
+#games tr.sep td { height: auto; padding: 12px var(--gut) 5px; font: 400 12px var(--sans); color: var(--faint); cursor: default; background: none; font-variant-numeric: tabular-nums; }
 #games tr.older td { color: var(--dim); }
 
 /* ---- one game ----------------------------------------------------------------------------- */

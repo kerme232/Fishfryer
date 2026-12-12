@@ -46,6 +46,7 @@
   --crit: #dc3c3d;     /* VERY UNUSUAL level; errors */
   /* fixed values the Theater and popup use, given names here */
   --hair: #35322f;     /* thin row lines inside tables */
+  --stripe: rgba(255, 255, 255, .035); /* every other table row, instead of lines between rows */
   --cur: #4a4541;      /* the current row */
   --off: #6b645e;      /* dashes and empty cells */
   --warn-tint: rgba(251, 179, 21, .12);

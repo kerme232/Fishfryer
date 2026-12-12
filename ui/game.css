@@ -60,7 +60,9 @@
 .movesec .key { padding: 0 var(--gut) 8px; font-size: 12px; }
 
 .moves td { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.moves tr.b td { border-bottom-color: var(--rule); } /* a hairline within a move, a rule between moves */
+/* Shade whole moves (White's and Black's rows together), every other move. */
+.moves tbody tr:where(:nth-child(even)) td { background: none; }
+.moves tbody tr:where(:nth-child(4n+3), :nth-child(4n+4)) td { background: var(--stripe); }
 .moves td.n { width: 4.2em; color: var(--faint); }
 .moves th:first-child { text-align: right; }
 .moves td.mv { font-weight: 600; color: var(--text); }
