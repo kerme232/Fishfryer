@@ -58,7 +58,9 @@
 
 /* ---- the moves ---------------------------------------------------------------------------- */
 
-.legend { gap: 12px; text-transform: none; }
+/* The key wraps onto a second line when the window is too narrow for it. */
+.movesec .sechead { flex-wrap: wrap; }
+.legend { flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; text-transform: none; }
 .legend > span { display: inline-flex; align-items: center; gap: 5px; }
 .legend > .tag + .tag { margin-left: 0; }
 .movesec .key { padding: 0 var(--gut) 8px; font-size: 12px; }
