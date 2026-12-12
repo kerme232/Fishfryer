@@ -26,11 +26,12 @@ button, input { font: inherit; color: inherit; margin: 0; }
 /* ---- top bar ------------------------------------------------------------------------------ */
 
 .top {
-  display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px 0 12px;
-  border-bottom: 1px solid var(--rule);
+  display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px;
+  background: var(--top); border-bottom: 1px solid var(--rule);
 }
 .top img { display: block; border-radius: var(--r-tag); }
-.brand { font-weight: 600; font-size: 13px; letter-spacing: .01em; margin-right: auto; }
+.brand { font-weight: 700; font-size: 16px; margin-right: auto; }
+.brand .fryer { color: var(--accent-ink); } /* the name in two colours */
 
 .stag {
   font-size: 10px; font-weight: 600; letter-spacing: .04em; line-height: 16px; white-space: nowrap;

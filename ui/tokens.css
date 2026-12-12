@@ -11,6 +11,7 @@
 :root {
   color-scheme: dark;
   /* surfaces, darkest to lightest */
+  --top: #211f1d;      /* the top bar, a step darker than the page */
   --canvas: #282624;   /* page background, inputs */
   --side: #312e2b;     /* side panes, sticky heads, dialogs */
   --row: #3c3835;      /* hover and selected rows */
@@ -34,6 +35,7 @@
   --accent-hover: #3373cc;
   --accent-edge: #245394; /* the thicker line along its bottom */
   --on-accent: #ffffff;
+  --accent-ink: #6aa6ee; /* blue words: "Fryer" in the name (5.3:1 or more on every surface) */
   /* states: levels and the system */
   --ok: #4fb88a;       /* the Ready status only */
   --warn: #fbb315;     /* UNUSUAL level; the live-game lock */
