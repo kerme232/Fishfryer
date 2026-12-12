@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FishFryer",
-  "version": "0.10.1",
+  "version": "1.0.0",
   "description": "Post-game fair-play checks for finished chess.com games. Locks itself while a live game is on screen.",
   "minimum_chrome_version": "116",
   "permissions": [

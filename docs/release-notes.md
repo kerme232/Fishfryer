@@ -14,5 +14,6 @@ FishFryer is wrong, is in [calibration.md](calibration.md).
 - The analysis page, player overview and ban tracker have the Replay Theater's look.
 - The Replay Theater saves its scan after every position, as the analysis page does.
 - When chess.com refuses a request (often because of a VPN or proxy), the page says so.
-- Each copy from GitHub works until a set date (this one until EXPIRES_DATE). After that its
-  pages say where to get the newest version. The live-game lock keeps working regardless.
+- Each copy from GitHub stops working on a set date (this one on February 10, 2027). After
+  that its pages say where to get the newest version. The live-game lock keeps working
+  regardless.

@@ -6,7 +6,7 @@
 // We check it against this computer's clock; nothing is sent anywhere.
 // The live-game guard (content/ and background/) ignores this and keeps working.
 
-export const EXPIRES = "2027-02-09"; // YYYY-MM-DD, local time: stops working from this day on
+export const EXPIRES = "2027-02-10"; // YYYY-MM-DD, local time: stops working from this day on
 export const RELEASES_URL = "https://github.com/kerme232/Fishfryer/releases";
 export const WARN_DAYS = 14; // the popup mentions the date this many days before
 
