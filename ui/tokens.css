@@ -36,7 +36,8 @@
   --accent-edge: #245394; /* the thicker line along its bottom */
   --on-accent: #ffffff;
   --accent-ink: #6aa6ee; /* blue words: "Fryer" in the name (5.3:1 or more on every surface) */
-  /* the fryer thermometer's three zones (fills, never text) */
+  /* the fryer thermometer's three zones (fills, never text); the level tags use the same
+     fills, with --text on them (5.6:1 and 8.2:1) */
   --zone-typical: #4b4642;
   --zone-unusual: #7b5c20;
   --zone-very: #7e2f27;
@@ -56,6 +57,10 @@
   --only-tint: rgba(231, 102, 36, .10);
   --freeze-tint: rgba(157, 124, 240, .12);
   --shift-tint: rgba(0, 168, 136, .09);
+  /* filled tags for the move marks: stronger tints, text 8:1 or more */
+  --only-fill: rgba(231, 102, 36, .3);
+  --freeze-fill: rgba(157, 124, 240, .32);
+  --shift-fill: rgba(0, 168, 136, .3);
   /* corners: rounded, a little more on bigger things */
   --r-tag: 4px;        /* tags and small marks */
   --r: 6px;            /* buttons and fields */

@@ -5,8 +5,8 @@
    key-value lists, data tables, a progress meter, and empty, error and locked states.
 
    Rules: space between regions instead of lines or boxes, rounded corners (4px tags, 6px controls, 8px panels),
-   no shadows, gradients or pills. Numbers have even-width digits (tabular figures). A tag always has a word, with
-   colour only on its edge (and a faint tint). Each hue means one thing: amber and red are the
+   no shadows, gradients or pills. Numbers have even-width digits (tabular figures). A tag always has a word, on a
+   filled background with no outline. Each hue means one thing: amber and red are the
    levels (amber is also the live-game lock), orange, violet and teal are the ONLY, FREEZE and
    SHIFT marks, green is the Ready status and blue the main button. Sentences use --text or
    --dim; --faint is for labels, units and repeated meta. Unlike the Theater, the page scrolls: these are documents. */
@@ -164,17 +164,18 @@ select option { background: var(--side); color: var(--text); }
 
 /* ---- tags ------------------------------------------------------------------------------------ */
 
-/* Tags (theater.css .tag): always a word, colour only on the edge plus a faint tint. */
+/* Tags (theater.css .tag): always a word on a filled background, no outline. The levels use
+   the thermometer's zone colours. */
 .tag {
-  display: inline-block; vertical-align: 1px; font: 600 11px/15px var(--sans);
-  padding: 0 5px; border: 1px solid var(--edge); border-radius: var(--r-tag); color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums;
+  display: inline-block; vertical-align: 1px; font: 600 11px/17px var(--sans);
+  padding: 0 6px; border-radius: var(--r-tag); color: var(--dim); background: var(--row); white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 .tag + .tag { margin-left: 4px; }
-.tag.lvl-typical { color: var(--dim); border-color: var(--edge); }
-.tag.lvl-unusual { border-color: var(--warn); color: var(--text); background: var(--warn-tint); }
-.tag.lvl-very-unusual { border-color: var(--crit); color: var(--text); background: var(--crit-tint); }
-.tag.lvl-none, .tag.pending { border-color: var(--rule); color: var(--faint); }
-.tag.error { border-color: var(--crit); color: var(--faint); }
+.tag.lvl-typical { color: var(--dim); }
+.tag.lvl-unusual { color: var(--text); background: var(--zone-unusual); }
+.tag.lvl-very-unusual { color: var(--text); background: var(--zone-very); }
+.tag.lvl-none, .tag.pending { color: var(--faint); }
+.tag.error { color: var(--text); background: var(--crit-tint); }
 
 /* A level in words (ui/verdict.js levelPhrase): the Theater's tag, then the rest of the phrase.
    <span class="level unusual"><span class="tag lvl-unusual">Unusual</span> for this rating</span>
@@ -182,11 +183,11 @@ select option { background: var(--side); color: var(--text); }
 .level { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; color: var(--dim); white-space: nowrap; }
 .level > .tag { vertical-align: 0; }
 
-/* Move marks (ui/game.js) in their own colours, always with the word. */
-.tag.k-only { border-color: var(--only); color: var(--text); background: var(--only-tint); }
-.tag.k-only.missed { color: var(--dim); background: transparent; }
-.tag.k-freeze { border-color: var(--freeze); color: var(--text); background: var(--freeze-tint); }
-.tag.k-shift { border-color: var(--shift); color: var(--text); background: var(--shift-tint); }
+/* Move marks (ui/game.js) filled in their own colours, always with the word. */
+.tag.k-only { color: var(--text); background: var(--only-fill); }
+.tag.k-only.missed { color: var(--dim); background: var(--only-tint); }
+.tag.k-freeze { color: var(--text); background: var(--freeze-fill); }
+.tag.k-shift { color: var(--text); background: var(--shift-fill); }
 
 /* The system's state (popup.css .stag): a dot and a word. The lock is also boxed in amber. */
 .stag {
