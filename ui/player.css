@@ -91,7 +91,7 @@
 #detailStats .vsum { margin-top: 8px; }
 #detailStats .notes { max-width: 92ch; }
 
-.chartblock { border-top: 1px solid var(--rule); }
+.chartblock { margin-top: 10px; }
 .chartblock h3 { font: 400 12px var(--sans); color: var(--faint); font-variant-numeric: tabular-nums; }
 .chartblock .note { margin-top: 4px; }
 .chartkey { list-style: none; margin: 8px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--dim); }
@@ -110,10 +110,7 @@
 .c-only { background: var(--only); }
 .c-freeze { background: var(--freeze); }
 
-details.tableview { border-top: 1px solid var(--hair); }
-details.tableview .tablebox { max-height: 420px; border-top: 1px solid var(--rule); }
-#timeBlock .chartblock { border-top: 1px solid var(--rule); }
-#noTime { border-top: 1px solid var(--rule); }
+details.tableview .tablebox { max-height: 420px; }
 
 /* The move tables under the charts (game.css .moves, smaller). */
 .dt.moves td { font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -27,7 +27,6 @@
 
 /* Each player in a panel with rounded corners, side by side on a wide screen. */
 .sides { gap: 12px; padding: 12px var(--gut); }
-.sides > * + * { border-top: 0; }
 .card { padding: 14px 16px 16px; min-width: 0; background: var(--side); border-radius: var(--r-card); }
 .phead { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .phead .sw { align-self: center; width: 16px; height: 16px; border-radius: 3px; }

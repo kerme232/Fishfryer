@@ -4,7 +4,7 @@
    (popup/popup.css) and adds what the Theater lacks: a top bar, form rows, sections,
    key-value lists, data tables, a progress meter, and empty, error and locked states.
 
-   Rules: thin dividers instead of boxes, rounded corners (4px tags, 6px controls, 8px panels),
+   Rules: space between regions instead of lines or boxes, rounded corners (4px tags, 6px controls, 8px panels),
    no shadows, gradients or pills. Numbers have even-width digits (tabular figures). A tag always has a word, with
    colour only on its edge (and a faint tint). Each hue means one thing: amber and red are the
    levels (amber is also the live-game lock), orange, violet and teal are the ONLY, FREEZE and
@@ -47,7 +47,7 @@ a.ext::after { content: " ↗"; color: var(--faint); text-decoration: none; disp
 
 .topbar {
   position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px;
-  height: var(--top-h); padding: 0 var(--gut); background: var(--top); border-bottom: 1px solid var(--rule); min-width: 0;
+  height: var(--top-h); padding: 0 var(--gut); background: var(--top); min-width: 0;
 }
 .topbar img { display: block; width: 20px; height: 20px; border-radius: var(--r-tag); flex: none; }
 .topbar .title { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: 1 1 auto; }
@@ -59,14 +59,14 @@ a.ext::after { content: " ↗"; color: var(--faint); text-decoration: none; disp
 
 /* Side pane (sticky below the top bar, scrolls on its own) and main column. */
 .shell { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: calc(100vh - var(--top-h)); }
-.side { background: var(--side); border-right: 1px solid var(--rule); min-width: 0; }
+.side { background: var(--side); min-width: 0; }
 .side-in { position: sticky; top: var(--top-h); height: calc(100vh - var(--top-h)); display: flex; flex-direction: column; }
 .main { min-width: 0; display: flex; flex-direction: column; }
 .main > .grow { flex: 1 0 auto; }
-.pagefoot { padding: 10px var(--gut) 14px; border-top: 1px solid var(--rule); font-size: 12px; line-height: 1.5; color: var(--dim); }
+.pagefoot { padding: 18px var(--gut) 18px; font-size: 12px; line-height: 1.5; color: var(--dim); }
 
-/* A band: content with a thin line under it. */
-.band { border-bottom: 1px solid var(--rule); }
+/* A band: a region of the main column. Regions are set apart by space, not lines. */
+.band { padding-bottom: 6px; }
 .inset { padding: 10px var(--gut); }
 
 /* A heading row naming a region (theater.css .sechead, popup.css .sec). */
@@ -123,14 +123,14 @@ select {
 select option { background: var(--side); color: var(--text); }
 
 /* Search band: a rounded field and its button side by side (theater.css .search, popup.css .lookup). */
-.search { display: flex; gap: 8px; padding: 10px var(--gut); border-bottom: 1px solid var(--rule); }
+.search { display: flex; gap: 8px; padding: 10px var(--gut); }
 .side .search { padding: 10px var(--gut-side); }
 .search input { flex: 1; height: 32px; padding: 0 10px; background: var(--top); }
 .search input:focus-visible, .search select:focus-visible { outline: 0; border-color: var(--accent-ink); }
 .search button { height: 32px; padding: 0 12px; }
 
 /* A form row: stacked labels over controls, the main action last. */
-.form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; padding: 10px var(--gut) 12px; border-bottom: 1px solid var(--rule); }
+.form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; padding: 10px var(--gut) 12px; }
 .field { display: grid; gap: 4px; font-size: 12px; color: var(--faint); }
 .field input, .field select { text-transform: none; letter-spacing: 0; height: 30px; }
 .form button { height: 30px; }
@@ -228,7 +228,7 @@ select option { background: var(--side); color: var(--text); }
 
 /* One line of progress or status, in mono (theater.css .status). */
 .status { padding: 6px var(--gut); font: 11px/1.45 var(--sans); color: var(--dim); font-variant-numeric: tabular-nums; }
-.side .status { padding: 6px var(--gut-side); border-bottom: 1px solid var(--rule); }
+.side .status { padding: 2px var(--gut-side) 8px; }
 .status:empty { display: none; }
 
 /* Progress: a 2px line, text-coloured while running, dim otherwise. A line of text says the same. */
@@ -239,10 +239,9 @@ body[data-engine="on"] .meter > span { background: var(--text); }
 
 /* ---- numbers: stat tiles, key-value lists ------------------------------------------------- */
 
-/* Stat tiles (theater.css .metrics): label, value, "typ" line. */
-.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-.metrics > div { padding: 6px var(--gut) 7px; border-left: 1px solid var(--rule); min-width: 0; }
-.metrics > div:first-child { border-left: 0; }
+/* Stat tiles (theater.css .metrics): label, value, "typ" line, spaced apart without lines. */
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin: 0; }
+.metrics > div { padding: 6px var(--gut) 7px; min-width: 0; }
 .metrics dt { font: 400 12px var(--sans); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .metrics dd { margin: 1px 0 0; font: 600 16px var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .metrics .typ { display: block; font: 400 10px var(--sans); font-variant-numeric: tabular-nums; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -349,16 +348,14 @@ details.fold > summary .count { color: var(--faint); font-variant-numeric: tabul
 
 /* ---- verdict panels ------------------------------------------------------------------------- */
 
-/* Players side by side with a thin line between and no boxes, so uneven heights don't show. */
-.sides { display: grid; grid-template-columns: minmax(0, 1fr); border-bottom: 1px solid var(--rule); }
+/* Players side by side (game.css puts each in a panel). */
+.sides { display: grid; grid-template-columns: minmax(0, 1fr); }
 .sides > * { min-width: 0; }
-.sides > * + * { border-top: 1px solid var(--rule); }
 
 /* ---- narrow windows ------------------------------------------------------------------------ */
 
 @media (max-width: 760px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
-  .side { border-right: 0; border-bottom: 1px solid var(--rule); }
   .side-in { position: static; height: auto; }
   .side-in .scroll { max-height: 40vh; }
   .topbar .sub { display: none; }

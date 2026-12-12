@@ -1,11 +1,9 @@
-/* Ban tracker styles that house.css doesn't cover. One column up to 1180px wide, flush left,
-   with a thin line on its right in wider windows. */
+/* Ban tracker styles that house.css doesn't cover. One column up to 1180px wide, flush left. */
 
 .page { max-width: 1180px; }
-@media (min-width: 1181px) { .page { border-right: 1px solid var(--rule); min-height: calc(100vh - var(--top-h)); } }
 
 /* The check bar: a rounded username field, the period, the option and the button in a row. */
-.scanbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px var(--gut); border-bottom: 1px solid var(--rule); }
+.scanbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px var(--gut); }
 .scanbar > * { height: 34px; }
 .scanbar #user { flex: 1 1 240px; min-width: 160px; height: 34px; padding: 0 10px; background: var(--top); }
 .scanbar .cell { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
@@ -19,7 +17,7 @@
 .scanbar .check:has(input:disabled) { cursor: default; }
 
 /* The run line: the status sentence, the meter on the right. Hidden when both are empty. */
-.runline { display: flex; align-items: center; gap: 16px; padding: 0 var(--gut); border-bottom: 1px solid var(--rule); min-height: 27px; }
+.runline { display: flex; align-items: center; gap: 16px; padding: 0 var(--gut); min-height: 27px; }
 .runline .status { padding: 6px 0; flex: 1 1 auto; }
 .runline:has(#progress:empty):has(#meter[hidden]) { display: none; }
 .runmeter { flex: 0 0 280px; display: flex; align-items: center; gap: 8px; font: 10px var(--sans); font-variant-numeric: tabular-nums; }
@@ -29,7 +27,6 @@
 .runmeter.paused .meter > span { background: var(--warn); }
 .runmeter .count { color: var(--text); white-space: nowrap; }
 
-#intro { border-bottom: 1px solid var(--rule); }
 #intro .say { display: block; max-width: 92ch; }
 
 /* Results: whose games, then four Theater-style tiles with the sample size under each. */
@@ -37,9 +34,8 @@
 #stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #stats dd .typ { color: var(--dim); }
 
-.tablesec { border-bottom: 1px solid var(--rule); }
+.tablesec { padding-bottom: 8px; }
 .section-note { padding: 0 var(--gut) 8px; }
-details.fold { border-bottom: 1px solid var(--rule); }
 details.fold > summary { font-size: 11px; }
 details.fold > summary:focus-visible { outline: 1px solid var(--text); outline-offset: -1px; }
 details.fold > summary .count { color: var(--text); }
@@ -71,13 +67,10 @@ details.fold[open] > summary { color: var(--text); }
 /* Narrow windows: the check bar takes two rows, and the tiles go two per row. */
 @media (max-width: 720px) {
   .scanbar #user { flex-basis: calc(100% - 140px); }
-  .scanbar .cell.period { border-left: 0; border-top: 1px solid var(--rule); flex: 1 1 auto; }
-  .scanbar .check { border-top: 1px solid var(--rule); }
+  .scanbar .cell.period { flex: 1 1 auto; }
   .scanbar #scan, .scanbar #stop { order: 1; }
   .scanbar .cell.period, .scanbar .check { order: 2; }
   #stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #stats > div:nth-child(3) { border-left: 0; }
-  #stats > div:nth-child(n+3) { border-top: 1px solid var(--rule); }
   .runline { flex-wrap: wrap; }
   .runmeter { flex: 1 1 100%; padding-bottom: 6px; }
   .rows col.c-games { width: 56px; }
