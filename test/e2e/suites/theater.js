@@ -121,16 +121,16 @@ export default async function theater({ context, ext, check, until, sleep, shots
   check("move table: anomalies marked", marks.join() === `${ANOMALY_PLIES.freeze}:freeze,${ANOMALY_PLIES.onlyFound}:only,${ANOMALY_PLIES.onlyMissed}:only`, marks.join());
   const cell = await page.$eval(`#pgn .mv[data-ply="${ANOMALY_PLIES.onlyFound}"]`, (b) => {
     const cs = getComputedStyle(b);
-    return { parts: [...b.children].map((c) => c.textContent), bar: `${cs.borderLeftWidth} ${cs.borderLeftColor}`, cur: b.classList.contains("cur") };
+    return { parts: [...b.children].map((c) => c.textContent), tint: cs.backgroundColor, cur: b.classList.contains("cur") };
   });
-  check("…with a 2px accent bar", cell.bar === "2px rgb(231, 102, 36)", cell.bar);
+  check("…in an orange tint", cell.tint === "rgba(231, 102, 36, 0.3)", cell.tint);
   check("each move shows SAN, CPL and time", cell.parts.length === 3 && cell.parts[1] === "0" && cell.parts[2] === "4.0s", JSON.stringify(cell.parts));
   check("the current move is highlighted", cell.cur);
   const curStyle = await page.$eval("#pgn .mv.cur", (b) => {
     const cs = getComputedStyle(b);
     return { bg: cs.backgroundColor, outline: `${cs.outlineStyle} ${cs.outlineWidth}`, san: getComputedStyle(b.querySelector(".san")).color };
   });
-  check("…strongly: brighter fill, an outline and white text", curStyle.bg === "rgb(74, 69, 65)" && curStyle.outline === "solid 1px" && curStyle.san === "rgb(255, 255, 255)", JSON.stringify(curStyle));
+  check("…strongly: brighter fill and white text, no outline", curStyle.bg === "rgb(74, 69, 65)" && /^none/.test(curStyle.outline) && curStyle.san === "rgb(255, 255, 255)", JSON.stringify(curStyle));
   await page.click('#pgn .mv[data-ply="5"]');
   check("clicking a move goes there", (await ply()) === 5);
 
