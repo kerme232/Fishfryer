@@ -28,6 +28,11 @@
   --freeze: #338ced;   /* FREEZE: a long think */
   --shift: #00a888;    /* SHIFT: a sudden lasting improvement */
   --plateau: #cfc8c0;  /* 3-8 s runs */
+  /* the main action on a screen: one blue button, white words (4.97:1; hover 4.7:1) */
+  --accent: #2f6fc8;
+  --accent-hover: #3373cc;
+  --accent-edge: #245394; /* the thicker line along its bottom */
+  --on-accent: #ffffff;
   /* states: levels and the system */
   --ok: #4fb88a;       /* the Ready status only */
   --warn: #fbb315;     /* UNUSUAL level; the live-game lock */
@@ -36,7 +41,6 @@
   --hair: #35322f;     /* thin row lines inside tables */
   --cur: #4a4541;      /* the current row */
   --off: #6b645e;      /* dashes and empty cells */
-  --bright: #ffffff;   /* primary button hover */
   --warn-tint: rgba(251, 179, 21, .12);
   --warn-edge: rgba(251, 179, 21, .6);
   --warn-wash: rgba(251, 179, 21, .06);
