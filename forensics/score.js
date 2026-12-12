@@ -8,8 +8,8 @@
 //   only moves found   the share found where only one move worked (and it wasn't obvious)
 //   move-time variety  how even the move times were (timing.js, variety): people mix quick
 //                      replies with long thinks, while relayed engine moves tend to come evenly
-// Top three and move-time variety need measured typical values, so they're skipped until
-// the calibration has them.
+// Top three and move-time variety need measured typical values, so they're skipped when
+// the calibration doesn't have them (it has both from version 1.0).
 //
 // With a per-move model (movemodel.js), "normal" is worked out position by position, so an
 // easy game doesn't flatter anyone and a hard one doesn't hide anything. Without one, we use
