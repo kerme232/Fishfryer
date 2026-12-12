@@ -38,10 +38,9 @@ h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; }
 
 :focus-visible { outline: 1px solid var(--text); outline-offset: 1px; }
 
-/* Links: text-coloured and underlined. ↗ marks one that leaves FishFryer (new tab). */
+/* Links: text-coloured and underlined. */
 a { color: var(--text); text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 2px; }
 a:hover { text-decoration-color: var(--text); }
-a.ext::after { content: " ↗"; color: var(--faint); text-decoration: none; display: inline-block; margin-left: 1px; }
 
 /* ---- page frame: a sticky 40px top bar, then a side pane and a main column ----------------- */
 
