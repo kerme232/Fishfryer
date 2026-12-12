@@ -95,7 +95,7 @@ a.ext::after { content: " ↗"; color: var(--faint); text-decoration: none; disp
 :where(button, a.button) {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   background: var(--btn); border: 0; border-bottom: 2px solid var(--btn-edge); border-radius: var(--r); cursor: pointer;
-  height: 28px; padding: 0 12px; font-size: 12px; font-weight: 600; color: var(--text); text-decoration: none; white-space: nowrap;
+  height: 28px; padding: 0 12px; font-size: 13px; font-weight: 600; color: var(--text); text-decoration: none; white-space: nowrap;
 }
 :where(button:hover, a.button:hover) { background: var(--btn-hover); }
 :where(button:active, a.button:active) { transform: translateY(1px); }

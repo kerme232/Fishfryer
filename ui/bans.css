@@ -59,10 +59,10 @@ details.fold[open] > summary { color: var(--text); }
 .rows td.act { text-align: right; padding-right: var(--gut); }
 .rows th:last-child { padding-right: var(--gut); }
 .rows a.analyse {
-  display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border: 1px solid var(--edge); border-radius: var(--r);
-  font-size: 11px; color: var(--text); text-decoration: none;
+  display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-bottom: 2px solid var(--btn-edge); border-radius: var(--r);
+  background: var(--btn); font-size: 12px; font-weight: 600; color: var(--text); text-decoration: none;
 }
-.rows a.analyse:hover { background: var(--row); }
+.rows a.analyse:hover { background: var(--btn-hover); }
 .rows:has(tbody:empty) { display: none; }
 .tablesec .empty, details .empty { padding: 6px var(--gut) 10px; }
 
