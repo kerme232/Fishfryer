@@ -25,7 +25,7 @@ const paused = () => lock.locked && !lock.lock.pending;
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const record = (r) => `${r.win}–${r.loss}–${r.draw}`;
-const day = (seconds) => (seconds ? new Date(seconds * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "");
+const day = (seconds) => (seconds ? new Date(seconds * 1000).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "");
 
 // ---- the period, in months -----------------------------------------------------------------
 

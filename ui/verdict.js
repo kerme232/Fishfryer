@@ -60,7 +60,7 @@ export function tcShort(json) {
   return json.time_class === "daily" ? "daily" : tc || "–";
 }
 
-export const dayOf = (sec) => (sec ? new Date(sec * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "");
+export const dayOf = (sec) => (sec ? new Date(sec * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
 
 export const fmtPct = (x) => (x == null ? "–" : `${Math.round(x * 100)}%`);
 export const fmtCp = (x) => (x == null ? "–" : `${Math.round(x)}`);

@@ -106,7 +106,7 @@ function pickStatus(text, invalid = false) {
 function monthsText(games) {
   const ends = games.map((g) => g.end_time).filter(Boolean);
   if (!ends.length) return "";
-  const f = (sec, opts) => new Date(sec * 1000).toLocaleDateString(undefined, { timeZone: "UTC", ...opts });
+  const f = (sec, opts) => new Date(sec * 1000).toLocaleDateString("en-US", { timeZone: "UTC", ...opts });
   const lo = Math.min(...ends);
   const hi = Math.max(...ends);
   const [ly, hy] = [f(lo, { year: "numeric" }), f(hi, { year: "numeric" })];
