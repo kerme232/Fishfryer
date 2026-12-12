@@ -16,6 +16,7 @@ import { bookInfo, load as loadBook } from "../forensics/book.js";
 import { assessPlayer, MIN_MOVES } from "../forensics/score.js";
 import { timing } from "../forensics/timing.js";
 import { anomalies, FREEZE_SECONDS } from "../forensics/moments.js";
+import { gradeOf, gradeWhy, gradeCounts, countText, GRADE, GRADES } from "../forensics/quality.js";
 import { knownTitles, lookUp } from "../api/profiles.js";
 import { baselineNote, levelRatesText, basisText } from "./calibration-notes.js";
 import { el, resultFor, tcLabel, tcShort, dayOf, fmtPct, fmtCp, fmtTime, fmtSecs, fryer, levelPhrase, pendingPhrase, notCountedWhy, patternText, statRows, statsTable, noteText, lockReason, zSentence } from "./verdict.js";
@@ -500,6 +501,7 @@ function verdictCard(target, color, a, anom) {
   const game = state.game;
   const player = a.player;
   const parts = [cardHead(color, player, a.title)];
+  const grades = gradeLine(a.stats, color);
   if (a.z !== null && a.z !== undefined) {
     const win = anom.windows.find((w) => w.color === color);
     if (win) {
@@ -511,14 +513,14 @@ function verdictCard(target, color, a, anom) {
     } else {
       parts.push(headline(levelPhrase(a.level, a.z), `Whole game, ${a.moves} telling moves${a.setAside.length ? ", shift set aside" : ""}`));
     }
-    parts.push(fryer(a.z), zLine(a));
+    parts.push(grades, fryer(a.z), zLine(a));
     const rows = statRows(a);
     parts.push(statsTable(rows, ["This game", `Typical at ${player.rating}`, a.expected.positions
       ? `What a typical ${game.timeClass || ""} player rated ${player.rating} would score on these same moves, in these positions, ± one standard deviation`
       : `For ${game.timeClass || "this time control"} games at this rating, ± one standard deviation`]));
     parts.push(el("p", { className: "key", textContent: `+ means more engine-like than typical: less loss, more of the engine's moves.${rows.some((r) => !r.typical) ? " A blank typical value: nothing to compare with (none measured yet, or nothing faced)." : ""}` }));
   } else {
-    parts.push(headline(levelPhrase(a.level), a.level === "not-enough" ? `${a.moves} of ${MIN_MOVES} needed` : `${a.moves} telling moves`));
+    parts.push(headline(levelPhrase(a.level), a.level === "not-enough" ? `${a.moves} of ${MIN_MOVES} needed` : `${a.moves} telling moves`), grades);
     const rows = statRows(a);
     if (a.totals.n && rows.length) parts.push(statsTable(rows, ["This game"], { compare: false }));
   }
@@ -533,6 +535,7 @@ function pendingCard(target, color, player, stats, done, total) {
   const parts = [
     cardHead(color, player, ""),
     headline(pendingPhrase(done ? `${done} of ${total} positions analysed` : "not analysed yet"), `${totals.moves} telling moves so far`),
+    gradeLine(stats, color),
   ];
   if (!totals.moves && stats[0] && stats[0].opening) parts.push(el("p", { className: "vsum", textContent: "Book moves and moves 1–12 never count: counting starts at move 13 at the earliest." }));
   parts.push(kv([
@@ -562,8 +565,25 @@ function countedCell(s, why) {
   return el("td", { className: "why yes", textContent: "yes", title: "A telling move: it counts" });
 }
 
+function gradeTag(s, g) {
+  const { word, mark } = GRADE[g];
+  return el("span", { className: `tag gr gr-${g}`, textContent: mark ? `${mark} ${word}` : word, title: gradeWhy(s, g) });
+}
+
+// The player's grades so far, worst first. A grade nobody earned stays grey.
+function gradeLine(stats, color) {
+  const counts = gradeCounts(stats, color);
+  return el("p", {
+    className: "grades",
+    title: "Each move graded by how much winning chance it gave away: 5 points out of 100 or more is an inaccuracy, 10 a mistake, 15 a blunder. "
+      + "Forced moves aren't graded. The grades don't change the level.",
+  }, ...GRADES.map((g) => el("span", { className: `tag gr${counts[g] ? ` gr-${g}` : ""}`, textContent: countText(g, counts[g]) })));
+}
+
 function moveCell(s, kinds, win) {
   const td = el("td", { className: "mv" }, s.san);
+  const g = gradeOf(s);
+  if (g) td.append(gradeTag(s, g));
   for (const k of kinds) {
     if (k === "only") {
       td.append(el("span", {
@@ -585,7 +605,7 @@ function moveRow(s, anom) {
   const win = kinds.includes("shift") ? anom.windows.find((w) => w.color === s.color && w.plies.includes(s.ply)) : null;
   const why = notCountedWhy(s);
   const cls = [s.color, s.pending && "pending", s.book && "book", why && "off", kinds[0] && `k-${kinds[0]}`].filter(Boolean).join(" ");
-  const lossClass = s.loss == null ? "" : s.loss >= 300 ? "bad" : s.loss >= 100 ? "meh" : "";
+  const g = gradeOf(s);
   const rank = s.pending ? "" : s.rank ? String(s.rank) : s.bestSan ? ">3" : "–";
   return el("tr", { className: cls, dataset: { ply: String(s.ply) }, title: win && win.fromPly !== s.ply ? `In the shift window, moves ${win.fromMove}–${win.toMove}` : "" },
     el("td", { className: "n num", textContent: s.color === "w" ? `${s.moveNumber}.` : `${s.moveNumber}…` }),
@@ -598,7 +618,7 @@ function moveRow(s, anom) {
     el("td", { className: "num", textContent: s.pending ? "" : evalText(s) }),
     el("td", { className: `best${s.rank === 1 ? " match" : ""}`, textContent: s.pending ? "" : s.bestSan || "" }),
     el("td", { className: `num${s.rank === 1 ? " r1" : ""}`, textContent: rank }),
-    el("td", { className: `num ${lossClass}`, textContent: s.pending || s.loss == null ? "" : String(Math.round(s.loss)) }),
+    el("td", { className: `num lost${g && g !== "best" ? ` gr-${g}` : ""}`, textContent: s.pending || s.loss == null ? "" : String(Math.round(s.loss)) }),
     el("td", { className: "num gap", textContent: s.pending || s.forced || s.gap == null ? "" : String(Math.round(s.gap)) }),
     countedCell(s, why));
 }
@@ -642,7 +662,9 @@ function howto() {
 
 $("movesKey").textContent = "One row per move. Counted: whether the move is a telling move, and if not, why not (those rows are dimmed). "
   + "Eval is from White's side. Loss and gap are in centipawns, 100 being about a pawn: loss is how much worse the move was than the engine's best, "
-  + "gap how far the best was ahead of the second best. Rank 1 is the engine's first choice; >3 means not one of its top 3.";
+  + "gap how far the best was ahead of the second best. Rank 1 is the engine's first choice; >3 means not one of its top 3. "
+  + "The grades go by winning chance instead of centipawns, so a pawn lost in an even game weighs more than one lost in a won game. "
+  + "Grades don't change the level.";
 
 // ---- start --------------------------------------------------------------------------
 

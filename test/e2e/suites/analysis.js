@@ -9,7 +9,8 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   const page = await context.newPage();
   // Each cell's text; for the move cell, only the move (not its tags).
   const rows = () => page.$$eval("#moves tbody tr", (trs) => trs.map((tr) => [...tr.cells].map((c, i) => (i === 1 ? c.firstChild.textContent : c.textContent).trim())));
-  const tags = () => page.$$eval("#moves tbody tr", (trs) => trs.map((tr) => [...tr.querySelectorAll(".tag")].map((t) => t.textContent).join(",")));
+  const tags = () => page.$$eval("#moves tbody tr", (trs) => trs.map((tr) => [...tr.querySelectorAll(".tag:not(.gr)")].map((t) => t.textContent).join(",")));
+  const grades = () => page.$$eval("#moves tbody tr", (trs) => trs.map((tr) => [...tr.querySelectorAll(".tag.gr")].map((t) => t.textContent).join(",")));
   const level = (id) => page.textContent(`#${id} .level`);
   const engineOn = () => page.evaluate(() => document.body.dataset.engine === "on");
   const done = () => page.$$eval("#moves tbody tr:not(.pending)", (trs) => trs.length);
@@ -42,7 +43,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
     `${await page.textContent("#whiteName")} / ${await page.textContent("#blackName")}`);
   check("four moves waiting", await until(async () => (await rows()).length === 4, 3000) && (await done()) === 0);
   check("the opening is named", await until(async () => /Barnes Opening: Fool's Mate/.test(await page.textContent("#opening")), 3000), await page.textContent("#opening"));
-  check("all four moves are book: not counted, and why", (await rows()).every((r) => r[8] === "no: book") && (await tags()).every((t) => t === "") &&
+  check("all four moves are book: not counted, and why", (await rows()).every((r) => r[8] === "no: book") && (await tags()).every((t) => t === "") && (await grades()).every((t) => t === "") &&
     (await page.$$("#moves tbody tr.book")).length === 4, JSON.stringify((await rows()).map((r) => r[8])));
   check("before analysis: pending, not a level", /^Pending\s*not analysed yet$/.test(await level("verdictW")) &&
     /Compared with the rating once all 5 positions are analysed/.test(await page.textContent("#verdictB")), await level("verdictW"));
@@ -51,8 +52,8 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   check("analysis finishes", await until(async () => /^Analysed all 5 positions/.test(await progress()), 30000), await progress());
   const fool = await rows();
   check("time per move from the clocks", fool.map((r) => r[2]).join(",") === "0.0 s,0.0 s,9.0 s,5.5 s", JSON.stringify(fool.map((r) => r[2])));
-  check("2. g4 walks into mate: big loss, marked", fool[2][1] === "g4" && Number(fool[2][6]) >= 500 &&
-    (await page.$eval("#moves tbody tr:nth-child(3) td:nth-child(7)", (td) => td.classList.contains("bad"))), JSON.stringify(fool[2]));
+  check("2. g4 walks into mate: big loss, in a blunder's red", fool[2][1] === "g4" && Number(fool[2][6]) >= 500 &&
+    (await page.$eval("#moves tbody tr:nth-child(3) td:nth-child(7)", (td) => td.classList.contains("gr-blunder") && getComputedStyle(td).fontWeight === "700")), JSON.stringify(fool[2]));
   check("2… Qh4# is the engine's move, rank 1, no loss", fool[3][4] === "Qh4#" && fool[3][5] === "1" && fool[3][6] === "0", JSON.stringify(fool[3]));
   check("the final position reads Checkmate", fool[3][3] === "Checkmate");
   check("the engine is switched off when done", await until(async () => !(await engineOn()), 2000));

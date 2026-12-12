@@ -40,6 +40,9 @@
 .card .key { margin-top: 5px; font-size: 12px; line-height: 1.45; color: var(--dim); }
 .card .kv { margin-top: 8px; }
 .card > .foot { margin-top: 8px; }
+/* How many of each grade, under the level. */
+.card .grades { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.card .grades .tag + .tag { margin-left: 0; }
 .links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 13px; }
 
 /* Cards side by side once each can be about 420px wide. */
@@ -57,6 +60,7 @@
 
 .legend { gap: 12px; text-transform: none; }
 .legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.legend > .tag + .tag { margin-left: 0; }
 .movesec .key { padding: 0 var(--gut) 8px; font-size: 12px; }
 
 .moves td { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -74,14 +78,16 @@
 .moves td.r1 { color: var(--text); font-weight: 600; }
 .moves td:nth-child(6):not(.r1), .moves td.gap { color: var(--dim); }
 .moves td:nth-child(7) { color: var(--dim); }
-.moves td.meh { color: var(--text); }          /* 100 or more lost */
-.moves td.bad { color: var(--text); font-weight: 600; } /* 300 or more: bold instead of a colour */
+/* The loss in its grade's colour (forensics/quality.js); a blunder's also in bold. */
+.moves td.lost.gr-inaccuracy { color: var(--inacc); }
+.moves td.lost.gr-mistake { color: var(--mistake); }
+.moves td.lost.gr-blunder { color: var(--mistake); font-weight: 700; }
 .moves td.why { font-size: 12px; color: var(--dim); }
 .moves td.why.yes { color: var(--text); }
 
 /* Moves that don't count are dimmed; COUNTED says why. */
 .moves tr.off td { color: var(--dim); }
-.moves tr.off td.mv, .moves tr.off td.r1, .moves tr.off td.bad, .moves tr.off td.t.long { font-weight: 400; }
+.moves tr.off td.mv, .moves tr.off td.r1, .moves tr.off td.t.long { font-weight: 400; }
 .moves tr.off td.n, .moves tr.off td.t.first { color: var(--faint); }
 
 /* Keep the numbers together on the left and give COUNTED the rest of the width. */
