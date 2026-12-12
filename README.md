@@ -27,6 +27,16 @@ ranked, the centipawns it lost, how far the engine's best move was ahead of its 
 and whether the move counts (and if not, why not). Results are saved after every position, so a
 game is only analysed once per depth. The ban tracker links each game straight to this page.
 
+**Move grades.** Every analysed move gets a grade by how much of the mover's chance of winning
+it gave away, on the same win-chance curve the comparison uses: 5 points out of 100 or more is an
+inaccuracy (`?!`, yellow), 10 a mistake (`?`, red), 15 a blunder (`??`, a deeper red), and the
+engine's first choice is a best move (green). Forced moves aren't graded. Because the grades go
+by winning chance, a pawn thrown away in an even game counts for more than one thrown away in a
+game that's already won. The game page tags each move with its grade and shows each player's
+counts ("1 blunder, 0 mistakes, 2 inaccuracies, 12 best moves"); the Replay Theater and the
+player overview colour their moves, tables and charts the same way. Grades describe the moves
+only: they don't change the levels or any other number.
+
 **Compared with the rating.** Once every position is analysed, each player's numbers are
 compared with what's typical at their rating and time control, and the page says whether they
 are *typical*, *unusual* or *very unusual* for that rating. See [How the comparison
@@ -56,7 +66,8 @@ chess.com profile; FishFryer itself reports nothing and exports nothing.
 - **Right, this game.** A pinned strip with the game's level, a headline, and four raw
   numbers for the player against what's typical at their rating: average loss (CPL), engine
   top-move share (TOP-1), only moves found (ONLY-MOVES) and how much their time per move varied
-  (CLK SD). Below it, the moves in two columns, each with its centipawn loss and time.
+  (CLK SD), and the player's grade counts. Below it, the moves in two columns, each with its
+  centipawn loss, its grade and its time.
 
 *Anomalies* are moves worth a second look, for both players alike. Book and forced moves
 never count, and only moves aren't looked for in moves 1–12:
@@ -77,7 +88,7 @@ or `Titled`. They describe numbers, not people: there is no `Engine`, `Clean` or
 `Toggle` tag, because a single game can't support either kind of claim (about 1 honest game
 in 40 comes out unusual).
 
-The move table marks anomalies with a thin accent bar, and the tracks mark them too. Runs
+The move table tints anomalies in their colour, and the tracks mark them too. Runs
 of six or more moves at a steady 3 to 8 seconds are bracketed on the clock track, but they
 aren't anomalies: plenty of people play like that. With *Slow on anomalies* on, playback
 stops before each one and runs the mover's clock down for as long as they really thought
