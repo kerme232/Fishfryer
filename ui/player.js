@@ -16,7 +16,8 @@ import { telling } from "../forensics/moves.js";
 import { assessAcross, performanceRating, MIN_MOVES, STRONG_RATING } from "../forensics/score.js";
 import { timeGroups } from "../forensics/timing.js";
 import { anomalies, FREEZE_SECONDS } from "../forensics/moments.js";
-import { gradeOf, gradeWhy, gradeCounts, countText, GRADE, GRADES } from "../forensics/quality.js";
+import { gradeOf, gradeWhy, gradeCounts, GRADE } from "../forensics/quality.js";
+import { gradeLabel, gradeCountItems } from "./grades.js";
 import { CALIBRATION } from "../forensics/calibration.js";
 import { loadPlayerGames, outcome, OUTCOME_TEXT } from "./player-data.js";
 import { SCAN_GAMES } from "./scan.js";
@@ -433,7 +434,7 @@ function kindTags(m) {
 }
 
 const gradeText = (g) => (GRADE[g].mark ? `${GRADE[g].mark} ${GRADE[g].word}` : GRADE[g].word);
-const gradeTag = (m) => (m.grade ? el("span", { className: `tag gr gr-${m.grade}`, textContent: gradeText(m.grade), title: m.gradeWhy }) : "");
+const gradeTag = (m) => (m.grade ? gradeLabel(m.grade, m.gradeWhy) : "");
 
 const keyItem = (mark, text) => el("li", {}, mark, text);
 const sq = (cls) => el("span", { className: `sq ${cls}`, "aria-hidden": "true" });
@@ -451,7 +452,7 @@ function lossPart(row, moves) {
   $("lossHelp").textContent = `One column per move by ${me.name}. Only the telling moves count toward the numbers above: the brighter grey columns, and any red or yellow ones the table view lists as counted.`
     + (refs.length ? ` Dashed lines: ${me.name}'s average over telling moves in this game, and what's typical at ${me.rating}.` : "");
   const counts = gradeCounts(row.stats, color);
-  $("lossGrades").replaceChildren(...GRADES.map((g) => el("span", { className: `tag gr${counts[g] ? ` gr-${g}` : ""}`, textContent: countText(g, counts[g]) })));
+  $("lossGrades").replaceChildren(...gradeCountItems(counts));
   $("lossLegend").replaceChildren(
     keyItem(sq("c-counted"), "Counted (telling move)"),
     keyItem(sq("c-context"), "Not counted: moves 1–12, book, forced, or already decided"),

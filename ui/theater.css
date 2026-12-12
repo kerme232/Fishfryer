@@ -1,7 +1,7 @@
 /* Replay Theater: a fixed-height workstation with three panes.
    Rules: the page never scrolls (only the game list and the move table do). Panes and
    regions are set apart by background and space, not lines; rounded corners (tokens.css),
-   no shadows or gradients. Every
+   no shadows or gradients; the only circles are the move-grade badges. Every
    number has even-width digits (tabular figures). */
 
 /* Colours and fonts come from ui/tokens.css (shared with the popup and the analysis pages). */
@@ -102,12 +102,21 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 .tag.lvl-very-unusual { color: var(--text); background: var(--zone-very); }
 .tag.lvl-none, .tag.pending { color: var(--faint); }
 .tag.error { color: var(--text); background: var(--crit-tint); }
-/* Grade tags and counts (as in house.css). */
-.tag.gr-best { color: var(--text); background: var(--best-fill); }
-.tag.gr-inaccuracy { color: var(--on-grade); background: var(--inacc-fill); }
-.tag.gr-mistake { color: var(--on-grade); background: var(--mistake-fill); }
-.tag.gr-blunder { color: #ffffff; background: var(--blunder); font-weight: 700; }
-.grades { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0 10px 4px; }
+/* Move grades (ui/grades.js): round badges, as in house.css. A disc with the mark (?! yellow,
+   ? red, ?? deep red); a best move is a small plain green disc. */
+.gb {
+  display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 50%;
+  font: 800 10px/1 var(--sans); letter-spacing: -.04em;
+}
+.gb.gr-best { width: 10px; height: 10px; margin: 0 4px; background: var(--best); }
+.gb.gr-inaccuracy { color: var(--on-grade); background: var(--inacc-fill); }
+.gb.gr-mistake { color: var(--on-grade); background: var(--mistake-fill); }
+.gb.gr-blunder { color: #ffffff; background: var(--blunder); }
+.gl, .gcount { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.gcount { font-size: 12px; }
+.gcount.zero { color: var(--dim); font-weight: 400; }
+.gcount.zero .gb { color: var(--faint); background: var(--row); }
+.grades { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0 10px 6px; }
 .grades:empty { display: none; }
 
 /* ---- center: board ------------------------------------------------------------------------ */
@@ -186,10 +195,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 .readout { flex: 1; min-width: 0; font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .readout b { color: var(--text); font-weight: 600; }
 .readout .k { color: var(--faint); margin-left: 9px; }
-.readout .grade { font-weight: 600; }
-.readout .grade.gr-best { color: var(--best); }
-.readout .grade.gr-inaccuracy { color: var(--inacc); }
-.readout .grade:is(.gr-mistake, .gr-blunder) { color: var(--mistake); }
+.readout .gl { vertical-align: middle; color: var(--text); }
 .readout.hovering { color: var(--text); }
 .sw { display: inline-block; width: 8px; height: 8px; flex: none; }
 .sw.only { background: var(--only); }
@@ -243,18 +249,15 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 .mv .san { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mv .cpl, .mv .t { text-align: right; color: var(--dim); }
 .mv .cpl.off { color: var(--faint); } /* not counted: fainter, still readable */
-/* Move grades (forensics/quality.js): a best move in green; a bad one gets its mark (?!, ?,
-   ??) on a solid chip after the move, and its CPL in the grade's colour. */
-.mv .san.gr-best { color: var(--best); }
-.mv .gm { display: inline-block; margin-left: 4px; padding: 0 3px; border-radius: 3px; font: 700 10px/14px var(--sans); vertical-align: 1px; }
-.gm.gr-inaccuracy { color: var(--on-grade); background: var(--inacc-fill); }
-.gm.gr-mistake { color: var(--on-grade); background: var(--mistake-fill); }
-.gm.gr-blunder { color: #ffffff; background: var(--blunder); }
+/* Move grades: the badge after the move (a smaller disc here), and a bad move's CPL in the
+   grade's colour. */
+.mv .san .gb { width: 15px; height: 15px; margin-left: 4px; font-size: 9px; vertical-align: -3px; }
+.mv .san .gb.gr-best { width: 8px; height: 8px; margin-left: 5px; vertical-align: 0; }
 .mv .cpl.gr-inaccuracy { color: var(--inacc); }
 .mv .cpl.gr-mistake, .mv .cpl.gr-blunder { color: var(--mistake); }
 .mv .cpl.gr-blunder { font-weight: 700; }
-/* On a marked move's tint the inks fall under 4.5:1: plain words there, the chip still shows. */
-.mv:is(.k-only, .k-freeze, .k-shift):not(.cur) :is(.san.gr-best, .cpl[class*="gr-"]) { color: var(--text); }
+/* On a marked move's tint the inks fall under 4.5:1: plain words there, the badge still shows. */
+.mv:is(.k-only, .k-freeze, .k-shift):not(.cur) .cpl[class*="gr-"] { color: var(--text); }
 .mv.cur { background: var(--cur); }
 .mv.cur .san { color: #ffffff; font-weight: 600; }
 .mv.cur .cpl, .mv.cur .t { color: var(--text); }

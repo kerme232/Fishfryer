@@ -16,7 +16,8 @@ import { bookInfo, load as loadBook } from "../forensics/book.js";
 import { assessPlayer, MIN_MOVES } from "../forensics/score.js";
 import { timing } from "../forensics/timing.js";
 import { anomalies, FREEZE_SECONDS } from "../forensics/moments.js";
-import { gradeOf, gradeWhy, gradeCounts, countText, GRADE, GRADES } from "../forensics/quality.js";
+import { gradeOf, gradeWhy, gradeCounts } from "../forensics/quality.js";
+import { gradeLabel, gradeCountItems } from "./grades.js";
 import { knownTitles, lookUp } from "../api/profiles.js";
 import { baselineNote, levelRatesText, basisText } from "./calibration-notes.js";
 import { el, resultFor, tcLabel, tcShort, dayOf, fmtPct, fmtCp, fmtTime, fmtSecs, fryer, levelPhrase, pendingPhrase, notCountedWhy, patternText, statRows, statsTable, noteText, lockReason, zSentence } from "./verdict.js";
@@ -565,25 +566,19 @@ function countedCell(s, why) {
   return el("td", { className: "why yes", textContent: "yes", title: "A telling move: it counts" });
 }
 
-function gradeTag(s, g) {
-  const { word, mark } = GRADE[g];
-  return el("span", { className: `tag gr gr-${g}`, textContent: mark ? `${mark} ${word}` : word, title: gradeWhy(s, g) });
-}
-
 // The player's grades so far, worst first. A grade nobody earned stays grey.
 function gradeLine(stats, color) {
-  const counts = gradeCounts(stats, color);
   return el("p", {
     className: "grades",
     title: "Each move graded by how much winning chance it gave away: 5 points out of 100 or more is an inaccuracy, 10 a mistake, 15 a blunder. "
       + "Forced moves aren't graded. The grades don't change the level.",
-  }, ...GRADES.map((g) => el("span", { className: `tag gr${counts[g] ? ` gr-${g}` : ""}`, textContent: countText(g, counts[g]) })));
+  }, ...gradeCountItems(gradeCounts(stats, color)));
 }
 
 function moveCell(s, kinds, win) {
   const td = el("td", { className: "mv" }, s.san);
   const g = gradeOf(s);
-  if (g) td.append(gradeTag(s, g));
+  if (g) td.append(gradeLabel(g, gradeWhy(s, g)));
   for (const k of kinds) {
     if (k === "only") {
       td.append(el("span", {

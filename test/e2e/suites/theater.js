@@ -42,7 +42,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
       const cs = getComputedStyle(e);
       const name = `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}`;
       const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius].map(parseFloat);
-      if (radii.some((r) => r > 8)) bad.push(`${name} radius ${radii.join("/")}`);
+      if (radii.some((r) => r > 8) && !e.classList.contains("gb")) bad.push(`${name} radius ${radii.join("/")}`); // the move-grade discs are round
       if (cs.boxShadow !== "none") bad.push(`${name} shadow`);
       if (/gradient/.test(cs.backgroundImage)) bad.push(`${name} gradient`);
     }

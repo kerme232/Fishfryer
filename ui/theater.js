@@ -17,7 +17,8 @@ import { telling, valueOf } from "../forensics/moves.js";
 import { winPercent, formatEval } from "../forensics/evals.js";
 import { assessAcross, performanceRating, MIN_MOVES, STRONG_RATING, TURNING_MIN } from "../forensics/score.js";
 import { anomalies, stopBefore, stopAfter, KINDS, FREEZE_SECONDS } from "../forensics/moments.js";
-import { gradeOf, gradeWhy, gradeCounts, countText, GRADE, GRADES } from "../forensics/quality.js";
+import { gradeOf, gradeWhy, gradeCounts } from "../forensics/quality.js";
+import { gradeBadge, gradeLabel, gradeCountItems } from "./grades.js";
 import { Engine } from "../engine/uci.js";
 import { buildRow, loadPlayerGames, outcome } from "./player-data.js";
 import { latestGames, mostPlayed, findGame, analyseOne, SCAN_GAMES, INSPECT_MONTHS, INSPECT_DEPTH } from "./scan.js";
@@ -427,7 +428,7 @@ function renderReadout(ply, hovering) {
     parts.push(k("Rank", s.rank ? `#${s.rank}` : ">3"));
     parts.push(k("CPL", cp(s.loss)));
     const g = gradeOf(s);
-    if (g) parts.push(el("span", { className: `k grade gr-${g}`, textContent: GRADE[g].mark ? `${GRADE[g].mark} ${GRADE[g].word}` : GRADE[g].word, title: gradeWhy(s, g) }));
+    if (g) parts.push(Object.assign(gradeLabel(g, gradeWhy(s, g)), { className: `k gl gr-${g}` }));
     if (s.gap !== null) parts.push(k("Δ1→2", cp(s.gap)));
     const chance = chanceAt(r, s);
     if (chance !== null) {
@@ -496,7 +497,7 @@ function renderVerdict() {
   }
   else text.textContent = `Whole game, ${a.moves} telling moves`;
   const counts = gradeCounts(r.stats, r.color);
-  $("vGrades").replaceChildren(...GRADES.map((g) => el("span", { className: `tag gr${counts[g] ? ` gr-${g}` : ""}`, textContent: countText(g, counts[g]) })));
+  $("vGrades").replaceChildren(...gradeCountItems(counts));
 
   const t = a.totals;
   const judged = a.z !== null && a.z !== undefined;
@@ -588,8 +589,8 @@ function moveButton(s) {
   const cpl = s.pending || s.loss === null ? "" : cp(s.loss);
   const g = gradeOf(s);
   const bad = g && g !== "best";
-  const san = el("span", { className: `san${g === "best" ? " gr-best" : ""}`, textContent: s.san });
-  if (bad) san.append(el("span", { className: `gm gr-${g}`, textContent: GRADE[g].mark }));
+  const san = el("span", { className: "san", textContent: s.san });
+  if (g) san.append(gradeBadge(g));
   b.append(
     san,
     el("span", { className: `cpl${counted ? "" : " off"}${bad ? ` gr-${g}` : ""}`, textContent: cpl }),

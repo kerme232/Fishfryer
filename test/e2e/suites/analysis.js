@@ -9,8 +9,8 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   const page = await context.newPage();
   // Each cell's text; for the move cell, only the move (not its tags).
   const rows = () => page.$$eval("#moves tbody tr", (trs) => trs.map((tr) => [...tr.cells].map((c, i) => (i === 1 ? c.firstChild.textContent : c.textContent).trim())));
-  const tags = () => page.$$eval("#moves tbody tr", (trs) => trs.map((tr) => [...tr.querySelectorAll(".tag:not(.gr)")].map((t) => t.textContent).join(",")));
-  const grades = () => page.$$eval("#moves tbody tr", (trs) => trs.map((tr) => [...tr.querySelectorAll(".tag.gr")].map((t) => t.textContent).join(",")));
+  const tags = () => page.$$eval("#moves tbody tr", (trs) => trs.map((tr) => [...tr.querySelectorAll(".tag")].map((t) => t.textContent).join(",")));
+  const grades = () => page.$$eval("#moves tbody tr", (trs) => trs.map((tr) => [...tr.querySelectorAll(".gl")].map((t) => t.className.replace("gl gr-", "")).join(",")));
   const level = (id) => page.textContent(`#${id} .level`);
   const engineOn = () => page.evaluate(() => document.body.dataset.engine === "on");
   const done = () => page.$$eval("#moves tbody tr:not(.pending)", (trs) => trs.length);
@@ -53,7 +53,8 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   const fool = await rows();
   check("time per move from the clocks", fool.map((r) => r[2]).join(",") === "0.0 s,0.0 s,9.0 s,5.5 s", JSON.stringify(fool.map((r) => r[2])));
   check("2. g4 walks into mate: big loss, in a blunder's red", fool[2][1] === "g4" && Number(fool[2][6]) >= 500 &&
-    (await page.$eval("#moves tbody tr:nth-child(3) td:nth-child(7)", (td) => td.classList.contains("gr-blunder") && getComputedStyle(td).fontWeight === "700")), JSON.stringify(fool[2]));
+    (await page.$eval("#moves tbody tr:nth-child(3) td:nth-child(7)", (td) => td.classList.contains("gr-blunder") && getComputedStyle(td).fontWeight === "700")) &&
+    (await grades())[2] === "blunder" && (await page.$eval("#moves tbody tr:nth-child(3) .gb", (b) => b.textContent === "??" && b.getAttribute("aria-label") === "Blunder")), JSON.stringify(fool[2]));
   check("2… Qh4# is the engine's move, rank 1, no loss", fool[3][4] === "Qh4#" && fool[3][5] === "1" && fool[3][6] === "0", JSON.stringify(fool[3]));
   check("the final position reads Checkmate", fool[3][3] === "Checkmate");
   check("the engine is switched off when done", await until(async () => !(await engineOn()), 2000));

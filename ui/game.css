@@ -41,8 +41,7 @@
 .card .kv { margin-top: 8px; }
 .card > .foot { margin-top: 8px; }
 /* How many of each grade, under the level. */
-.card .grades { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
-.card .grades .tag + .tag { margin-left: 0; }
+.card .grades { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; }
 .links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 13px; }
 
 /* Cards side by side once each can be about 420px wide. */
@@ -62,7 +61,7 @@
 .movesec .sechead { flex-wrap: wrap; }
 .legend { flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; text-transform: none; }
 .legend > span { display: inline-flex; align-items: center; gap: 5px; }
-.legend > .tag + .tag { margin-left: 0; }
+.legend .gw { color: var(--dim); font-weight: 400; }
 .movesec .key { padding: 0 var(--gut) 8px; font-size: 12px; }
 
 .moves td { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -72,7 +71,9 @@
 .moves td.n { width: 4.2em; color: var(--faint); }
 .moves th:first-child { text-align: right; }
 .moves td.mv { font-weight: 600; color: var(--text); }
-.moves td.mv .tag { margin-left: 6px; }
+.moves td.mv .tag, .moves td.mv .gl { margin-left: 6px; }
+.moves td.mv .gl + .tag { margin-left: 8px; }
+.moves tr.off td.mv .gl { font-weight: 400; }
 .moves td.mv .tag + .tag { margin-left: 4px; }
 .moves td.t.first { color: var(--faint); }
 .moves td.t.long { color: var(--text); font-weight: 600; }
