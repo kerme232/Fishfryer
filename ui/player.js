@@ -20,7 +20,7 @@ import { CALIBRATION } from "../forensics/calibration.js";
 import { loadPlayerGames, outcome, OUTCOME_TEXT } from "./player-data.js";
 import { SCAN_GAMES } from "./scan.js";
 import { lossChart, timeChart } from "./charts.js";
-import { el, tcShort, tcLabel, dayOf, fmtSecs, kvList, levelPhrase, lockReason, noteText, notCountedWhy, patternText, statRows, statsTable, zSentence } from "./verdict.js";
+import { el, tcShort, tcLabel, dayOf, fmtSecs, fryer, kvList, levelPhrase, lockReason, noteText, notCountedWhy, patternText, statRows, statsTable, zSentence } from "./verdict.js";
 import { iprText } from "./forensic-text.js";
 import { basisText, honestRatesText, engineShareText, levelRatesText } from "./calibration-notes.js";
 
@@ -201,7 +201,7 @@ function summary(rows, all, tc) {
   body.append(el("div", { className: "headline" }, levelPhrase(across.level, across.z),
     el("span", { className: "vtext", textContent: across.notJudged ? plural(k, "game")
       : across.games ? `${across.games} of ${plural(k, "game")} compared · ${plural(across.moves, "telling move")}` : `none of ${plural(k, "game")} compared` })));
-  if (judged) body.append(zSentence(across.z, across.rarity, `ordinary ${tc} players of the same rating`, "over this many games"));
+  if (judged) body.append(fryer(across.z), zSentence(across.z, across.rarity, `ordinary ${tc} players of the same rating`, "over this many games"));
 
   if (across.notJudged) {
     body.append(el("p", { className: "vsum", textContent: across.level === "titled"
@@ -376,7 +376,7 @@ function detailStats(row) {
   const parts = [];
   const rows = statRows(a);
   if (a.z !== null && a.z !== undefined) {
-    parts.push(zSentence(a.z, a.rarity, `ordinary ${game.timeClass ? `${game.timeClass} ` : ""}players rated ${me.rating}`));
+    parts.push(fryer(a.z), zSentence(a.z, a.rarity, `ordinary ${game.timeClass ? `${game.timeClass} ` : ""}players rated ${me.rating}`));
     parts.push(statsTable(rows, ["This game", `Typical at ${me.rating}`, a.expected && a.expected.positions
       ? `What a typical ${game.timeClass || ""} player rated ${me.rating} would score on these same moves, in these positions, ± one standard deviation`
       : `For ${game.timeClass || "this time control"} games at this rating, ± one standard deviation`]));

@@ -88,7 +88,7 @@
 #detailMeta .opening { font-size: 13px; color: var(--dim); }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 #detailStats { padding-top: 0; }
-#detailStats .vsum { margin-top: 0; }
+#detailStats .vsum { margin-top: 8px; }
 #detailStats .notes { max-width: 92ch; }
 
 .chartblock { border-top: 1px solid var(--rule); }

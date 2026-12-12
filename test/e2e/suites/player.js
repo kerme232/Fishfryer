@@ -33,6 +33,8 @@ export default async function player({ context, ext, check, until, sleep, shots,
   const typical = await page.$$eval("#summary .signals td.typ", (tds) => tds.map((t) => t.textContent));
   check("…the Typical column doesn't repeat “typ”", typical.length > 0 && typical.every((t) => !/^typ\b/.test(t)), JSON.stringify(typical));
   check("…and unusual for the rating", /^(Very u|U)nusual for this rating$/.test(await page.textContent("#summary .level")), await page.textContent("#summary .level"));
+  const pooledZ = (summary.match(/Combined score ([+−-]\d+\.\d) SD/) || [])[1];
+  check("…with the fryer thermometer at the pooled score", !!pooledZ && (await page.textContent("#summary .fryer .pin").catch(() => "")) === pooledZ, pooledZ);
   // Each game gets its own level. The short second game has under 8 telling moves once moves
   // 1-12 are left out, so it gets none. That's why we pool games.
   const levels = await page.$$eval("#games tbody .level", (els) => els.map((e) => e.textContent));
@@ -82,6 +84,7 @@ export default async function player({ context, ext, check, until, sleep, shots,
   check("a fair-play closure is shown", await until(async () => /closed this account for fair-play violations/.test(await page.textContent("#account")), 5000));
   check("…and there's nothing left to report", /Already dealt with/.test(await page.textContent("#next")));
   check("…a game with too few telling moves has no level", (await page.textContent("#summary .level")) === "Too few telling moves");
+  check("…and no thermometer", !(await page.$("#summary .fryer")));
   await page.goto(ext("ui/player.html?user=nobody"));
   check("a player with no analysed games says so", await until(async () => /No fully analysed games for “nobody”/.test(await page.textContent("#status")), 5000));
   await page.goto(ext("ui/player.html"));
