@@ -188,6 +188,13 @@ select option { background: var(--side); color: var(--text); }
 .tag.k-freeze { color: var(--text); background: var(--freeze-fill); }
 .tag.k-shift { color: var(--text); background: var(--shift-fill); }
 
+/* Move grades (forensics/quality.js): best, inaccuracy, mistake, blunder. A grade of 0 (in
+   the counts on a player's panel) keeps the plain grey. */
+.tag.gr-best { color: var(--text); background: var(--best-fill); }
+.tag.gr-inaccuracy { color: var(--on-grade); background: var(--inacc-fill); }
+.tag.gr-mistake { color: var(--on-grade); background: var(--mistake-fill); }
+.tag.gr-blunder { color: #fff; background: var(--blunder); font-weight: 700; }
+
 /* The system's state (popup.css .stag): a dot and a word. The lock is also boxed in amber. */
 .stag {
   display: inline-flex; align-items: center; gap: 6px; font: 600 12px/18px var(--sans); white-space: nowrap; font-variant-numeric: tabular-nums;

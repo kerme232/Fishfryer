@@ -26,6 +26,18 @@
   --freeze: #9d7cf0;   /* FREEZE: a long think (violet: red, amber and green grade the moves) */
   --shift: #00a888;    /* SHIFT: a sudden lasting improvement */
   --plateau: #cfc8c0;  /* 3-8 s runs */
+  /* move grades (forensics/quality.js). The inks are for numbers and chart marks (4.5:1 or
+     more on rows). Tags: best is a quiet green tint under --text (7:1 or more), since there
+     are many; the three bad grades are solid, so they stand out: yellow and red under dark
+     words (9.0:1 and 5.0:1), a blunder deep red under white (5.3:1) */
+  --best: #7cc45b;
+  --inacc: #fbb315;
+  --mistake: #ff7a6b;
+  --blunder: #c8312e;
+  --best-fill: rgba(124, 196, 91, .25);
+  --inacc-fill: #fbb315;
+  --mistake-fill: #f45a4f;
+  --on-grade: #211f1d;
   /* other buttons: filled grey with a dark edge along the bottom (text 9.3:1) */
   --btn: #45403c;
   --btn-hover: #514b46;
