@@ -8,10 +8,10 @@
 .players .sw { align-self: center; }
 .players .pname { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .players .pname .rt { font-size: 12px; font-weight: 400; color: var(--dim); }
-.players .vs { color: var(--faint); font-size: 12px; }
-.players .glink { margin-left: auto; font-size: 12px; white-space: nowrap; }
+.players .vs { color: var(--faint); font-size: 13px; }
+.players .glink { margin-left: auto; font-size: 13px; white-space: nowrap; }
 .ghead .meta { margin-top: 5px; font: 11px/1.45 var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
-.ghead .opening { margin-top: 3px; font-size: 12px; line-height: 1.45; color: var(--dim); }
+.ghead .opening { margin-top: 3px; font-size: 13px; line-height: 1.45; color: var(--dim); }
 
 /* ---- the engine run: depth, the one action slot, progress ---------------------------------- */
 
@@ -34,10 +34,10 @@
 .card .signals { margin-top: 4px; max-width: 640px; }
 .card .kv { max-width: 480px; }
 .card .signals.own { margin-top: 6px; }
-.card .key { margin-top: 5px; font-size: 11px; line-height: 1.45; color: var(--dim); }
+.card .key { margin-top: 5px; font-size: 12px; line-height: 1.45; color: var(--dim); }
 .card .kv { margin-top: 8px; }
 .card > .foot { margin-top: 8px; }
-.links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 12px; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 13px; }
 
 /* Cards side by side once each can be about 420px wide: a thin line between, no boxes. */
 @media (min-width: 1100px) {
@@ -55,7 +55,7 @@
 
 .legend { gap: 12px; text-transform: none; }
 .legend > span { display: inline-flex; align-items: center; gap: 5px; }
-.movesec .key { padding: 0 var(--gut) 8px; font-size: 11px; }
+.movesec .key { padding: 0 var(--gut) 8px; font-size: 12px; }
 
 .moves td { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .moves tr.b td { border-bottom-color: var(--rule); } /* a hairline within a move, a rule between moves */
@@ -72,7 +72,7 @@
 .moves td:nth-child(7) { color: var(--dim); }
 .moves td.meh { color: var(--text); }          /* 100 or more lost */
 .moves td.bad { color: var(--text); font-weight: 600; } /* 300 or more: bold instead of a colour */
-.moves td.why { font-size: 11px; color: var(--dim); }
+.moves td.why { font-size: 12px; color: var(--dim); }
 .moves td.why.yes { color: var(--text); }
 
 /* Moves that don't count are dimmed; COUNTED says why. */
