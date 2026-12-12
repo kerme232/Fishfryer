@@ -130,6 +130,17 @@ export default async function theater({ context, ext, check, until, sleep, shots
     return { bg: cs.backgroundColor, outline: `${cs.outlineStyle} ${cs.outlineWidth}`, san: getComputedStyle(b.querySelector(".san")).color };
   });
   check("…strongly: brighter fill and white text, no outline", curStyle.bg === "rgb(74, 69, 65)" && /^none/.test(curStyle.outline) && curStyle.san === "rgb(255, 255, 255)", JSON.stringify(curStyle));
+  const onBoard = await page.evaluate(() => {
+    const badges = [...document.querySelectorAll("#board .gb")];
+    const cur = document.querySelector("#pgn .mv.cur .gb");
+    return {
+      n: badges.length,
+      onLast: badges.every((b) => b.closest(".sq").classList.contains("last")),
+      same: !!(badges[0] && cur && badges[0].className === cur.className),
+      label: document.getElementById("board").getAttribute("aria-label"),
+    };
+  });
+  check("the board shows the move's grade on the square it went to, and says it", onBoard.n === 1 && onBoard.onLast && onBoard.same && /, best$/.test(onBoard.label), JSON.stringify(onBoard));
   await page.click('#pgn .mv[data-ply="5"]');
   check("clicking a move goes there", (await ply()) === 5);
 

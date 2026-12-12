@@ -142,6 +142,15 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 .mark.win { background: var(--shift); }
 .mark.loss { background: var(--crit); }
 .mark.draw { background: #6b645e; }
+/* The grade of the move just played, on the square it went to (ui/board.js), with a dark ring
+   so the green and yellow discs read on the board's green and cream squares. It pops in once
+   the piece lands. Over a result mark it moves to the bottom-left corner. */
+.sq > .gb {
+  position: absolute; top: 3%; right: 3%; z-index: 4; width: 34%; height: 34%; border: 2px solid var(--top);
+  font-size: clamp(9px, 1.9cqmin, 15px); pointer-events: none; animation: mark-in .2s ease-out backwards;
+}
+.sq > .gb.gr-best { width: 22%; height: 22%; margin: 0; }
+.sq:has(> .mark) > .gb { top: auto; right: auto; bottom: 3%; left: 3%; }
 @keyframes sq-in { from { opacity: 0; } }
 @keyframes check-in { 0% { opacity: 0; } 30% { opacity: 1; } 60% { opacity: .45; } 100% { opacity: 1; } }
 @keyframes mark-in { from { opacity: 0; transform: scale(.6); } }
@@ -297,5 +306,5 @@ dialog::backdrop { background: rgba(20, 18, 16, .72); }
 
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; }
-  .sq.last::before, .sq.check::after, .mark { animation: none; }
+  .sq.last::before, .sq.check::after, .mark, .sq > .gb { animation: none; }
 }

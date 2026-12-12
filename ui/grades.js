@@ -45,3 +45,7 @@ export function gradeCountItems(counts) {
   });
 }
 
+// For the Theater's board (ui/board.js): the badge on the square the piece moved to.
+export function boardBadge(g) {
+  return { kind: g, text: GRADE[g].mark };
+}

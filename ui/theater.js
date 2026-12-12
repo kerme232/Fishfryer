@@ -17,8 +17,8 @@ import { telling, valueOf } from "../forensics/moves.js";
 import { winPercent, formatEval } from "../forensics/evals.js";
 import { assessAcross, performanceRating, MIN_MOVES, STRONG_RATING, TURNING_MIN } from "../forensics/score.js";
 import { anomalies, stopBefore, stopAfter, KINDS, FREEZE_SECONDS } from "../forensics/moments.js";
-import { gradeOf, gradeWhy, gradeCounts } from "../forensics/quality.js";
-import { gradeBadge, gradeLabel, gradeCountItems } from "./grades.js";
+import { gradeOf, gradeWhy, gradeCounts, GRADE } from "../forensics/quality.js";
+import { gradeBadge, gradeLabel, gradeCountItems, boardBadge } from "./grades.js";
 import { Engine } from "../engine/uci.js";
 import { buildRow, loadPlayerGames, outcome } from "./player-data.js";
 import { latestGames, mostPlayed, findGame, analyseOne, SCAN_GAMES, INSPECT_MONTHS, INSPECT_DEPTH } from "./scan.js";
@@ -350,19 +350,21 @@ function setPly(ply, { animate = false, sound = false } = {}) {
   const undone = d === -1 ? plies[was - 1] : null;
   const move = d === 1 ? span(played) : undone ? { from: span(undone).to, to: span(undone).from } : null;
   const check = played && /#$/.test(played.san) ? "mate" : played && /\+$/.test(played.san) ? "check" : null;
+  const grade = played ? gradeOf(r.stats[state.ply - 1]) : null;
   state.board.show(played ? played.fenAfter : r.game.startFen, played ? span(played) : null, {
     animate: animate && d !== 0,
     move,
     duration: Math.abs(d) === 1 ? SLIDE_MS : JUMP_MS,
     check,
     result: state.ply === n ? resultMarks(r.game) : null,
+    badge: grade ? boardBadge(grade) : null,
   });
   if (sound && d !== 0) {
     if (d > 0 && played) sounds.play(soundOf(played.san));
     else sounds.play("move", { volume: 0.7 });
     if (d > 0 && state.ply === n) setTimeout(() => row() === r && state.ply === n && sounds.play("end"), 280);
   }
-  $("board").setAttribute("aria-label", played ? `Position after ${moveLabel(played)}` : "Starting position");
+  $("board").setAttribute("aria-label", played ? `Position after ${moveLabel(played)}${grade ? `, ${GRADE[grade].word.toLowerCase()}` : ""}` : "Starting position");
   $("plyText").textContent = `Ply ${state.ply}/${n}`;
   $("first").disabled = $("prev").disabled = state.ply === 0;
   $("next").disabled = $("last").disabled = state.ply === n;
