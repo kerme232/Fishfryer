@@ -79,9 +79,9 @@ function gameItem(g, user, current) {
   const me = [g.white, g.black].find((s) => s && lower(s.username) === lower(user));
   const opp = [g.white, g.black].find((s) => s && lower(s.username) !== lower(user)) || g.black;
   const res = resultFor(g, user);
-  const date = [dayOf(g.end_time), me ? (me === g.white ? "white" : "black") : "", g.rated === false ? "unrated" : ""].filter(Boolean).join(" · ");
+  const date = [dayOf(g.end_time), me ? `as ${me === g.white ? "white" : "black"}` : "", g.rated === false ? "unrated" : ""].filter(Boolean).join(", ");
   const button = el("button", { type: "button", className: "g", "aria-current": current ? "true" : "false", title: tcLabel(g) },
-    el("span", { className: `res ${res || ""}`, textContent: res ? RES[res][0] : "·", title: res ? RES[res][1] : "" }),
+    el("span", { className: `res ${res || ""}`, textContent: res ? RES[res][0] : "–", title: res ? RES[res][1] : "" }),
     el("span", { className: "opp" }, opp.username, " ", el("span", { className: "rt", textContent: opp.rating ? String(opp.rating) : "" })),
     el("span", { className: "tc", textContent: tcShort(g) }),
     el("span", { className: "date", textContent: date }));
@@ -243,8 +243,10 @@ async function selectGame(json) {
   $("go").hidden = true;
   nameInto($("whiteName"), game.white);
   nameInto($("blackName"), game.black);
-  const meta = [game.result.replace("1/2-1/2", "½-½"), game.termination, tcLabel(json), dayOf(game.end), game.rated ? "rated" : "unrated"].filter(Boolean);
-  $("meta").textContent = meta.join(" · ");
+  // "0-1: BotF won by checkmate. Rapid 10 min, rated, Nov 14, 2023."
+  const how = [tcLabel(json), game.rated ? "rated" : "unrated", dayOf(game.end)].filter(Boolean).join(", ");
+  const result = [game.result.replace("1/2-1/2", "½-½"), game.termination].filter(Boolean).join(": ");
+  $("meta").textContent = [result, how.charAt(0).toUpperCase() + how.slice(1)].filter(Boolean).map((s) => `${s}.`).join(" ");
   $("gameLink").hidden = !game.url;
   if (game.url) $("gameLink").href = game.url;
   const book = await bookInfo(game).catch(() => NO_BOOK);
@@ -389,7 +391,7 @@ function showProgress() {
   const total = game ? game.plies.length + 1 : 0;
   const done = game ? count(state.positions) : 0;
   if (state.run && engine.running) {
-    engineTag.textContent = `Analysing · ${done}/${total}`;
+    engineTag.textContent = `Analysing ${done}/${total}`;
     engineTag.className = "stag on";
   } else if (lock.lock.pending) {
     engineTag.textContent = "Checking…";
@@ -439,7 +441,7 @@ function cardHead(color, player, title) {
     el("span", { className: "rt", textContent: player.rating ? String(player.rating) : "unrated" }),
     title ? el("span", { className: "tag", textContent: title, title: "chess.com title" }) : "",
     el("span", { className: "grow" }),
-    el("span", { className: "subject", textContent: `${color === "w" ? "White" : "Black"}${tc ? ` · ${tc}` : ""}` }));
+    el("span", { className: "subject", textContent: `${color === "w" ? "White" : "Black"}${tc ? `, ${tc}` : ""}` }));
 }
 
 function headline(phrase, text, { shift = false, title = "" } = {}) {
@@ -478,7 +480,7 @@ function clockPart(a, anom, color) {
   for (const s of a.stats) if (s.color === color && (anom.byPly.get(s.ply) || []).includes("freeze")) freezes++;
   return kv([
     ["Usual time on easy moves", fmtSecs(t.medianEasy), "Median time on moves where several options were about equally good (after move 12, with time in hand)"],
-    ["Hard only-moves found, with time to think", t.hard ? `${t.found} of ${t.hard}${t.found ? ` · median ${fmtSecs(t.medianFound)}` : ""}` : "none faced",
+    ["Hard only-moves found, with time to think", t.hard ? `${t.found} of ${t.hard}${t.found ? `, median ${fmtSecs(t.medianFound)}` : ""}` : "none faced",
       "Only moves (one move kept the balance, and not an obvious one) played with time in hand: how many were found, and how long they took. Most players slow down for these and miss some."],
     [`Freezes: ${FREEZE_SECONDS} s or more, 4× the usual`, String(freezes), `Thinks of ${FREEZE_SECONDS} seconds or more that were also at least 4 times this player's usual time, marked FREEZE in the moves below`],
   ]);
@@ -502,12 +504,12 @@ function verdictCard(target, color, a, anom) {
     const win = anom.windows.find((w) => w.color === color);
     if (win) {
       const typTop = win.expTop ?? (a.expected ? a.expected.top : null);
-      parts.push(headline(levelPhrase(a.level, a.z), `Moves ${win.fromMove}–${win.toMove} · TOP-1 ${fmtPct(win.top / win.n)}${typTop !== null ? ` (typ ${fmtPct(typTop)})` : ""}`, {
+      parts.push(headline(levelPhrase(a.level, a.z), `Moves ${win.fromMove}–${win.toMove}: TOP-1 ${fmtPct(win.top / win.n)}${typTop !== null ? ` (typ ${fmtPct(typTop)})` : ""}`, {
         shift: true,
         title: `A sudden lasting improvement from move ${win.fromMove}: ${fmtCp(win.before)} → ${fmtCp(win.after)} cp lost per telling move over ${win.n} moves. TOP-1: how often the engine's first choice was played in that stretch.`,
       }));
     } else {
-      parts.push(headline(levelPhrase(a.level, a.z), `Whole game · ${a.moves} telling moves${a.setAside.length ? " · shift set aside" : ""}`));
+      parts.push(headline(levelPhrase(a.level, a.z), `Whole game, ${a.moves} telling moves${a.setAside.length ? ", shift set aside" : ""}`));
     }
     parts.push(fryer(a.z), zLine(a));
     const rows = statRows(a);
@@ -530,7 +532,7 @@ function pendingCard(target, color, player, stats, done, total) {
   const totals = sideTotals(stats, color);
   const parts = [
     cardHead(color, player, ""),
-    headline(pendingPhrase(done ? `${done} of ${total} positions analysed` : "not analysed yet"), `So far · ${totals.moves} telling moves`),
+    headline(pendingPhrase(done ? `${done} of ${total} positions analysed` : "not analysed yet"), `${totals.moves} telling moves so far`),
   ];
   if (!totals.moves && stats[0] && stats[0].opening) parts.push(el("p", { className: "vsum", textContent: "Book moves and moves 1–12 never count: counting starts at move 13 at the earliest." }));
   parts.push(kv([

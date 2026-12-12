@@ -134,7 +134,7 @@ async function showPlayer(user, focusId) {
   $("overview").hidden = false;
   $("name").textContent = name;
   const days = [dayOf(rows[rows.length - 1].game.end), dayOf(rows[0].game.end)].filter(Boolean);
-  $("playerSpan").textContent = [plural(rows.length, "analysed game"), days.length ? [...new Set(days)].join(" – ") : ""].filter(Boolean).join(" · ");
+  $("playerSpan").textContent = [plural(rows.length, "analysed game"), days.length ? `from ${[...new Set(days)].join(" to ")}` : ""].filter(Boolean).join(" ");
   $("profile").href = profileUrl(name);
   $("profile").hidden = false;
   $("replayAll").href = `theater.html?${new URLSearchParams({ user: name })}`;
@@ -200,7 +200,7 @@ function summary(rows, all, tc) {
 
   body.append(el("div", { className: "headline" }, levelPhrase(across.level, across.z),
     el("span", { className: "vtext", textContent: across.notJudged ? plural(k, "game")
-      : across.games ? `${across.games} of ${plural(k, "game")} compared · ${plural(across.moves, "telling move")}` : `none of ${plural(k, "game")} compared` })));
+      : across.games ? `${across.games} of ${plural(k, "game")} compared, ${plural(across.moves, "telling move")}` : `none of ${plural(k, "game")} compared` })));
   if (judged) body.append(fryer(across.z), zSentence(across.z, across.rarity, `ordinary ${tc} players of the same rating`, "over this many games"));
 
   if (across.notJudged) {
@@ -288,7 +288,7 @@ function gamesTable(all, pooled, tc) {
   $("games").tBodies[0].replaceChildren(...trs);
   $("gamesBox").classList.toggle("long", all.length > 12);
   $("gamesHead").textContent = `${tc.charAt(0).toUpperCase() + tc.slice(1)} games`;
-  $("gamesMeta").textContent = `${plural(all.length, "game")} · newest first${all.length > 12 ? " · scroll for more" : ""}`;
+  $("gamesMeta").textContent = `${plural(all.length, "game")}, newest first${all.length > 12 ? ", scroll for more" : ""}`;
 }
 
 function gameRow(r, older) {
@@ -333,15 +333,15 @@ function showDetail(row, { keyboard = false, reveal = false } = {}) {
   const opp = oppOf(row);
   const day = dayOf(game.end);
   $("detail").hidden = false;
-  $("detailTitle").replaceChildren(`vs ${opp.name}`, ...(opp.rating ? [" ", el("span", { className: "rt", textContent: String(opp.rating) })] : []), day ? ` · ${day}` : "");
+  $("detailTitle").replaceChildren(`vs ${opp.name}`, ...(opp.rating ? [" ", el("span", { className: "rt", textContent: String(opp.rating) })] : []), day ? `, ${day}` : "");
   $("detailLevel").replaceChildren(levelPhrase(a.level, a.z), el("span", { className: "vtext", textContent: a.level === "not-enough"
     ? `${a.moves} of ${MIN_MOVES} telling moves needed` : plural(a.moves, "telling move") }));
 
   const res = outcome(game, color);
   const q = new URLSearchParams({ user: me.name, game: game.id });
   $("detailMeta").replaceChildren(
-    el("p", { className: "subject", textContent: [`${me.name} played ${colourWord(color)}`, me.rating ? String(me.rating) : "", OUTCOME_TEXT[res],
-      `${tcShort(json)} ${game.timeClass || ""}`.trim(), `analysed at depth ${row.depth}`].filter(Boolean).join(" · ") }),
+    el("p", { className: "subject", textContent: [`${me.name}${me.rating ? ` (${me.rating})` : ""} played ${colourWord(color)}`, OUTCOME_TEXT[res],
+      `${tcShort(json)} ${game.timeClass || ""}`.trim(), `analysed at depth ${row.depth}`].filter(Boolean).join(", ") }),
     el("p", { className: "opening", textContent: book.opening || "No known opening" }),
     el("div", { className: "actions" },
       el("a", { className: "button replay", href: `theater.html?${q}`, textContent: "Replay this game", title: "This game move by move in the Replay Theater" }),

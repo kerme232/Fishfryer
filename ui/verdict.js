@@ -200,7 +200,7 @@ export const SIGNALS = {
     label: "Only moves found",
     code: "ONLY-MOVES",
     title: "Positions where only one move kept the balance, and it wasn't an obvious one (out of check, or a recapture): how many the player found. ONLY-MOVES in the Replay Theater.",
-    value: (s) => `${s.found} of ${s.faced} · ${fmtPct(s.value)}`,
+    value: (s) => `${s.found} of ${s.faced} (${fmtPct(s.value)})`,
     typical: (s) => `${fmtPct(s.expected)}${pm(s.sd, 100)}`,
   },
   clock: {

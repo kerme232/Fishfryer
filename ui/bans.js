@@ -32,15 +32,15 @@ const day = (seconds) => (seconds ? new Date(seconds * 1000).toLocaleDateString(
 const monthShort = (index) => new Date(Date.UTC(Math.floor(index / 12), index % 12, 1)).toLocaleString("en-US", { month: "short", timeZone: "UTC" });
 const monthYear = (index) => `${monthShort(index)} ${Math.floor(index / 12)}`;
 
-// "This month · Dec 2026", "3 months · Oct–Dec 2026", "All time". These are the calendar
+// "This month, Dec 2026", "3 months, Oct–Dec 2026", "All time". These are the calendar
 // months pickArchives (shared/bans-core.js) reads, counting this one.
 function periodLabel(months, now = new Date()) {
   if (!months) return "All time";
   const end = now.getUTCFullYear() * 12 + now.getUTCMonth();
-  if (months === 1) return `This month · ${monthYear(end)}`;
+  if (months === 1) return `This month, ${monthYear(end)}`;
   const start = end - (months - 1);
   const sameYear = Math.floor(start / 12) === Math.floor(end / 12);
-  return `${months} months · ${sameYear ? monthShort(start) : monthYear(start)}–${monthYear(end)}`;
+  return `${months} months, ${sameYear ? monthShort(start) : monthYear(start)}–${monthYear(end)}`;
 }
 
 // The period in a sentence: "this month", "the last 3 months".
@@ -88,7 +88,7 @@ function stateTag() {
   else if (l.locked) [text, cls] = [lockTag(l), "locked"];
   else if (running()) {
     cls = "on";
-    text = run.phase === "months" ? `Reading · ${run.done}/${run.total}` : run.phase === "opponents" ? `Looking up · ${run.done}/${run.total}` : "Reading…";
+    text = run.phase === "months" ? `Reading ${run.done}/${run.total}` : run.phase === "opponents" ? `Looking up ${run.done}/${run.total}` : "Reading…";
   }
   tag.textContent = text;
   tag.className = `stag${cls ? ` ${cls}` : ""}`;
@@ -102,13 +102,13 @@ function eta(r) {
   if (r.timed < 10) return "";
   const left = r.total - r.done;
   const min = Math.ceil(((r.lookupMs / r.timed) * left) / 60000);
-  return left && min >= 1 ? ` · about ${min} min left` : "";
+  return left && min >= 1 ? `, about ${min} min left` : "";
 }
 
 function runText(r) {
   if (r.phase === "archives") return `Finding ${r.user}'s game archive…`;
   if (r.phase === "months") return r.label;
-  return `Looking up opponents' accounts · ${r.done} of ${r.total} done${eta(r)}`;
+  return `Looking up opponents' accounts: ${r.done} of ${r.total} done${eta(r)}`;
 }
 
 function pausedText(r) {
@@ -374,20 +374,20 @@ function render(r, tables) {
   const stopped = r.phase === "stopped" || r.phase === "failed";
   $("results").hidden = false;
   $("intro").hidden = true;
-  $("subject").textContent = [r.user, r.ratedOnly ? "Rated games" : "All games", r.months ? periodLabel(r.months) : `All time · ${archiveSpan(r.urls)}`].join(" · ");
+  $("subject").textContent = `${r.user}'s ${r.ratedOnly ? "rated games" : "games"}, ${r.months ? periodLabel(r.months).replace(/^\w/, (c) => c.toLowerCase()) : `all time (${archiveSpan(r.urls)})`}`;
 
   $("sGames").textContent = String(t.games);
-  $("sGamesNote").textContent = `${r.ratedOnly ? "rated" : "rated and unrated"} · ${periodShort(r.months)}`;
+  $("sGamesNote").textContent = `${r.ratedOnly ? "rated" : "rated and unrated"}, ${periodShort(r.months)}`;
   $("tGames").title = `${r.user}'s finished ${r.ratedOnly ? "rated " : ""}games in this period`;
   $("sOpps").textContent = `${t.checked} / ${t.opponents}`;
   $("sOppsNote").textContent = busy ? "looking up…" : stopped ? "check stopped" : "accounts looked up";
   $("sFair").textContent = String(t.fairPlay);
   $("sFairNote").textContent = t.checked === t.opponents ? `of ${plural(t.opponents, "opponent")}` : `of ${t.checked} checked ${busy ? "so far" : "before the stop"}`;
   $("sRecord").textContent = t.fairPlay ? record(t.vsFairPlay) : "–";
-  $("sRecordNote").textContent = t.fairPlay ? `W–L–D · ${plural(t.vsFairPlay.games, "game")}${busy ? " so far" : ""}` : "no one to count";
+  $("sRecordNote").textContent = t.fairPlay ? `W–L–D in ${plural(t.vsFairPlay.games, "game")}${busy ? " so far" : ""}` : "no one to count";
   $("tRecord").title = `${r.user}'s wins, losses and draws against the opponents closed for fair play`;
 
-  $("fairMeta").textContent = `${t.fairPlay} of ${t.checked === t.opponents ? t.opponents : `${t.checked} checked`} · most losses first`;
+  $("fairMeta").textContent = `${t.fairPlay} of ${t.checked === t.opponents ? t.opponents : `${t.checked} checked`}, most losses first`;
   $("closedCount").textContent = String(t.closed);
   $("missingCount").textContent = String(t.missing);
   const empty = $("fairEmpty");

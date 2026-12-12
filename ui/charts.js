@@ -115,7 +115,7 @@ function kindWords(mv) {
   if ((mv.kinds || []).includes("only")) words.push(mv.found ? "only move, found" : "only move, missed");
   if ((mv.kinds || []).includes("freeze")) words.push("freeze");
   if ((mv.kinds || []).includes("shift")) words.push("shift");
-  return words.join(" · ");
+  return words.join(", ");
 }
 
 // ---- centipawns lost, move by move ----------------------------------------------------------
@@ -236,7 +236,7 @@ export function timeChart(container, { rows, title, freezeAt = null, empty = "No
       svg.append(svgEl("line", { x1: crisp(x(t)), x2: crisp(x(t)), y1: m.top, y2: height - m.bottom, stroke: COLOR.grid, "stroke-width": 1 }));
       svg.append(svgEl("text", { x: x(t), y: height - m.bottom + 14, "text-anchor": "middle", class: "tick" }, t >= 60 ? `${t / 60} min` : `${t} s`));
     }
-    svg.append(svgEl("text", { x: m.left + pw, y: height - 2, "text-anchor": "end", class: "axis" }, "seconds per move · log scale"));
+    svg.append(svgEl("text", { x: m.left + pw, y: height - 2, "text-anchor": "end", class: "axis" }, "seconds per move (log scale)"));
     const freezes = rows.some((r) => r.moves.some((mv) => mv.freeze));
     if (freezes && freezeAt) {
       svg.append(svgEl("line", { x1: crisp(x(freezeAt)), x2: crisp(x(freezeAt)), y1: m.top, y2: height - m.bottom, stroke: COLOR.freeze, "stroke-opacity": 0.6, "stroke-width": 1, "stroke-dasharray": "3 3" }));
@@ -251,7 +251,7 @@ export function timeChart(container, { rows, title, freezeAt = null, empty = "No
       const med = times.length ? (times.length % 2 ? times[times.length >> 1] : (times[times.length / 2 - 1] + times[times.length / 2]) / 2) : null;
       svg.append(svgEl("text", { x: 0, y: cy - 3, class: "row-label" }, row.label));
       svg.append(svgEl("text", { x: 0, y: cy + 12, class: "tick" },
-        times.length ? `${times.length} move${times.length === 1 ? "" : "s"} · median ${med >= 10 ? Math.round(med) : med.toFixed(1)} s` : "no moves of this kind"));
+        times.length ? `${times.length} move${times.length === 1 ? "" : "s"}, median ${med >= 10 ? Math.round(med) : med.toFixed(1)} s` : "no moves of this kind"));
       row.moves.forEach((mv, i) => {
         const cx = x(mv.spent);
         const cyj = cy + JITTER[i % JITTER.length];
