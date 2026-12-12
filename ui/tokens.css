@@ -2,8 +2,9 @@
    popup, and the pages in the house style (house.css). Each screen's own sheet sets its base
    font size and layout. Only the tokens live here, so a colour changes everywhere at once.
 
-   Contrast (WCAG, measured on --canvas #121214 / --side #18181b / --row #222226):
-     --text 14.7 / 13.9 / 12.4      --dim 7.3 / 6.9 / 6.2      --faint 5.5 / 5.2 / 4.6
+   Warm dark greys (not the cold zinc of so many apps). Contrast (WCAG, measured on --canvas
+   #282624 / --side #312e2b / --row #3c3835):
+     --text 13.6 / 12.2 / 10.5      --dim 9.1 / 8.1 / 7.0      --faint 6.2 / 5.6 / 4.8
    so every grey used for words passes 4.5:1. --edge, --rule and --off are only for lines,
    dashes and empty cells, never for anything someone has to read. */
 
@@ -13,29 +14,29 @@
 :root {
   color-scheme: dark;
   /* surfaces, darkest to lightest */
-  --canvas: #121214;   /* page background, inputs */
-  --side: #18181b;     /* side panes, sticky heads, dialogs */
-  --row: #222226;      /* hover and selected rows */
-  --rule: #27272a;     /* thin lines between regions */
-  --edge: #3f3f46;     /* borders of controls and neutral tags */
+  --canvas: #282624;   /* page background, inputs */
+  --side: #312e2b;     /* side panes, sticky heads, dialogs */
+  --row: #3c3835;      /* hover and selected rows */
+  --rule: #3d3936;     /* thin lines between regions */
+  --edge: #4f4a45;     /* borders of controls and neutral tags */
   /* inks */
-  --text: #e4e4e7;     /* text and values */
-  --dim: #a1a1aa;      /* secondary text; sentences */
-  --faint: #8a8a93;    /* labels, units, repeated meta */
+  --text: #f7f3ee;     /* text and values */
+  --dim: #cfc8c0;      /* secondary text; sentences */
+  --faint: #aea59c;    /* labels, units, repeated meta */
   /* move marks (each hue means the same thing on every screen) */
   --only: #e76624;     /* ONLY: only one move kept the balance */
   --freeze: #338ced;   /* FREEZE: a long think */
   --shift: #00a888;    /* SHIFT: a sudden lasting improvement */
-  --plateau: #a1a1aa;  /* 3-8 s runs */
+  --plateau: #cfc8c0;  /* 3-8 s runs */
   /* states: levels and the system */
   --ok: #4fb88a;       /* the Ready status only */
   --warn: #fbb315;     /* UNUSUAL level; the live-game lock */
   --crit: #dc3c3d;     /* VERY UNUSUAL level; errors */
   /* fixed values the Theater and popup use, given names here */
-  --hair: #1f1f23;     /* thin row lines inside tables */
-  --cur: #34343b;      /* the current row */
-  --off: #52525b;      /* dashes and empty cells */
-  --bright: #fafafa;   /* primary button hover */
+  --hair: #35322f;     /* thin row lines inside tables */
+  --cur: #4a4541;      /* the current row */
+  --off: #6b645e;      /* dashes and empty cells */
+  --bright: #ffffff;   /* primary button hover */
   --warn-tint: rgba(251, 179, 21, .12);
   --warn-edge: rgba(251, 179, 21, .6);
   --warn-wash: rgba(251, 179, 21, .06);

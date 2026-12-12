@@ -12,17 +12,17 @@ export const COLORS = {
   only: "#e76624",
   freeze: "#338ced",
   shift: "#00a888",
-  bar: "#71717a",
-  barDim: "#3f3f46",
-  plateau: "#a1a1aa",
-  evalUp: "#d4d4d8",
-  evalDown: "#52525b",
-  evalLine: "#a1a1aa",
-  rule: "#27272a",
-  axis: "#3f3f46",
-  text: "#8a8a93", // --faint (ui/tokens.css): track names, keys and scales must stay readable
-  cursor: "#e4e4e7",
-  hover: "#71717a",
+  bar: "#8a827a",
+  barDim: "#4f4a45",
+  plateau: "#cfc8c0",
+  evalUp: "#e2dcd4",
+  evalDown: "#6b645e",
+  evalLine: "#cfc8c0",
+  rule: "#3d3936",
+  axis: "#4f4a45",
+  text: "#aea59c", // --faint (ui/tokens.css): track names, keys and scales must stay readable
+  cursor: "#f7f3ee",
+  hover: "#8a827a",
 };
 
 // Each track's key sits in the left margin, under its name, next to the marks it explains.

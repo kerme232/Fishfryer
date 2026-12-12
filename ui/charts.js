@@ -6,15 +6,15 @@
 const NS = "http://www.w3.org/2000/svg";
 // SVG attributes can't read CSS variables, so we copy the colours from ui/tokens.css here.
 const COLOR = {
-  counted: "#a1a1aa", // --dim: telling moves, the main view, so a step brighter than in the Theater's track
-  context: "#52525b", // --off: moves that don't count; the table view and the tooltip say why
+  counted: "#cfc8c0", // --dim: telling moves, the main view, so a step brighter than in the Theater's track
+  context: "#6b645e", // --off: moves that don't count; the table view and the tooltip say why
   only: "#e76624", // --only: only one move kept the balance
   shift: "#00a888", // --shift: a sudden lasting improvement
   freeze: "#338ced", // --freeze: a long think
-  grid: "#27272a", // --rule
-  axis: "#3f3f46", // --edge
-  ink: "#e4e4e7", // --text
-  halo: "#121214", // --canvas: under a line so it reads over the columns
+  grid: "#3d3936", // --rule
+  axis: "#4f4a45", // --edge
+  ink: "#f7f3ee", // --text
+  halo: "#282624", // --canvas: under a line so it reads over the columns
 };
 
 function svgEl(tag, attrs = {}, text = "") {

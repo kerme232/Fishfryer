@@ -121,7 +121,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .mark { position: absolute; top: 2px; right: 2px; z-index: 4; min-width: 15px; padding: 2px 3px; border-radius: 2px; font: 600 10px/1 var(--mono); text-align: center; color: #fff; pointer-events: none; animation: mark-in .25s ease-out; }
 .mark.win { background: var(--shift); }
 .mark.loss { background: var(--crit); }
-.mark.draw { background: #52525b; }
+.mark.draw { background: #6b645e; }
 @keyframes sq-in { from { opacity: 0; } }
 @keyframes check-in { 0% { opacity: 0; } 30% { opacity: 1; } 60% { opacity: .45; } 100% { opacity: 1; } }
 @keyframes mark-in { from { opacity: 0; transform: scale(.6); } }
@@ -132,7 +132,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 
 .pbar { display: flex; align-items: center; gap: 8px; height: 28px; font-size: 12px; }
 .pbar .chip { width: 10px; height: 10px; border: 1px solid var(--edge); flex: none; }
-.pbar .chip.w { background: #e4e4e7; }
+.pbar .chip.w { background: #f7f3ee; }
 .pbar .chip.b { background: #09090b; }
 .pbar .pname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pbar .prating { font-family: var(--mono); color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
@@ -216,7 +216,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
   font-size: 9px; font-weight: 600; letter-spacing: .06em; color: var(--faint); text-align: left; padding: 6px 0 5px;
 }
 .pgn th.no { padding-left: 10px; }
-.pgn td { padding: 0; border-bottom: 1px solid #1f1f23; height: 22px; }
+.pgn td { padding: 0; border-bottom: 1px solid #35322f; height: 22px; }
 .pgn td.no { color: var(--faint); padding-left: 10px; font-size: 11px; background: var(--canvas); }
 .pgn td + td { border-left: 1px solid var(--rule); }
 .mvgrid, .mv { display: grid; grid-template-columns: minmax(0, 1fr) 40px 50px; align-items: center; column-gap: 0; }
@@ -231,14 +231,14 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-family: var(--
 .mv .cpl, .mv .t { text-align: right; color: var(--dim); }
 .mv .cpl.off { color: var(--faint); } /* not counted: fainter, still readable */
 .mv .cpl.big { color: var(--text); }
-.mv.cur { background: #34343b; outline: 1px solid #71717a; outline-offset: -1px; border-left-color: #fafafa; }
+.mv.cur { background: #4a4541; outline: 1px solid #8a827a; outline-offset: -1px; border-left-color: #ffffff; }
 .mv.cur .san { color: #ffffff; font-weight: 600; }
 .mv.cur .cpl, .mv.cur .t { color: var(--text); }
 .mv.cur .cpl.off { color: var(--dim); }
 .mv.k-only { border-left-color: var(--only); background: rgba(231, 102, 36, .10); }
 .mv.k-freeze { border-left-color: var(--freeze); background: rgba(51, 140, 237, .10); }
 .mv.k-shift { border-left-color: var(--shift); background: rgba(0, 168, 136, .09); }
-.mv.k-only.cur, .mv.k-freeze.cur, .mv.k-shift.cur { background: #34343b; }
+.mv.k-only.cur, .mv.k-freeze.cur, .mv.k-shift.cur { background: #4a4541; }
 .pgn tr.result td { color: var(--dim); padding: 8px 10px; font-size: 11px; height: auto; border-bottom: 0; }
 .pgn tr.empty td { color: var(--faint); padding: 14px 10px; font-family: var(--sans); height: auto; }
 
@@ -248,7 +248,7 @@ dialog {
   background: var(--side); color: var(--text); border: 1px solid var(--edge); border-radius: 0; padding: 0;
   width: min(560px, calc(100vw - 40px)); max-height: calc(100vh - 80px);
 }
-dialog::backdrop { background: rgba(9, 9, 11, .72); }
+dialog::backdrop { background: rgba(20, 18, 16, .72); }
 .dlghead { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--rule); font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .06em; }
 .dlgbody { padding: 4px 14px 14px; overflow-y: auto; max-height: calc(100vh - 130px); font-size: 13px; line-height: 1.5; }
 .dlgbody h3 { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin: 14px 0 4px; }

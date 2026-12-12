@@ -50,7 +50,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
   });
   check("no corner over 3px, no shadows, no gradients", offences.length === 0, offences.slice(0, 5).join("; "));
   const faint = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--faint").trim());
-  check("labels in a grey that passes 4.5:1 (--faint #8a8a93, shared with every screen)", faint === "#8a8a93", faint);
+  check("labels in a grey that passes 4.5:1 (--faint #aea59c, shared with every screen)", faint === "#aea59c", faint);
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;
     const loaded = [...document.fonts].some((f) => f.family.replace(/"/g, "") === "JetBrains Mono" && f.status === "loaded");
@@ -130,7 +130,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
     const cs = getComputedStyle(b);
     return { bg: cs.backgroundColor, outline: `${cs.outlineStyle} ${cs.outlineWidth}`, san: getComputedStyle(b.querySelector(".san")).color };
   });
-  check("…strongly: brighter fill, an outline and white text", curStyle.bg === "rgb(52, 52, 59)" && curStyle.outline === "solid 1px" && curStyle.san === "rgb(255, 255, 255)", JSON.stringify(curStyle));
+  check("…strongly: brighter fill, an outline and white text", curStyle.bg === "rgb(74, 69, 65)" && curStyle.outline === "solid 1px" && curStyle.san === "rgb(255, 255, 255)", JSON.stringify(curStyle));
   await page.click('#pgn .mv[data-ply="5"]');
   check("clicking a move goes there", (await ply()) === 5);
 

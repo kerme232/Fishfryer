@@ -8,7 +8,7 @@ export async function houseStyle(page, check, { name, sheets, mono, side = null,
     await document.fonts.ready;
     const bad = [];
     const faint = [];
-    const unreadable = ["rgb(82, 82, 91)", "rgb(113, 113, 122)", "rgb(63, 63, 70)", "rgb(39, 39, 42)"]; // #52525b, the old #71717a, --edge, --rule
+    const unreadable = ["rgb(107, 100, 94)", "rgb(138, 130, 122)", "rgb(79, 74, 69)", "rgb(61, 57, 54)"]; // --off, #8a827a (bars), --edge, --rule
     for (const e of document.querySelectorAll("*")) {
       const cs = getComputedStyle(e);
       const name = `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${e.className && typeof e.className === "string" ? `.${e.className.split(" ")[0]}` : ""}`;
@@ -39,7 +39,7 @@ export async function houseStyle(page, check, { name, sheets, mono, side = null,
   const at = when ? ` (${when})` : "";
   check(`${name}: no corner over 2px, no shadows, no gradients${at}`, look.bad.length === 0, look.bad.slice(0, 5).join("; "));
   check(`${name}: numbers in JetBrains Mono with tabular figures${at}`, look.font && look.mono.length === 0, JSON.stringify(look.mono));
-  check(`${name}: no text in a grey too faint to read; --faint is #8a8a93${at}`, look.faint.length === 0 && look.faintToken === "#8a8a93", `${look.faintToken} ${look.faint.slice(0, 5).join("; ")}`);
+  check(`${name}: no text in a grey too faint to read; --faint is #aea59c${at}`, look.faint.length === 0 && look.faintToken === "#aea59c", `${look.faintToken} ${look.faint.slice(0, 5).join("; ")}`);
   check(`${name}: the house style only (no old theme)${at}`, look.sheets.join() === sheets, look.sheets.join());
   check(`${name}: ${side ? `${side}px side pane, ` : ""}nothing wider than the window${at}`, look.side === side && look.overflow <= 0, JSON.stringify({ side: look.side, overflow: look.overflow }));
   check(`${name}: no export, copy or share controls${at}`, look.controls.length === 0, JSON.stringify(look.controls));
