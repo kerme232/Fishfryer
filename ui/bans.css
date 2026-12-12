@@ -11,7 +11,7 @@
 .scanbar > * + * { border-left: 1px solid var(--rule); }
 .scanbar #user { flex: 1 1 240px; min-width: 160px; height: 34px; border: 0; border-radius: 0; padding: 0 var(--gut); }
 .scanbar .cell { display: flex; align-items: center; gap: 8px; padding: 0 var(--gut); white-space: nowrap; }
-.scanbar .k { font: 400 10px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); font-variant-numeric: tabular-nums; }
+.scanbar .k { font: 400 12px var(--sans); color: var(--faint); font-variant-numeric: tabular-nums; }
 .scanbar select { height: 32px; border: 0; padding-left: 0; background-color: transparent; }
 .scanbar .check { height: 34px; }
 .scanbar button { height: 34px; border: 0; border-radius: 0; padding: 0 16px; font-weight: 600; }
@@ -26,7 +26,7 @@
 .runline .status { padding: 6px 0; flex: 1 1 auto; }
 .runline:has(#progress:empty):has(#meter[hidden]) { display: none; }
 .runmeter { flex: 0 0 280px; display: flex; align-items: center; gap: 8px; font: 10px var(--sans); font-variant-numeric: tabular-nums; }
-.runmeter .k { letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.runmeter .k { color: var(--faint); }
 .runmeter .meter { flex: 1 1 auto; height: 4px; }
 .runmeter .meter > span { background: var(--text); }
 .runmeter.paused .meter > span { background: var(--warn); }

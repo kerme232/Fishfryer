@@ -109,12 +109,12 @@ function responsive(container, draw) {
   redraw();
 }
 
-// Describes a move for the tooltip, such as "only move, found" or "SHIFT".
+// Describes a move for the tooltip, such as "only move, found" or "shift".
 function kindWords(mv) {
   const words = [];
   if ((mv.kinds || []).includes("only")) words.push(mv.found ? "only move, found" : "only move, missed");
-  if ((mv.kinds || []).includes("freeze")) words.push("FREEZE");
-  if ((mv.kinds || []).includes("shift")) words.push("SHIFT");
+  if ((mv.kinds || []).includes("freeze")) words.push("freeze");
+  if ((mv.kinds || []).includes("shift")) words.push("shift");
   return words.join(" · ");
 }
 
@@ -157,7 +157,7 @@ export function lossChart(container, { moves, refs = [], shift = null, cap = 300
       const x1 = m.left + band * (shift.to + 1);
       svg.append(svgEl("rect", { class: "band", x: x0, y: m.top, width: x1 - x0, height: ph, fill: COLOR.shift, "fill-opacity": 0.12 }));
       svg.append(svgEl("line", { x1: crisp(x0), x2: crisp(x0), y1: m.top - 4, y2: y(0), stroke: COLOR.shift, "stroke-width": 1, "stroke-dasharray": "3 3" }));
-      svg.append(svgEl("text", { x: x0 + 4, y: m.top + 9, class: "axis-note", fill: COLOR.shift }, `SHIFT from move ${shift.moveNumber}`));
+      svg.append(svgEl("text", { x: x0 + 4, y: m.top + 9, class: "axis-note", fill: COLOR.shift }, `Shift from move ${shift.moveNumber}`));
     }
 
     // One square-cornered column per move, coloured as in the Theater's track. Priority: only,

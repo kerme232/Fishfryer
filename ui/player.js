@@ -92,7 +92,7 @@ async function showPlayers(current) {
   if (!players) {
     $("playerCount").textContent = "";
     $("playerList").replaceChildren(el("li", { className: "none", textContent: "Couldn't read the games saved here." }));
-    if (!current) emptyState("COULDN'T READ", READ_ERROR, [], { error: true });
+    if (!current) emptyState("Couldn't read", READ_ERROR, [], { error: true });
     return;
   }
   $("playerCount").textContent = String(players.length);
@@ -102,9 +102,9 @@ async function showPlayers(current) {
       el("span", { className: "pname", textContent: p.name, title: p.name }),
       el("span", { className: "count", textContent: plural(p.games, "game") })))) : [el("li", { className: "none", textContent: "None yet." })]));
   if (current) return;
-  if (players.length) emptyState("NO PLAYER CHOSEN", "Pick a player on the left, or type any chess.com username.");
+  if (players.length) emptyState("No player chosen", "Pick a player on the left, or type any chess.com username.");
   else {
-    emptyState("NOTHING ANALYSED YET", "No games have been analysed on this computer yet. Analyse a finished game, or scan a player's games in the Replay Theater.", [
+    emptyState("Nothing analysed yet", "No games have been analysed on this computer yet. Analyse a finished game, or scan a player's games in the Replay Theater.", [
       el("a", { className: "button", href: "game.html", textContent: "Analyse a finished game" }),
       el("a", { className: "button", href: "theater.html", textContent: "Open the Replay Theater" })]);
   }
@@ -118,11 +118,11 @@ async function showPlayer(user, focusId) {
   try {
     rows = await loadPlayerGames(user);
   } catch {
-    emptyState("COULDN'T READ", READ_ERROR, [], { error: true });
+    emptyState("Couldn't read", READ_ERROR, [], { error: true });
     return;
   }
   if (!rows.length) {
-    emptyState("NO ANALYSED GAMES", `No fully analysed games for “${user}” on this computer yet.`, [
+    emptyState("No analysed games", `No fully analysed games for “${user}” on this computer yet.`, [
       el("a", { className: "button", href: `game.html?${new URLSearchParams({ user })}`, textContent: "Analyse one of their games" }),
       el("a", { className: "button", href: `theater.html?${new URLSearchParams({ user })}`, textContent: "Open them in the Replay Theater" })]);
     return;
@@ -195,7 +195,7 @@ function summary(rows, all, tc) {
   const judged = across.z !== null && across.z !== undefined;
   const head = el("div", { className: "sechead" },
     el("h2", { textContent: `Across ${k} analysed ${tc} game${k === 1 ? "" : "s"}` }),
-    el("span", { className: "meta", textContent: all.length > k ? `the latest ${k} of ${all.length}` : "" }));
+    el("span", { className: "meta", textContent: all.length > k ? `The latest ${k} of ${all.length}` : "" }));
   const body = el("div", { className: "body" });
 
   body.append(el("div", { className: "headline" }, levelPhrase(across.level, across.z),

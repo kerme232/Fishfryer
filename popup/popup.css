@@ -48,9 +48,9 @@ button, input { font: inherit; color: inherit; margin: 0; }
 
 .sec {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  font-size: 10px; letter-spacing: .06em; color: var(--faint);
+  font-size: 12px; font-weight: 600; color: var(--faint);
 }
-.sec .meta { font-size: 10px; display: flex; align-items: center; gap: 6px; min-height: 16px; }
+.sec .meta { font-size: 12px; font-weight: 400; display: flex; align-items: center; gap: 6px; min-height: 16px; }
 
 /* ---- the game in the active tab ------------------------------------------------------------- */
 
