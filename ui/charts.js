@@ -11,6 +11,8 @@ const COLOR = {
   only: "#e76624", // --only: only one move kept the balance
   shift: "#00a888", // --shift: a sudden lasting improvement
   freeze: "#9d7cf0", // --freeze: a long think
+  mistake: "#f45a4f", // --mistake-fill: mistakes and blunders
+  inacc: "#fbb315", // --inacc-fill: inaccuracies
   grid: "#3d3936", // --rule
   axis: "#4f4a45", // --edge
   ink: "#f7f3ee", // --text
@@ -160,13 +162,14 @@ export function lossChart(container, { moves, refs = [], shift = null, cap = 300
       svg.append(svgEl("text", { x: x0 + 4, y: m.top + 9, class: "axis-note", fill: COLOR.shift }, `Shift from move ${shift.moveNumber}`));
     }
 
-    // One square-cornered column per move, coloured as in the Theater's track. Priority: only,
-    // shift, counted, not counted.
+    // One square-cornered column per move, coloured as in the Theater's track. Priority: a
+    // mistake or blunder (red), an inaccuracy (yellow), only, shift, counted, not counted.
     const marks = [];
     moves.forEach((mv, i) => {
       const x = m.left + band * i + (band - barW) / 2;
       const kinds = mv.kinds || [];
-      const fill = kinds.includes("only") ? COLOR.only : kinds.includes("shift") ? COLOR.shift : mv.counted ? COLOR.counted : COLOR.context;
+      const fill = mv.grade === "mistake" || mv.grade === "blunder" ? COLOR.mistake : mv.grade === "inaccuracy" ? COLOR.inacc
+        : kinds.includes("only") ? COLOR.only : kinds.includes("shift") ? COLOR.shift : mv.counted ? COLOR.counted : COLOR.context;
       let node;
       if (mv.loss === null) node = svgEl("g");
       else if (mv.loss <= 0.5) node = svgEl("rect", { x, y: y(0) - 2, width: barW, height: 2 });
@@ -183,6 +186,7 @@ export function lossChart(container, { moves, refs = [], shift = null, cap = 300
         y: mv.loss === null ? y(0) : y(mv.loss),
         node,
         rows: [[`${mv.label} ${mv.san}`, kindWords(mv)], [loss, mv.counted ? "counted" : `not counted: ${mv.why}`],
+          ...(mv.gradeRow ? [mv.gradeRow] : []),
           ...(mv.best && mv.best !== mv.san ? [[mv.best, "engine's best"]] : []),
           ...(mv.spent !== null && mv.spent !== undefined ? [[`${mv.spent.toFixed(1)} s`, "time"]] : [])],
       });

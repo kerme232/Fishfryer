@@ -108,6 +108,11 @@
 .c-context { background: var(--off); }
 .c-only { background: var(--only); }
 .c-freeze { background: var(--freeze); }
+.c-mistake { background: var(--mistake-fill); }
+.c-inacc { background: var(--inacc-fill); }
+/* How many of each grade, above the chart. */
+.chartblock .grades { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0; }
+.chartblock .grades .tag + .tag { margin-left: 0; }
 
 details.tableview .tablebox { max-height: 420px; }
 
@@ -124,6 +129,11 @@ details.tableview .tablebox { max-height: 420px; }
 .dt.moves tr.k-freeze td { background: var(--freeze-tint); }
 .dt.moves tr.k-shift td { background: var(--shift-tint); }
 .dt.moves td .tag + .tag { margin-left: 4px; }
+.dt.moves td.mv .tag { margin-left: 6px; }
+/* The loss in its grade's colour, a blunder's in bold (as on the game page). */
+.dt.moves tr td.lost.gr-inaccuracy { color: var(--inacc); }
+.dt.moves tr td.lost:is(.gr-mistake, .gr-blunder) { color: var(--mistake); }
+.dt.moves tr td.lost.gr-blunder { font-weight: 700; }
 
 /* ---- charts (ui/charts.js) ---------------------------------------------------------------- */
 
