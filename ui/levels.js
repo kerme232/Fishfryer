@@ -1,5 +1,5 @@
-// The square level tags shared by the Replay Theater and the toolbar popup. They describe
-// how one player's numbers compare with their rating; they are not verdicts.
+// The square level tags used by the Replay Theater and the toolbar popup. They say how one
+// player's numbers compare with their rating. They aren't verdicts.
 
 import { MIN_MOVES, STRONG_RATING } from "../forensics/score.js";
 
@@ -23,7 +23,7 @@ export const LEVEL_TITLE = {
   titled: "Not judged: titled players legitimately play engine-like chess",
 };
 
-// <span class="tag lvl-…">LABEL</span>, with the meaning (and z, when given) as its tooltip.
+// <span class="tag lvl-...">LABEL</span>, with the meaning (and z, if given) as its tooltip.
 export function levelTag(level, z = null) {
   const [text, cls] = LEVEL_TAG[level] || ["–", "lvl-none"];
   const n = document.createElement("span");

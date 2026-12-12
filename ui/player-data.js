@@ -1,5 +1,5 @@
 // A player's fully analysed games, read from this computer's cache and judged against
-// their rating. Shared by the player overview and the Replay Theater.
+// their rating. Used by the player overview and the Replay Theater.
 
 import { analysesFor } from "../api/cache.js";
 import { parseGame } from "../forensics/pgn.js";
@@ -12,8 +12,8 @@ const NO_BOOK = { plies: 0, opening: "" };
 
 // One analysed game seen from `user`'s side:
 // { json, game, color, book, positions, stats, assess: { w, b }, a: assess[color], depth }.
-// Both players are assessed the same way; `a` is the one the page is about.
-// titles: { "<lowercase username>": "GM", … } (titled players aren't judged).
+// Both players are assessed the same way. `a` is the one the page is about.
+// titles: { "<lowercase username>": "GM", ... } (we don't judge titled players).
 export async function buildRow({ json, positions, depth }, user, game = parseGame(json), titles = {}) {
   const color = String(game.white.name).toLowerCase() === String(user).toLowerCase() ? "w" : "b";
   const book = await bookInfo(game).catch(() => NO_BOOK);

@@ -1,19 +1,19 @@
-// FishFryer live-game guard. Runs on every chess.com page and does one thing: tell the
-// background whether a live game might be on screen. It never reads moves, never
-// touches the board and never changes the page.
+// FishFryer's live-game guard. It runs on every chess.com page and only tells the
+// background whether a live game might be on screen. It doesn't read moves, touch the
+// board or change the page.
 //
-// The rule is "if in doubt, lock":
-//   locked   a clock's time changed in the last few seconds, a clock is marked as running,
-//            or this is a play page with clocks and no sign that the game has ended
-//            (also while such a page is still loading);
+// If in doubt, we lock:
+//   locked   a clock changed in the last few seconds, a clock is marked as running, or
+//            this is a play page with clocks and no sign the game has ended (also while
+//            such a page is still loading);
 //   unlocked otherwise.
 
 (() => {
   "use strict";
   if (window.top !== window) return;
   // The background also injects this file into chess.com tabs that were open before
-  // FishFryer started. If a working copy is already here, ask it to report again now;
-  // if the copy is left over from before a reload (cut off from the extension), replace it.
+  // FishFryer started. If a working copy is already here, ask it to report again. If the
+  // copy is left over from before a reload (cut off from the extension), replace it.
   const prev = window.__fishfryerGuard;
   if (prev && typeof prev.alive === "function" && prev.alive()) {
     prev.poke();
@@ -22,7 +22,7 @@
   if (prev && typeof prev.stop === "function") prev.stop();
 
   const TICK_WINDOW_MS = 4000; // a clock that changed this recently counts as running
-  const BOOT_MS = 8000; // play pages render their clocks after load; stay locked meanwhile
+  const BOOT_MS = 8000; // play pages draw their clocks after loading; stay locked until then
   const HEARTBEAT_MS = 20000; // repeat a live report this often (the background trusts one for 3 min)
   const EVERY_MS = 500;
 
@@ -34,8 +34,8 @@
   const RESULT_TOKEN = /^\s*(?:1-0|0-1|½-½|1\/2-1\/2)\s*$/;
   const AFTER_BUTTON = /^\s*(?:game\s+review|rematch)\s*$/i;
 
-  // Live play happens on /play/…, /live…, /game/live/… and /game/<id>. Daily games
-  // (/game/daily/…) have no running clock; FishFryer never analyses an unfinished game anyway.
+  // Live games are on /play/..., /live..., /game/live/... and /game/<id>. Daily games
+  // (/game/daily/...) have no running clock, and we never analyse unfinished games anyway.
   function isPlayPath(path) {
     return /^\/(?:play|live)(?:\/|$)/i.test(path) || /^\/game\/(?:live(?:\/|$)|\d)/i.test(path);
   }
@@ -123,7 +123,7 @@
       if (!chrome.runtime || !chrome.runtime.id) throw new Error("gone");
       chrome.runtime.sendMessage(message).catch(() => {});
     } catch {
-      // The extension was reloaded or removed: this copy of the guard is orphaned.
+      // The extension was reloaded or removed, so this copy is cut off. Stop it.
       alive = false;
       clearInterval(timer);
     }
@@ -159,7 +159,7 @@
   window.__fishfryerGuard = {
     alive: () => alive && connected(),
     poke: () => {
-      sentKey = null; // forget what was sent: the next tick reports afresh
+      sentKey = null; // forget the last report so the next tick sends a fresh one
       tick();
     },
     stop: () => {
@@ -171,13 +171,13 @@
   const timer = setInterval(tick, EVERY_MS);
   tick();
   document.addEventListener("DOMContentLoaded", tick, { once: true });
-  // Leaving the page (reload, link, closing): the background keeps a live lock for a
-  // few seconds, so a reloaded game locks again before anything can start.
+  // When we leave the page (reload, link, close), the background holds a live lock for a
+  // few seconds, so a reloaded game is locked again before anything can start.
   addEventListener("pagehide", () => {
     sentKey = null;
     send({ type: "guard-leaving" });
   });
   addEventListener("pageshow", (e) => {
-    if (e.persisted) tick(); // back/forward cache brought the page back
+    if (e.persisted) tick(); // the page came back from the back/forward cache
   });
 })();

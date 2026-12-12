@@ -1,11 +1,11 @@
-/* Ban tracker: what house.css doesn't already cover. One column, at most 1180px, flush left;
-   on wider windows a hairline closes it. */
+/* Ban tracker styles that house.css doesn't cover. One column up to 1180px wide, flush left,
+   with a thin line on its right in wider windows. */
 
 .page { max-width: 1180px; }
 @media (min-width: 1181px) { .page { border-right: 1px solid var(--rule); min-height: calc(100vh - var(--top-h)); } }
 .topbar .stag.on { color: var(--text); border-color: var(--edge); }
 
-/* The check band: flush cells between hairlines, like the popup's lookup band. */
+/* The check bar: cells divided by thin lines, like the popup's lookup bar. */
 .scanbar { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--rule); }
 .scanbar > * { height: 34px; }
 .scanbar > * + * { border-left: 1px solid var(--rule); }
@@ -21,7 +21,7 @@
 .scanbar input[type="checkbox"]:checked:disabled { background-color: var(--faint); border-color: var(--faint); }
 .scanbar .check:has(input:disabled) { cursor: default; }
 
-/* The run line: the status sentence, the meter on the right. Gone when both are empty. */
+/* The run line: the status sentence, the meter on the right. Hidden when both are empty. */
 .runline { display: flex; align-items: center; gap: 16px; padding: 0 var(--gut); border-bottom: 1px solid var(--rule); min-height: 27px; }
 .runline .status { padding: 6px 0; flex: 1 1 auto; }
 .runline:has(#progress:empty):has(#meter[hidden]) { display: none; }
@@ -35,7 +35,7 @@
 #intro { border-bottom: 1px solid var(--rule); }
 #intro .say { display: block; max-width: 92ch; }
 
-/* Results: whose games, then four tiles in the Theater's form with the sample size under each. */
+/* Results: whose games, then four Theater-style tiles with the sample size under each. */
 #subject { padding: 8px var(--gut) 6px; white-space: normal; }
 #stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 #stats dd .typ { color: var(--dim); }
@@ -48,7 +48,7 @@ details.fold > summary:focus-visible { outline: 1px solid var(--text); outline-o
 details.fold > summary .count { color: var(--text); }
 details.fold[open] > summary { color: var(--text); }
 
-/* The three tables share one set of columns, so they line up whether a section is open or not. */
+/* The three tables use the same column widths, so they line up open or closed. */
 .rows { table-layout: fixed; min-width: 560px; }
 .rows col.c-games { width: 72px; }
 .rows col.c-wld { width: 96px; }
@@ -71,7 +71,7 @@ details.fold[open] > summary { color: var(--text); }
 
 .pagefoot { color: var(--dim); }
 
-/* Narrow windows: two rows in the band, two tiles per row. */
+/* Narrow windows: the check bar takes two rows, and the tiles go two per row. */
 @media (max-width: 720px) {
   .scanbar #user { flex-basis: calc(100% - 140px); }
   .scanbar .cell.period { border-left: 0; border-top: 1px solid var(--rule); flex: 1 1 auto; }

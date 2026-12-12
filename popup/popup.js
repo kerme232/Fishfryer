@@ -1,10 +1,10 @@
 // Toolbar popup: the killswitch's state, the chess.com game in the active tab, a username
-// lookup, and the last few games opened in the Replay Theater. It only opens pages: nothing
+// lookup, and the last few games opened in the Replay Theater. It only opens pages. Nothing
 // is fetched or analysed here.
 //
-// The active tab's address and title are readable because FishFryer has host access to
-// chess.com; no "tabs" permission is needed and no other site is looked at.
-// popup.html?tab=<id> reads that tab instead of the active one (used by the tests).
+// We can read the active tab's address and title because FishFryer has host access to
+// chess.com. That needs no "tabs" permission, and we don't look at any other site.
+// The tests use popup.html?tab=<id> to read that tab instead of the active one.
 
 import { LockClient } from "../shared/lock-client.js";
 import { describeLock } from "../shared/lock-core.js";
@@ -57,7 +57,7 @@ function renderStatus() {
   line.hidden = state.mode !== "locked";
   if (state.mode !== "locked") return;
   const here = !!state.tab && (state.lock.tabs || []).some((t) => t.tabId === state.tab.id);
-  // The lock is global: a game in any tab stops everything, this tab's game included.
+  // The lock covers every tab: a game in any of them stops everything, this tab's game too.
   line.textContent = `${describeLock(state.lock)}${state.tab && !here && state.lock.tabs && state.lock.tabs.length ? " Everything stays off until it ends, in every tab." : ""}`;
 }
 
@@ -70,8 +70,8 @@ async function activeTab() {
   return tab || null;
 }
 
-// Whose side to open: your opponent when one of the players is you, else the player whose
-// archive the game was opened from (?username=), else White.
+// Whose side to open: your opponent if you're one of the players, otherwise the player whose
+// archive the game came from (?username=), otherwise White.
 function pickSide() {
   const { white, black } = state.players;
   const w = white.name.toLowerCase();
@@ -169,8 +169,8 @@ function renderRecent() {
 
 // ---- other pages ----------------------------------------------------------------------------------
 
-// The username box fills in the ban tracker and the analysis page; they save it themselves
-// when used. The overview opens on its list of players.
+// The ban tracker and the analysis page get the typed username and save it themselves once
+// used. The overview opens on its list of players.
 function openTool(page, withUser = true) {
   const user = typed();
   go(pageUrl(page, withUser && validUsername(user) ? { user } : null));

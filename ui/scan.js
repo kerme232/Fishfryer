@@ -1,30 +1,30 @@
-// Archive scanner for the Replay Theater: a player's latest finished games from chess.com's
-// monthly archives, each analysed once with the same engine as the analysis page.
+// Archive scanner for the Replay Theater: finds a player's latest finished games in
+// chess.com's monthly archives and analyses each once, with the analysis page's engine.
 //
-// Monthly archives only ever hold finished games. A game that already has a complete
-// analysis by the current engine, at least as deep as asked, is reused as it is. Analysis
-// waits out the killswitch like everywhere else (engine/analyse.js) and is saved as it goes,
-// so a scan stopped by a live game, or by closing the page, carries on where it left off.
+// Monthly archives only hold finished games. If a game already has a complete analysis by
+// the current engine, at least as deep as asked, we reuse it. Analysis waits out the
+// killswitch like everywhere else (engine/analyse.js) and is saved as it goes, so a scan cut
+// short by a live game or a closed page picks up where it stopped.
 
 import { parseGame, positionsOf } from "../forensics/pgn.js";
 import { analyseGame, DEPTHS } from "../engine/analyse.js";
 import { ENGINE_ID } from "../engine/uci.js";
 import { analysisKey, analysedGame, getAnalysis, putAnalysis } from "../api/cache.js";
 
-// A scan reads one time class (the player's most played, unless another is picked), so that
-// the games can be taken together: what's typical differs between bullet and rapid.
+// A scan reads one time class (the player's most played, unless you pick another) so the
+// games can be pooled: what's typical differs between bullet and rapid.
 export const SCAN_GAMES = 30;
 export const SCAN_CLASSES = ["bullet", "blitz", "rapid", "daily"];
 export const SCAN_DEPTH = DEPTHS.quick; // 30 games: the quickest of the full engine's depths
 export const INSPECT_DEPTH = DEPTHS.standard; // one game, opened from the popup
-export const MAX_MONTHS = 24; // never walk back further than this looking for games
+export const MAX_MONTHS = 24; // never look further back than this for games
 
 const standard = (g) => !!g && typeof g.pgn === "string" && (g.rules || "chess") === "chess";
 
 // archives: monthly archive URLs, oldest first (as chess.com lists them).
-// month(url): that month's games. Returns up to `count` standard games, newest first,
-// each as { json, game } (games that can't be read are skipped); with timeClass, only games
-// of that time class.
+// month(url): that month's games.
+// Returns up to `count` standard games, newest first, each as { json, game }, skipping any
+// we can't read. With timeClass, only games of that time class.
 export async function latestGames(archives, month, count = SCAN_GAMES, timeClass = "") {
   const out = [];
   for (const url of [...archives].reverse().slice(0, MAX_MONTHS)) {
@@ -49,9 +49,9 @@ export async function mostPlayed(archives, month, count = SCAN_GAMES) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || "";
 }
 
-// One particular game, found in a player's archive by its chess.com number (see
-// shared/recent.js gameRefOf), newest months first, at most `months` of them. Returns
-// { json, game } or null; null also when it's there but isn't a finished standard game.
+// Finds one game in a player's archive by its chess.com number (see shared/recent.js
+// gameRefOf), looking at most `months` months back, newest first. Returns { json, game },
+// or null if it isn't there or isn't a finished standard game.
 export const INSPECT_MONTHS = 3;
 export async function findGame(archives, month, ref, months = INSPECT_MONTHS) {
   for (const url of [...archives].reverse().slice(0, months)) {
@@ -69,8 +69,8 @@ export async function findGame(archives, month, ref, months = INSPECT_MONTHS) {
   return null;
 }
 
-// One game, analysed at `depth` (or read back if it already was, at least that deep).
-// onProgress(done, total) as positions finish. Returns { json, game, positions, depth, cached }.
+// Analyses one game at `depth`, or reads it back if it was already done at least that deep.
+// onProgress(done, total) runs as positions finish. Returns { json, game, positions, depth, cached }.
 export async function analyseOne({ json, game }, { engine, lock, signal, onProgress, depth = SCAN_DEPTH } = {}) {
   const done = await analysedGame(game.id).catch(() => null);
   if (done && done.depth >= depth) return { json: done.analysis.game, game, positions: done.analysis.positions, depth: done.depth, cached: true };

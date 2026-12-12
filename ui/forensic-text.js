@@ -1,11 +1,11 @@
-// Plain-text forms of the advanced numbers, shared by the Replay Theater, the game page and the
-// player overview: the combined z, how rare it is among ordinary players, the performance
-// rating and the clock entropy.
+// Turns the advanced numbers into text for the Replay Theater, the game page and the player
+// overview: the combined z, how rare it is among ordinary players, the performance rating
+// and the clock entropy.
 
 import { IPR_MIN, IPR_MAX } from "../forensics/score.js";
 
-// A performance rating is shown as a number only when its range is at most this wide: one
-// game, even a few, fit almost any rating (docs/calibration.md).
+// We only show a performance rating as a number when its range is at most this wide. One
+// game, or even a few, fit almost any rating (docs/calibration.md).
 export const IPR_SHOW_WIDTH = 1000;
 
 const MINUS = "−";
@@ -38,7 +38,7 @@ export function rarityShort(n) {
   return rarityText(n);
 }
 
-// { value, range, narrow }: "1650" with "1400–1900", or "2400+" / "<200" at the ends;
+// { value, range, narrow }: "1650" with "1400–1900", or "2400+" / "<200" at the ends.
 // narrow is false when the range is too wide to mean much (IPR_SHOW_WIDTH).
 export function iprText(ipr) {
   if (!ipr) return { value: "–", range: "", narrow: false };
@@ -52,9 +52,9 @@ export function iprText(ipr) {
 export const bits = (spread) => (spread === null || spread === undefined || !(spread > 0) ? null : Math.log2(spread * Math.sqrt(2 * Math.PI * Math.E)));
 export const bitsText = (b) => (b === null || b === undefined || !Number.isFinite(b) ? "–" : b.toFixed(2));
 
-// Move-time variety can be below zero: the bits are a logarithm, so when the move times barely
-// vary the number drops under 0. Correct, but it reads like a mistake, so below EVEN_BITS the
-// number comes with words, the same on every screen that shows it.
+// Move-time variety is a logarithm, so it drops below zero when the move times barely vary.
+// That's correct but looks like a bug, so below EVEN_BITS we add a few words to the number,
+// the same on every screen.
 export const EVEN_BITS = 0.5;
 export const bitsWords = (b) => (b !== null && b !== undefined && Number.isFinite(b) && b < EVEN_BITS ? "very even move times" : "");
 export const BITS_TITLE = "Move-time variety is a logarithm, so it can go below zero: the more alike the move times, the lower it goes. "

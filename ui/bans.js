@@ -1,6 +1,6 @@
-// Ban tracker: reads a player's finished games from chess.com's public API, then looks up each
-// opponent's account status. Nothing is read from chess.com while a live game is on screen: a
-// check waits, says so, and carries on by itself once the game is over.
+// Ban tracker: reads a player's finished games from chess.com's public API, then looks up
+// each opponent's account status. While a live game is on screen we read nothing from
+// chess.com. A running check pauses, says so, and carries on by itself once the game is over.
 
 import * as api from "../api/chesscom.js";
 import { LockClient } from "../shared/lock-client.js";
@@ -13,9 +13,9 @@ import { el, lockReason } from "./verdict.js";
 
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
-api.useLock(lock); // every chess.com request waits for, and is cancelled by, the live-game lock
+api.useLock(lock); // chess.com requests wait out the live-game lock and are cancelled if it comes on
 
-// The check in progress (or the last one): { controller, user, months, ratedOnly, phase,
+// The running check, or the last one: { controller, user, months, ratedOnly, phase,
 // done, total, games, statuses, cache, fetched, cached, unsaved, lookupMs, timed, label }.
 // phase: "archives", "months", "opponents", then "done", "stopped" or "failed".
 let run = null;
@@ -31,8 +31,8 @@ const day = (seconds) => (seconds ? new Date(seconds * 1000).toLocaleDateString(
 const monthShort = (index) => new Date(Date.UTC(Math.floor(index / 12), index % 12, 1)).toLocaleString("en-US", { month: "short", timeZone: "UTC" });
 const monthYear = (index) => `${monthShort(index)} ${Math.floor(index / 12)}`;
 
-// "This month · Dec 2026", "3 months · Oct–Dec 2026", "All time": the calendar months
-// pickArchives (shared/bans-core.js) reads, this one included.
+// "This month · Dec 2026", "3 months · Oct–Dec 2026", "All time". These are the calendar
+// months pickArchives (shared/bans-core.js) reads, counting this one.
 function periodLabel(months, now = new Date()) {
   if (!months) return "All time";
   const end = now.getUTCFullYear() * 12 + now.getUTCMonth();
@@ -46,7 +46,7 @@ function periodLabel(months, now = new Date()) {
 const periodWords = (months) => (months === 1 ? "this month" : `the last ${months} months`);
 const periodShort = (months) => (!months ? "all time" : months === 1 ? "this month" : `${months} months`);
 
-// All time: the months the archive covers, from its oldest and newest month.
+// For all time: the months the archive covers, from its oldest to its newest.
 function archiveSpan(urls) {
   const ms = urls.map(monthOf).filter(Boolean).map((m) => m.year * 12 + m.month - 1);
   if (!ms.length) return "";
@@ -61,7 +61,7 @@ lock.onChange((l) => {
   showLock(l);
   stateTag();
   if (running()) {
-    if (l.locked) run.lockOn++; // a lookup that waited for the lock says nothing about how long the rest will take
+    if (l.locked) run.lockOn++; // a lookup that waited on the lock is left out of the time estimate
     paint();
     if (!l.pending) announce(l.locked ? "Paused: nothing is read from chess.com while a live game is on screen." : "Check resumed.");
   }
@@ -77,7 +77,7 @@ function showLock(l = lock.lock) {
   $("lockText").textContent = `${lockReason(l)} ${tail}`;
 }
 
-// The status tag in the top bar, as the popup's: the lock first, then what the page is doing.
+// The status tag in the top bar, like the popup's: the lock first, then what the page is doing.
 function stateTag() {
   const tag = $("state");
   const l = lock.lock;
@@ -96,7 +96,7 @@ function stateTag() {
 // ---- the run line: one sentence, the meter, and a few announcements ------------------------
 
 // About how long is left, once there's enough to go on: the average time per lookup so far
-// (lookups made while the lock was on are left out), times the opponents left.
+// (leaving out any made while the lock was on) times the opponents left.
 function eta(r) {
   if (r.timed < 10) return "";
   const left = r.total - r.done;
@@ -117,7 +117,7 @@ function pausedText(r) {
   return `Paused${at}: ${why}. The check carries on by itself ${when}.`;
 }
 
-// The line, the meter and the tag for the check in progress.
+// Draws the line, the meter and the tag for the running check.
 function paint() {
   const r = run;
   if (!r) return;
@@ -179,8 +179,8 @@ function invalid(text) {
   $("user").focus();
 }
 
-// The player's name and choices are saved as they are checked: the ban tracker is about
-// "your opponents", so the name checked here is taken as yours (the popup shows it).
+// We save the name and settings each time a check starts. The ban tracker is about "your
+// opponents", so we take the name checked here to be yours (the popup shows it).
 function start() {
   const user = $("user").value.trim();
   if (!user) return invalid("Type a chess.com username first.");
@@ -219,7 +219,7 @@ function start() {
       ? (during ? `Stopped after ${r.done} of ${plural(r.total, "opponent")}. The tables show ${r.done === 1 ? "that one" : `those ${r.done}`}.` : "Stopped.")
       : (during ? `Stopped by an error after ${r.done} of ${plural(r.total, "opponent")}.` : ""));
   }).finally(() => {
-    // Lookups made so far are kept, however the check ended.
+    // Save the lookups made so far, however the check ended.
     if (r.cache && r.unsaved) chrome.storage.local.set({ statusCache: r.cache });
   });
 }
@@ -280,7 +280,7 @@ async function check(r) {
   }
   r.games = games;
 
-  // Opponents lost to most are checked first, then the most recent.
+  // Order: the opponents the player lost to most, then the most recent.
   const byOpp = new Map();
   for (const g of games) {
     const o = byOpp.get(g.key) || { key: g.key, name: g.opp, loss: 0, last: 0 };
@@ -318,8 +318,8 @@ async function check(r) {
       }
     }
     r.done++;
-    // The counts after every opponent; the tables only when someone joins one, so focus
-    // inside a table isn't lost to a redraw.
+    // Update the counts after every opponent. Redraw the tables only when someone joins one,
+    // so focus inside a table isn't lost.
     render(r, r.statuses[opp.key] !== "active");
     paint();
   }
@@ -327,7 +327,7 @@ async function check(r) {
 
 // ---- the results ---------------------------------------------------------------------------
 
-// The newest standard-chess game against each opponent: the analysis page reads only those.
+// The newest standard chess game against each opponent. The analysis page only reads those.
 function lastStandard(games) {
   const out = new Map();
   for (const g of games) {
@@ -364,8 +364,8 @@ function fillTable(table, rows, r, { link = true } = {}) {
   }));
 }
 
-// Tiles, notes and (with tables) the three lists, from the statuses known so far. Returns
-// the totals.
+// Draws the tiles, notes and (if `tables`) the three lists from the statuses known so far.
+// Returns the totals.
 function render(r, tables) {
   const summary = summarize(r.games, r.statuses);
   const t = summary.totals;

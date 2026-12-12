@@ -1,12 +1,12 @@
 // The toolbar icon shows whether FishFryer is locked: full colour normally, a dimmed grey
-// copy with a small padlock while a live game is on screen in any tab. Nothing is drawn
-// over the icon (no badge). The tooltip says the same in words.
+// copy with a small padlock while a live game is on screen in any tab. There's no badge on
+// top. The tooltip says the same in words.
 //
-// Each state comes at 16 and 32 pixels. Chrome shows the 16 px image pixel for pixel on
-// screens at 100% and the 32 px one at 200%; at 125% to 175% it shrinks the 32 px one. It
-// never uses other sizes (checked in its toolbar), so there are none. With only one image
-// it would have to resize it at 100% or 200% too, which blurs the padlock. The paths start
-// with "/" so they are read from the extension's root, not the service worker's folder.
+// Each state comes in 16 and 32 px. Chrome shows the 16 px image pixel for pixel on screens
+// at 100%, the 32 px one at 200%, and shrinks the 32 px one at 125% to 175%. We checked its
+// toolbar: it never uses other sizes, so we ship none. With a single image Chrome would
+// resize it at 100% or 200% too, and the padlock would blur. Paths start with "/" so they're
+// read from the extension's root, not the service worker's folder.
 // scripts/build-icons.js makes the images.
 
 export const ICONS = {
@@ -21,14 +21,14 @@ export const TITLES = {
 
 export const iconFor = (lock) => (lock && lock.locked ? "locked" : "active");
 
-// Returns show(state). Chrome loads a setIcon call's images before it swaps them, so two
-// calls made close together could finish in either order and leave the wrong icon up.
-// show() sends one call at a time and always ends on the state asked for last; a state
-// already showing is not sent again (a restarted worker sends it once more, which is
-// harmless). After a call fails, the next show() tries again. onShown(state) runs each
-// time Chrome has taken a new icon; onError(err, state) when something was refused.
-// show() never throws: it runs while the lock is being worked out, and a picture must
-// not get in the way of that.
+// Returns show(state). Chrome loads a setIcon call's images before swapping them, so two
+// calls close together could finish in either order and leave the wrong icon up. show()
+// sends one call at a time and always ends on the last state asked for. It skips a state
+// that's already showing (a restarted worker sends it once more, which is harmless). If a
+// call fails, the next show() tries again. onShown(state) runs each time Chrome takes a new
+// icon, and onError(err, state) when Chrome refuses something.
+// show() never throws: it runs while the lock is being worked out, and an icon must never
+// get in the way of that.
 export function toolbarSwitcher(action, { onShown = () => {}, onError = () => {} } = {}) {
   let wanted = null;
   let shown = null;

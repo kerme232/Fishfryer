@@ -1,10 +1,10 @@
-// Three tracks under the board, all on the same x axis (ply 0 … n):
-//   EVAL   the engine's evaluation after each move, as White's winning chance: area above the
-//          midline when White is better, below when Black is
-//   CPL    centipawns lost on each move (capped at 300); ONLY moves marked, shift windows shaded
-//   CLOCK  seconds spent on each move; freezes marked, 3–8 s plateaus bracketed
-// Clicking or dragging on any track scrubs; hovering reports the ply under the pointer.
-// The move table holds the same numbers, so this chart is never the only way to read them.
+// Three tracks under the board, sharing one x axis (ply 0 to n):
+//   EVAL   the engine's evaluation after each move as White's winning chance, shaded above
+//          the midline when White is better, below when Black is
+//   CPL    centipawns lost on each move (capped at 300), ONLY moves marked, shift windows shaded
+//   CLOCK  seconds spent on each move, freezes marked, 3 to 8 s plateaus bracketed
+// Click or drag on any track to scrub. Hovering reports the ply under the pointer.
+// The move table has the same numbers, so this chart is never the only way to read them.
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -20,7 +20,7 @@ export const COLORS = {
   evalLine: "#a1a1aa",
   rule: "#27272a",
   axis: "#3f3f46",
-  text: "#8a8a93", // --faint (ui/tokens.css): track names, keys and scales are read
+  text: "#8a8a93", // --faint (ui/tokens.css): track names, keys and scales must stay readable
   cursor: "#e4e4e7",
   hover: "#71717a",
 };
@@ -66,8 +66,8 @@ export class Telemetry {
 
   // data: {
   //   n: plies,
-  //   evals: White's win chance 0–100 after each ply (index 0 = start), null when unknown,
-  //   moves: [{ ply, loss, spent, counted, kinds: [] }] for plies 1…n,
+  //   evals: White's win chance (0 to 100) after each ply (index 0 = start), null when unknown,
+  //   moves: [{ ply, loss, spent, counted, kinds: [] }] for plies 1 to n,
   //   windows: [{ fromPly, toPly, plies }], plateaus: [{ fromPly, toPly, plies }],
   //   freezeAt: seconds or null (null: no clocks)
   // }

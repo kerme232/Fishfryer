@@ -1,6 +1,6 @@
-/* Player overview: what house.css doesn't already cover. */
+/* Player overview styles that house.css doesn't cover. */
 
-/* The top bar stays while a live game is on screen; the lock box covers the rest. */
+/* While a live game is on screen the top bar stays and the lock box covers the rest. */
 #lock { top: var(--top-h); }
 
 /* ---- side pane: the players analysed on this computer ------------------------------------- */
@@ -171,9 +171,9 @@ details.tableview .tablebox { max-height: 420px; border-top: 1px solid var(--rul
   .defs dd + dt { margin-top: 8px; }
 }
 
-/* A narrower window: the games table still fits beside the side pane. The heads wrap, the
-   typical values go under their numbers and long names are cut short (the full name is in the
-   row's tooltip). */
+/* Narrower windows: the games table still fits beside the side pane. Headings wrap, typical
+   values move under their numbers, and long names are cut short (the row's tooltip has the
+   full name). */
 @media (max-width: 1100px) {
   #games th { white-space: normal; vertical-align: bottom; }
   #games td { padding-left: 4px; padding-right: 4px; }

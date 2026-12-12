@@ -1,8 +1,8 @@
-/* Toolbar popup, in the Replay Theater's terminal style: 320px wide, hairline dividers
-   instead of boxes, corners of 2px at most, no shadows, no gradients, no pills; status,
-   ratings and game numbers in a monospaced font with tabular figures. */
+/* Toolbar popup, in the Replay Theater's terminal style: 320px wide, thin dividers instead
+   of boxes, corners of 2px at most, and no shadows, gradients or pills. Status, ratings and
+   game numbers use a monospaced font with even-width digits. */
 
-/* Colours and fonts: ui/tokens.css (shared with the Replay Theater and the analysis pages). */
+/* Colours and fonts: ui/tokens.css, shared with the Replay Theater and the analysis pages. */
 :root { font: 12px/1.35 var(--sans); }
 
 * { box-sizing: border-box; }
@@ -108,7 +108,7 @@ button.primary:disabled { background: transparent; border-color: var(--rule); co
 .r:disabled:hover { background: transparent; border-left-color: transparent; }
 .empty { margin: 0; padding: 4px 12px 10px; color: var(--dim); font-size: 11px; border-bottom: 1px solid var(--rule); }
 
-/* Square level tags, as in the theater: a label always, colour only on the edge. */
+/* Square level tags, as in the Theater: always a label, and colour only on the edge. */
 .tag {
   display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: .03em; line-height: 14px; white-space: nowrap;
   padding: 0 4px; border: 1px solid var(--edge); border-radius: 2px; color: var(--dim);

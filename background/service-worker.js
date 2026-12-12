@@ -1,9 +1,9 @@
-// FishFryer background: the killswitch's single source of truth.
+// FishFryer's background worker. It alone decides whether the killswitch is on.
 //
-// content/live-guard.js reports from every chess.com tab. This worker keeps those
-// reports in chrome.storage.session (so they survive the worker being put to sleep),
-// works out whether FishFryer is locked, and tells every open FishFryer page. Pages
-// check with "get-lock" before any work and stop the moment a "lock" message arrives.
+// content/live-guard.js reports from every chess.com tab. We keep those reports in
+// chrome.storage.session so they survive Chrome putting the worker to sleep, work out
+// whether FishFryer is locked, and tell every open FishFryer page. Pages ask with
+// "get-lock" before doing anything and stop as soon as a "lock" message arrives.
 // The toolbar icon shows the lock too: grey with a padlock while locked.
 
 import { computeLock, prune, nextExpiry, markNavigating, sameLock, CHECK_MS } from "../shared/lock-core.js";
@@ -12,7 +12,7 @@ import { iconFor, toolbarSwitcher } from "./toolbar-icon.js";
 const CHESS_URL = /^https:\/\/(?:www\.)?chess\.com\//;
 const CHESS_TABS = ["https://www.chess.com/*", "https://chess.com/*"];
 
-// Reports can arrive together; read-modify-write one at a time.
+// Reports can arrive at the same moment, so we read, change and save them one at a time.
 let queue = Promise.resolve();
 function serial(fn) {
   const run = queue.then(fn);
@@ -48,14 +48,14 @@ async function saveTabs(tabs) {
     showOnToolbar(iconFor(lock));
     return lock;
   } catch (err) {
-    // The lock couldn't be worked out. Pages treat that as locked, and so does the icon.
+    // We couldn't work out the lock. Pages treat that as locked, and so does the icon.
     showOnToolbar("locked");
     throw err;
   }
 }
 
-// Full-colour icon, or the grey one with a padlock (background/toolbar-icon.js). Which one
-// Chrome has taken last is noted in storage.session, where the tests read it.
+// Full-colour icon, or grey with a padlock (background/toolbar-icon.js). We note the one
+// Chrome took last in storage.session, where the tests read it.
 const showOnToolbar = toolbarSwitcher(chrome.action, {
   onShown: (state) => chrome.storage.session.set({ toolbarIcon: state }),
   onError: (err, state) => console.warn(`FishFryer: the toolbar could not show "${state}":`, err),
@@ -91,7 +91,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === "get-lock") {
     serial(async () => saveTabs(await loadTabs())).then(sendResponse, () => {
-      sendResponse({ locked: true, tabs: [], error: true }); // fail closed
+      sendResponse({ locked: true, tabs: [], error: true }); // on error, say locked
       showOnToolbar("locked");
     });
     return true;
@@ -107,8 +107,8 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   });
 });
 
-// A tab that reported a live game is loading something else. Its new page reports
-// within a second if it is still a chess.com page; otherwise the lock lapses shortly.
+// A tab with a live game is loading a new page. If it's still on chess.com, the new page
+// reports within a second. If not, the lock runs out shortly.
 chrome.tabs.onUpdated.addListener((tabId, info) => {
   if (info.status !== "loading") return;
   serial(async () => {
@@ -118,11 +118,11 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
   });
 });
 
-// chess.com tabs that were already open when FishFryer started (installed, updated,
-// reloaded or switched back on) have no guard: Chrome only adds content scripts to pages
-// that load afterwards. So, once per start (storage.session is empty after each of
-// those), lock on every such tab for CHECK_MS and put the guard into it. The guard
-// reports within a second and replaces the "checking" entry with its own answer.
+// chess.com tabs that were open before FishFryer started (installed, updated, reloaded or
+// switched back on) have no guard, because Chrome only adds content scripts to pages that
+// load later. So once per start (storage.session is empty after each of those) we lock on
+// every such tab for CHECK_MS and inject the guard. It reports within a second and
+// replaces the "checking" entry with its own answer.
 async function sweepOpenTabs() {
   const found = await serial(async () => {
     const { swept } = await chrome.storage.session.get("swept");
@@ -155,14 +155,14 @@ async function sweepOpenTabs() {
 
 chrome.runtime.onInstalled.addListener(() => {
   sweepOpenTabs();
-  // Versions before 0.10 kept per-game summaries to adjust the typical values; the values
-  // are measured now (forensics/calibration.js), so the old summaries are just clutter.
+  // Before 0.10 we kept per-game summaries to tune the typical values. Those values are
+  // measured now (forensics/calibration.js), so the old summaries can go.
   chrome.storage.local.remove("baseline").catch(() => {});
 });
 chrome.runtime.onStartup.addListener(() => sweepOpenTabs());
 sweepOpenTabs();
 
-// Each time the worker starts: forget tabs that no longer exist.
+// Each time the worker starts, forget tabs that have since closed.
 serial(async () => {
   const tabs = await loadTabs();
   for (const id of Object.keys(tabs)) {

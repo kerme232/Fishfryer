@@ -1,5 +1,5 @@
-// Plain-language notes about where the typical values come from and how often the levels
-// come up for honest players: read from forensics/calibration.js, so they always match the
+// Plain-language notes on where the typical values come from and how often honest players
+// reach each level. They're built from forensics/calibration.js, so they always match the
 // numbers in use.
 
 import { CALIBRATION } from "../forensics/calibration.js";
@@ -16,7 +16,7 @@ export function oneIn(pct) {
   return `about 1 in ${n >= 100 ? thousands(Math.round(n / 10) * 10) : Math.round(n)}`;
 }
 
-// Under a player's numbers: what "typical" is based on.
+// Shown under a player's numbers: what "typical" is based on.
 export function baselineNote(timeClass) {
   if (!C.measured) return "Typical values are FishFryer's rough estimates.";
   const own = C.sample.byTimeClass[timeClass];
@@ -27,8 +27,8 @@ export function baselineNote(timeClass) {
   return `${base}, analysed by Stockfish 19 at depth ${C.depth}.${byPosition() && own ? " Each move is compared with how often players of this rating find the engine's move in positions like it." : ""}`;
 }
 
-// Whether the typical values come from each position (the per-move model) or from the rating
-// alone.
+// Whether the typical values come from each position (the per-move model), not just the
+// rating.
 export const byPosition = () => !!(C.moves && C.moves.top && Object.keys(C.moves.top).length);
 
 // What a player's numbers are compared with, for help texts.
@@ -38,8 +38,8 @@ export function basisText() {
     : "what's typical at their rating and time control";
 }
 
-// How much engine use shows: honest players' games with a share of their moves swapped for
-// the engine's first choice, as measured.
+// How visible engine use is, as measured on honest players' games with some of their moves
+// swapped for the engine's first choice.
 export function engineShareText() {
   const e = C.measured && C.rates && C.rates.engineShare;
   const at = (k, part) => e && e[k] && e[k][part] && e[k][part].unusualOrMore;
@@ -59,9 +59,9 @@ export function honestRatesText(pooled = false) {
     + `“very unusual” ${oneIn(r.veryUnusual)} (${r.veryUnusual}%).`;
 }
 
-// How often an ordinary player's game (or games taken together) comes out at each level: the
-// measured rates once the calibration has them, otherwise what the bell curve the levels are
-// built on says (z 2 and z 3), marked as a rough estimate. Never a made-up figure.
+// How often an ordinary player's game (or set of games) reaches each level: the measured
+// rates once the calibration has them, else what the bell curve behind the levels says
+// (z 2 and z 3), labelled a rough estimate. Never a made-up figure.
 export function levelRatesText(pooled = false) {
   const measured = honestRatesText(pooled);
   if (measured) return measured;

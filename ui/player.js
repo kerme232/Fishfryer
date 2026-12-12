@@ -1,9 +1,9 @@
 // Player overview: every game analysed on this computer for one player, compared with their
-// rating. The games of one time control are taken together, as in the Replay Theater (what's
-// typical differs between bullet and rapid, and the two screens must agree), and one game at a
+// rating. We pool the games of one time control, as the Replay Theater does, because what's
+// typical differs between bullet and rapid and the two screens must agree. One game at a
 // time gets charts.
 //
-// It reads saved analyses only; the one thing it asks chess.com for is the account's status.
+// It only reads saved analyses. The one thing it asks chess.com for is the account's status.
 // While a live game is on screen it shows nothing at all.
 
 import * as api from "../api/chesscom.js";
@@ -26,7 +26,7 @@ import { basisText, honestRatesText, engineShareText, levelRatesText } from "./c
 
 const $ = (id) => document.getElementById(id);
 const lock = new LockClient();
-api.useLock(lock); // every chess.com request waits for, and is cancelled by, the live-game lock
+api.useLock(lock); // chess.com requests wait out the live-game lock and are cancelled if it comes on
 
 // self: the username typed in on the analysis page, ban tracker or popup ("you").
 // rows: every analysed game of the player, newest first. tc: the time control shown.
@@ -136,7 +136,7 @@ async function showPlayer(user, focusId) {
   $("replayAll").href = `theater.html?${new URLSearchParams({ user: name })}`;
   document.title = `FishFryer · Player overview · ${name}`;
 
-  // Time controls, most played first (a tie goes to the one with the newest game, as in the Theater).
+  // Time controls, most played first. Ties go to the one with the newest game, as in the Theater.
   const counts = new Map();
   for (const r of rows) counts.set(classOf(r), (counts.get(classOf(r)) || 0) + 1);
   const classes = [...counts.entries()].sort((x, y) => y[1] - x[1]);
@@ -170,8 +170,8 @@ function classTabs(classes) {
   }));
 }
 
-// One time control: the newest SCAN_GAMES of it are taken together, the same games the Replay
-// Theater takes together, so the two screens give the same player the same level.
+// Shows one time control. We pool its newest SCAN_GAMES games, the same ones the Replay
+// Theater pools, so both screens give a player the same level.
 function showClass(tc, focus) {
   state.tc = tc;
   for (const b of $("classes").querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.tc === tc));
@@ -356,7 +356,7 @@ function showDetail(row, { keyboard = false, reveal = false } = {}) {
     if (top > window.innerHeight) $("detail").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
   if (reveal) {
-    // Keep the picked row in view inside a capped table, without moving the page.
+    // Scroll the capped table so the picked row is in view, without moving the page.
     const tr = [...$("games").tBodies[0].rows].find((t) => t.dataset.id === row.game.id);
     const box = $("gamesBox");
     if (tr && box.classList.contains("long")) {
@@ -389,8 +389,8 @@ function detailStats(row) {
   $("detailStats").replaceChildren(...parts);
 }
 
-// The player's moves in this game, with what the Replay Theater marks on each (ONLY, FREEZE,
-// SHIFT: forensics/moments.js, worked out once per game).
+// The player's moves in this game, with the Replay Theater's marks on each (ONLY, FREEZE and
+// SHIFT from forensics/moments.js, worked out once per game).
 function movesOf(row) {
   const { stats, color } = row;
   if (!row.anom) row.anom = anomalies(stats, row.assess);
