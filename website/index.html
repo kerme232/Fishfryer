@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FishFryer · Post-game fair-play statistics for chess.com</title>
+  <meta name="description" content="FishFryer is a free, open-source Chrome extension that runs Stockfish locally on finished chess.com games and finds mid-game shifts that full-game accuracy averages hide. Statistics, not verdicts.">
+  <meta name="theme-color" content="#09090b">
+  <meta property="og:title" content="FishFryer · Post-game fair-play statistics">
+  <meta property="og:description" content="Stockfish in your browser, on finished games only. Finds the move where play suddenly and lastingly improves.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fishfryer.org/">
+  <meta property="og:image" content="https://fishfryer.org/logo.png">
+  <link rel="canonical" href="https://fishfryer.org/">
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="preload" href="fonts/Inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/JetBrainsMono-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <style>
+    /* Hero */
+    .hero { text-align: center; padding: 88px 0 40px; }
+    .hero h1 { font-size: clamp(36px, 6.2vw, 66px); line-height: 1.04; max-width: 15.5em; margin: 0 auto; text-wrap: balance; }
+    .hero h1 em { font-style: normal; color: var(--accent-ink); display: block; }
+    .hero .lede { font-size: clamp(16px, 1.9vw, 18.5px); line-height: 1.6; max-width: 40em; margin: 22px auto 0; text-wrap: pretty; }
+    .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 34px; }
+    .fine { margin-top: 16px; font: 12px/1.5 var(--mono); color: var(--faint); }
+
+    /* The demo window */
+    .frame { margin: 56px auto 0; border: 1px solid var(--line2); border-radius: 4px; background: var(--s1); overflow: hidden; text-align: left;
+             box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
+    .bar { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--s2);
+           font: 500 11px/1 var(--mono); letter-spacing: 0.08em; color: var(--dim); text-transform: uppercase; }
+    .bar .lights { display: flex; gap: 6px; }
+    .bar .lights i { width: 9px; height: 9px; border-radius: 2px; background: #2a2a2f; display: block; }
+    .bar .title { flex: 1; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar .title b { color: var(--text); font-weight: 600; }
+    .bar .live { color: var(--faint); }
+    .desk { display: grid; grid-template-columns: minmax(280px, 440px) minmax(0, 1fr); }
+    @media (max-width: 900px) { .desk { grid-template-columns: 1fr; } }
+
+    .left { padding: 18px; border-right: 1px solid var(--line); }
+    @media (max-width: 900px) { .left { border-right: 0; border-bottom: 1px solid var(--line); } }
+    .who { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font: 13px/1.3 var(--mono); color: var(--dim); padding: 0 2px 8px; }
+    .who b { color: var(--text); font-weight: 600; }
+    .who .clk { font-variant-numeric: tabular-nums; color: var(--text); border: 1px solid var(--line); padding: 3px 7px; border-radius: 2px; background: var(--bg); }
+    .who.bottom { padding: 8px 2px 0; }
+    .board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); aspect-ratio: 1; width: 100%; border: 1px solid var(--line2); user-select: none; }
+    .sq { position: relative; aspect-ratio: 1; min-width: 0; }
+    .sq.l { background: #cfd3cd; }
+    .sq.d { background: #6c7a6e; }
+    .sq.hl::before { content: ""; position: absolute; inset: 0; background: rgba(16, 185, 129, 0.42); }
+    .sq img { position: relative; display: block; width: 100%; height: 100%; }
+    .sq img[hidden] { display: none; }
+    .sq .co { position: absolute; font: 600 9px/1 var(--mono); z-index: 1; }
+    .sq .co.f { right: 3px; bottom: 2px; } .sq .co.r { left: 3px; top: 3px; }
+    .sq.l .co { color: #6c7a6e; } .sq.d .co { color: #cfd3cd; }
+    .controls { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+    .controls button { height: 32px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 2px; background: var(--s2); color: var(--text);
+                       font: 500 12px/1 var(--mono); letter-spacing: 0.02em; cursor: pointer; }
+    .controls button:hover { background: var(--s3); }
+    .controls .spike { margin-left: auto; border-color: rgba(51, 140, 237, 0.6); color: #bfdbfe; }
+    .plyno { font: 11px/1 var(--mono); color: var(--faint); margin-top: 10px; display: flex; justify-content: space-between; }
+
+    .right { display: flex; flex-direction: column; min-width: 0; }
+    .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+    @media (max-width: 1100px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tile:nth-child(n+3) { border-top: 1px solid var(--line); } .tile:nth-child(3) { border-left: 0; } }
+    .tile { padding: 12px 14px 13px; border-left: 1px solid var(--line); min-width: 0; }
+    .tile:first-child { border-left: 0; }
+    .tile dt { font: 500 10px/1 var(--mono); letter-spacing: 0.1em; color: var(--faint); text-transform: uppercase; }
+    .tile dd { margin: 8px 0 0; font: 600 21px/1.1 var(--mono); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -0.02em; }
+    .tile dd .tag { vertical-align: 3px; }
+    .tile .sub { display: block; margin-top: 6px; font: 11px/1.45 var(--mono); color: var(--dim); white-space: normal; letter-spacing: 0; }
+    .readout { padding: 10px 14px; border-bottom: 1px solid var(--line); font: 12px/1.5 var(--mono); color: var(--faint); min-height: 41px;
+               display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-variant-numeric: tabular-nums; }
+    .readout b { color: var(--text); font-weight: 600; }
+    .chart { border-bottom: 1px solid var(--line); padding: 8px 10px 4px; }
+    .chart svg { display: block; width: 100%; height: auto; cursor: crosshair; }
+    .chart text { font: 9px var(--mono); fill: var(--faint); }
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; padding: 0 4px 6px; font: 10px/1 var(--mono); color: var(--dim); letter-spacing: 0.04em; }
+    .legend i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; vertical-align: -1px; border-radius: 1px; }
+    .moves { flex: 1; min-height: 200px; max-height: 286px; overflow: auto; font: 12.5px/1 var(--mono); font-variant-numeric: tabular-nums; }
+    .moves table { width: 100%; border-collapse: collapse; }
+    .moves th { position: sticky; top: 0; background: var(--s1); text-align: left; font: 500 10px/1 var(--mono); letter-spacing: 0.1em; color: var(--faint);
+                padding: 8px 10px; border-bottom: 1px solid var(--line); z-index: 1; }
+    .moves th.n, .moves td.n { width: 38px; color: var(--faint); text-align: right; }
+    .moves td { padding: 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    .moves td.n { padding: 0 8px 0 0; }
+    .moves button { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 7px 10px; cursor: pointer;
+                    color: var(--body); border-left: 2px solid transparent; }
+    .moves button:hover { background: var(--s2); }
+    .moves button:focus-visible { outline: 1px solid var(--accent-ink); outline-offset: -1px; }
+    .moves button .t { color: var(--faint); }
+    .moves button[aria-current="true"] { background: #23232a; color: var(--text); box-shadow: inset 0 0 0 1px var(--line2); }
+    .moves button.inwin { background: rgba(0, 168, 136, 0.08); }
+    .moves button.m-freeze { border-left-color: var(--freeze); }
+    .moves button.m-freeze .t { color: #93c5fd; font-weight: 600; }
+    .moves button.m-only { border-left-color: var(--only); }
+    .moves button.bad .s { color: var(--text); font-weight: 600; }
+    .caption { margin: 14px auto 0; max-width: 760px; text-align: center; font: 12px/1.6 var(--mono); color: var(--faint); }
+
+    /* Spec strip */
+    .specs { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 4px; margin-top: 88px; background: var(--s1); }
+    .spec { padding: 22px 22px 24px; border-left: 1px solid var(--line); }
+    .spec:first-child { border-left: 0; }
+    .spec b { display: block; font: 600 20px/1.15 var(--mono); color: var(--text); letter-spacing: -0.02em; }
+    .spec span { display: block; margin-top: 8px; font-size: 13.5px; line-height: 1.5; color: var(--dim); }
+    @media (max-width: 900px) { .specs { grid-template-columns: 1fr 1fr; } .spec:nth-child(3) { border-left: 0; } .spec:nth-child(n+3) { border-top: 1px solid var(--line); } }
+    @media (max-width: 520px) { .specs { grid-template-columns: 1fr; } .spec { border-left: 0; } .spec + .spec { border-top: 1px solid var(--line); } }
+
+    /* Sections */
+    section.block { margin-top: 112px; }
+    .head { max-width: 46em; }
+    .head h2 { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.1; }
+    .head p { margin: 14px 0 0; font-size: 16.5px; color: var(--dim); }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; margin-top: 40px; }
+    @media (max-width: 900px) { .grid3 { grid-template-columns: 1fr; } }
+    .card { background: var(--s1); padding: 26px 24px 28px; display: flex; flex-direction: column; min-width: 0; }
+    .card .k { font: 500 11px/1 var(--mono); letter-spacing: 0.1em; color: var(--faint); }
+    .card h3 { font-size: 19px; line-height: 1.25; margin-top: 14px; }
+    .card p { margin: 10px 0 0; font-size: 14.5px; line-height: 1.6; color: var(--dim); }
+    .card ul { margin: 12px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--dim); }
+    .card li { padding: 6px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; }
+    .card li::before { content: "—"; color: var(--faint); font-family: var(--mono); }
+    .viz { margin-top: auto; padding-top: 22px; }
+    .viz svg { display: block; width: 100%; height: auto; }
+    .viz text { font: 9px var(--mono); fill: var(--faint); }
+    .formula { margin-top: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 2px; background: var(--bg); font: 12px/1.6 var(--mono); color: var(--body); overflow-x: auto; white-space: nowrap; }
+    .rules { margin-top: 22px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 900px) { .rules { grid-template-columns: 1fr; } }
+    .note { margin-top: 28px; padding: 16px 18px; border: 1px solid var(--line); border-left: 2px solid var(--warn); border-radius: 2px; background: var(--s1); font-size: 14.5px; color: var(--dim); max-width: 52em; }
+    .note b { color: var(--text); }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <div class="strip" role="note">
+    <div class="wrap"><span class="dot" aria-hidden="true"></span><span><b>v0.10 beta</b> · 100% client-side Stockfish 19 WASM + CUSUM forensics · finished games only</span></div>
+  </div>
+
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="FishFryer home"><img src="logo.png" alt="" width="26" height="26"><span>FISHFRYER</span></a>
+      <nav aria-label="Main">
+        <ul>
+          <li class="opt"><a class="link" href="#how">How it works</a></li>
+          <li><a class="link" href="#safeguards">Safeguards</a></li>
+          <li><a class="link" href="privacy.html">Privacy</a></li>
+          <li><a class="link" href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub ↗</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="wrap">
+      <section class="hero">
+        <p class="eyebrow">Post-game fair-play statistics for chess.com</p>
+        <h1>Smells like Stockfish? <em>Fry it.</em></h1>
+        <p class="lede">Full-game accuracy hides the mid-game engine toggle: twenty careless moves and fifteen perfect ones average out to a normal-looking game. FishFryer runs Stockfish inside Chrome on finished chess.com games, finds the move where a player's play suddenly and lastingly improves, and shows the clock freeze that so often comes right before it. Everything runs on your computer.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/kerme232/Fishfryer#install-unpacked" rel="noopener">Install Chrome Extension (Free) <span class="arr">↗</span></a>
+          <a class="btn" href="https://github.com/kerme232/Fishfryer" rel="noopener">Inspect GitHub Source</a>
+        </div>
+        <p class="fine">Free and open source · GPL-3.0 · Chrome 116+ · not affiliated with Chess.com</p>
+
+        <div class="frame" id="demo" aria-label="Interactive sample: FishFryer's Replay Theater on a made-up game">
+          <div class="bar">
+            <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="title">Case file #001 · archive audit · <b>sample game, made-up players</b></span>
+            <span class="live" id="plyTop">ply 0/0</span>
+          </div>
+          <div class="desk">
+            <div class="left">
+              <div class="who"><span><b id="nameTop"></b> <span id="ratingTop"></span></span><span class="clk" id="clkTop">10:00</span></div>
+              <div class="board" id="board" role="img" aria-label="Chess board"></div>
+              <div class="who bottom"><span><b id="nameBottom"></b> <span id="ratingBottom"></span></span><span class="clk" id="clkBottom">10:00</span></div>
+              <div class="controls">
+                <button type="button" id="prev" aria-label="Previous move">◀ Prev</button>
+                <button type="button" id="play">▶ Play</button>
+                <button type="button" id="next" aria-label="Next move">Next ▶</button>
+                <button type="button" id="spike" class="spike">Jump to spike</button>
+              </div>
+              <div class="plyno"><span>← → keys scrub · click the chart or a move</span><span id="plyText"></span></div>
+            </div>
+            <div class="right">
+              <dl class="tiles" id="tiles"></dl>
+              <div class="readout" id="readout" aria-live="polite"></div>
+              <div class="chart">
+                <div class="legend" aria-hidden="true">
+                  <span><i style="background:#d4d4d8"></i>CPL · subject</span>
+                  <span><i style="background:#52525b"></i>CPL · opponent</span>
+                  <span><i style="background:var(--shift);opacity:.5"></i>SHIFT window</span>
+                  <span><i style="background:var(--freeze)"></i>FREEZE</span>
+                  <span><i style="background:var(--only)"></i>ONLY move</span>
+                </div>
+                <svg id="chart" viewBox="0 0 640 150" role="img" aria-label="Centipawns lost and seconds per move, by move"></svg>
+              </div>
+              <div class="moves" id="moves">
+                <table><thead><tr><th class="n">#</th><th>White · subject</th><th>Black</th></tr></thead><tbody id="moveRows"></tbody></table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="caption" id="caption">A made-up rapid game. The moves were played by Stockfish with human-like mistakes, then a long think, then engine-perfect play. Every number shown is FishFryer's own output for this game.</p>
+      </section>
+
+      <div class="specs" role="list">
+        <div class="spec" role="listitem"><b>100% local WASM</b><span>Stockfish 19 runs inside the extension. Positions never leave your computer.</span></div>
+        <div class="spec" role="listitem"><b>Multi-PV 3 sharpness</b><span>Three engine lines per position. The gap between them marks only-moves and turning points.</span></div>
+        <div class="spec" role="listitem"><b>$0 backend servers</b><span>No accounts, no analytics. The only requests go to chess.com's public data API.</span></div>
+        <div class="spec" role="listitem"><b>GPL-3.0 open source</b><span>Every statistic is in the repository, with the calibration method written down.</span></div>
+      </div>
+
+      <section class="block" id="how" aria-labelledby="how-h">
+        <div class="head">
+          <p class="eyebrow">How it works</p>
+          <h2 id="how-h">Three independent signals, each compared with the player's own rating.</h2>
+          <p>Every number is measured against what a typical player of the same rating does in the same positions, in the same time control. The opening, book moves, forced moves and already-decided positions don't count.</p>
+        </div>
+        <div class="grid3">
+          <article class="card">
+            <span class="k">01 · CHANGE POINT</span>
+            <h3>CUSUM change-point test</h3>
+            <p>A cumulative-sum scan runs over each player's centipawn losses, move by move, and finds the point where play suddenly gets better and stays better. Then the moves are shuffled 999 times. If the shift is bigger than almost all the shuffles (p&nbsp;&lt;&nbsp;0.01), it isn't luck.</p>
+            <div class="formula" aria-label="Formula">S<sub>k</sub> = Σ<sub>i≤k</sub> (x<sub>i</sub> − x̄) · cut = argmax |S<sub>k</sub>|</div>
+            <ul>
+              <li>The better stretch must last 8+ telling moves at ≤ 15 cp lost</li>
+              <li>A single game's average can't hide it</li>
+            </ul>
+            <div class="viz" aria-hidden="true">
+              <svg viewBox="0 0 300 80"><g id="cusumViz"></g></svg>
+            </div>
+          </article>
+          <article class="card">
+            <span class="k">02 · SHARPNESS</span>
+            <h3>Multi-PV sharpness &amp; performance rating</h3>
+            <p>Each position is searched with three engine lines. When the best move is far ahead of the second (Δ1→2), the position was sharp. Finding the <em>only move</em> there means more than finding one of five good ones. Each move is compared with how often a player of that rating finds it.</p>
+            <ul>
+              <li>Turning points: worse or level, and one move 2+ pawns better than the rest</li>
+              <li>Performance rating (IPR): the rating at which these moves would be typical, shown only when enough games pin it down</li>
+            </ul>
+            <div class="viz" aria-hidden="true">
+              <svg viewBox="0 0 300 80">
+                <line x1="0" y1="70" x2="300" y2="70" stroke="rgba(255,255,255,.1)"/>
+                <rect x="20" y="10" width="44" height="60" fill="#d4d4d8"/><text x="20" y="6">#1</text>
+                <rect x="84" y="52" width="44" height="18" fill="#52525b"/><text x="84" y="48">#2</text>
+                <rect x="148" y="58" width="44" height="12" fill="#3f3f46"/><text x="148" y="54">#3</text>
+                <line x1="72" y1="10" x2="72" y2="52" stroke="#e76624" stroke-dasharray="3 3"/><text x="212" y="34" style="fill:#fdba74">Δ1→2 = 320 cp</text><text x="212" y="48">→ ONLY MOVE</text>
+              </svg>
+            </div>
+          </article>
+          <article class="card">
+            <span class="k">03 · CLOCK</span>
+            <h3>Clock entropy &amp; freeze detection</h3>
+            <p>People think in bursts: quick recaptures, long thinks, everything in between. FishFryer measures how varied a player's move times are, in bits, against what's typical for the rating and time control. It marks a FREEZE: 45 seconds or more, and at least 4× the player's usual time.</p>
+            <ul>
+              <li>A long think in a worse position followed by a lasting shift is reported as such</li>
+              <li>Moves made with little time left don't count</li>
+            </ul>
+            <div class="viz" aria-hidden="true">
+              <svg viewBox="0 0 300 80"><g id="clockViz"></g></svg>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="block" id="safeguards" aria-labelledby="safe-h">
+        <div class="head">
+          <p class="eyebrow">Safeguards</p>
+          <h2 id="safe-h">Built to show statistics, not to accuse anyone.</h2>
+          <p>An unusual game isn't proof. Among thousands of honest players, a few games will always look unusual by chance. FishFryer measures how often that happens on randomly chosen players and shows how rare a result is, never a verdict.</p>
+        </div>
+        <div class="grid3">
+          <article class="card">
+            <span class="k">01 · KILLSWITCH</span>
+            <h3>Hard live-game killswitch</h3>
+            <p>While a running game clock is on screen in any chess.com tab, FishFryer locks: the engine is shut down at once, mid-search, requests pause and the analysis pages show a lock. Nothing resumes until the game is over. No arrows, no hints, no evaluations of a game in progress, ever.</p>
+            <ul><li>Fails safe: if in doubt, it locks</li><li>Finished games from chess.com's archives only</li></ul>
+          </article>
+          <article class="card">
+            <span class="k">02 · VETOES</span>
+            <h3>Rating-matched baselines &amp; innocence vetoes</h3>
+            <p>A 1200 and a 2000 aren't held to the same standard: every comparison uses the player's own rating. Book moves and moves 1–12 never count. A shift is set aside when the player blundered inside it, missed a mate in one, premoved, or the opponent just gave material away.</p>
+            <ul><li>Players rated 2100+ and titled players aren't judged</li><li>Too few telling moves: no level at all</li></ul>
+          </article>
+          <article class="card">
+            <span class="k">03 · NO EXPORTS</span>
+            <h3>No exports, no automatic reports</h3>
+            <p>FishFryer never files, posts, copies or exports anything, and there's no "share" button. chess.com doesn't allow public cheating accusations. If the numbers worry you, the Report option on the player's chess.com profile goes to chess.com's Fair Play team, who have far more data.</p>
+            <ul><li>Your own games get exactly the same numbers</li><li>No tips on making play look less engine-like</li></ul>
+          </article>
+        </div>
+        <p class="note"><b>No tool has zero false alarms.</b> FishFryer can't tell you why a game looks unusual: strong preparation, a good day or a simple position can all do it. One game proves nothing. Across many games, the rarer the pattern, the more it says.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>© 2026 FishFryer contributors · <a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">GPL-3.0</a></span>
+      <nav aria-label="Footer"><a href="privacy.html">Privacy Policy</a><a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub ↗</a></nav>
+      <p class="credits">Not affiliated with or endorsed by Chess.com. Stockfish (GPL-3.0) by the Stockfish developers · mpchess pieces by Maxime Chupin (GPL-3.0) · Inter and JetBrains Mono (SIL Open Font License).</p>
+    </div>
+  </footer>
+
+  <script src="demo-data.js"></script>
+  <script src="demo.js"></script>
+</body>
+</html>

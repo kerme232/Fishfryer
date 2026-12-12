@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy · FishFryer</title>
+  <meta name="description" content="FishFryer has no servers and collects nothing. What the Chrome extension stores on your computer, what it requests from chess.com, and how it stays out of live games.">
+  <meta name="theme-color" content="#09090b">
+  <link rel="canonical" href="https://fishfryer.org/privacy.html">
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="preload" href="fonts/Inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <style>
+    .doc { max-width: 760px; margin: 0 auto; padding: 72px 0 0; }
+    .doc h1 { font-size: clamp(32px, 5vw, 46px); line-height: 1.08; }
+    .meta { margin-top: 14px; font: 12px/1.6 var(--mono); color: var(--faint); }
+    .tldr { margin-top: 36px; border: 1px solid var(--line); border-radius: 4px; background: var(--s1); }
+    .tldr div { display: grid; grid-template-columns: 190px 1fr; gap: 16px; padding: 13px 18px; border-top: 1px solid var(--line); font-size: 14.5px; }
+    .tldr div:first-child { border-top: 0; }
+    .tldr dt { font: 500 11px/1.9 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+    .tldr dd { margin: 0; color: var(--text); }
+    @media (max-width: 600px) { .tldr div { grid-template-columns: 1fr; gap: 2px; } }
+    .doc h2 { font-size: 22px; margin-top: 52px; padding-top: 22px; border-top: 1px solid var(--line); }
+    .doc h2 .n { font: 500 12px/1 var(--mono); color: var(--faint); margin-right: 10px; letter-spacing: 0.06em; vertical-align: 3px; }
+    .doc p, .doc li { font-size: 15.5px; line-height: 1.7; color: var(--body); }
+    .doc p { margin: 14px 0 0; }
+    .doc ul { margin: 14px 0 0; padding-left: 20px; }
+    .doc li { margin: 6px 0; }
+    .doc li::marker { color: var(--faint); }
+    .doc strong { color: var(--text); font-weight: 600; }
+    table.data { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; border: 1px solid var(--line); background: var(--bg); }
+    table.data th, table.data td { text-align: left; vertical-align: top; padding: 10px 12px; border-top: 1px solid var(--line); }
+    table.data th { font: 500 10.5px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); background: var(--s1); border-top: 0; }
+    table.data td:first-child { font-family: var(--mono); font-size: 12.5px; color: var(--text); white-space: nowrap; }
+    .scroll { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="FishFryer home"><img src="logo.png" alt="" width="26" height="26"><span>FISHFRYER</span></a>
+      <nav aria-label="Main">
+        <ul>
+          <li class="opt"><a class="link" href="/#how">How it works</a></li>
+          <li><a class="link" href="/#safeguards">Safeguards</a></li>
+          <li><a class="link" href="privacy.html" aria-current="page">Privacy</a></li>
+          <li><a class="link" href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub ↗</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <article class="doc">
+      <p class="eyebrow">Privacy policy</p>
+      <h1>FishFryer has no servers and collects nothing.</h1>
+      <p class="meta">Effective December 11, 2026 · applies to the FishFryer Chrome extension and to fishfryer.org</p>
+
+      <dl class="tldr">
+        <div><dt>Data we collect</dt><dd>None. FishFryer has no servers, accounts, analytics or ads.</dd></div>
+        <div><dt>Where your data lives</dt><dd>In your own browser's extension storage, on your computer.</dd></div>
+        <div><dt>Network requests</dt><dd>Only to <code>api.chess.com</code>, chess.com's public data API, without cookies.</dd></div>
+        <div><dt>Live games</dt><dd>While a game clock is running on chess.com, FishFryer locks itself and stops its engine.</dd></div>
+        <div><dt>Selling or sharing</dt><dd>Never. There is nothing to sell or share.</dd></div>
+      </dl>
+
+      <h2><span class="n">01</span>Who we are</h2>
+      <p>FishFryer is a free, open-source (GPL-3.0) Chrome extension that shows statistics about <strong>finished</strong> chess.com games. Its full source code is public at <a href="https://github.com/kerme232/Fishfryer" rel="noopener">github.com/kerme232/Fishfryer</a>, so everything in this policy can be checked against the code. FishFryer is not affiliated with or endorsed by Chess.com.</p>
+
+      <h2><span class="n">02</span>What FishFryer does not do</h2>
+      <ul>
+        <li>It has no servers. Nothing you do in FishFryer is sent to its developers or to anyone else.</li>
+        <li>No accounts, sign-ins, analytics, telemetry, crash reporting, advertising, fingerprinting or tracking of any kind.</li>
+        <li>It never sends chess positions anywhere. The Stockfish engine runs inside the extension, on your computer.</li>
+        <li>It doesn't read your chess.com login, cookies, messages or any page content other than what's described in section 05.</li>
+        <li>It doesn't sell, rent, transfer or share data with anyone, and doesn't use data for advertising, credit decisions or anything unrelated to showing you game statistics.</li>
+      </ul>
+
+      <h2><span class="n">03</span>What is stored on your computer</h2>
+      <p>FishFryer uses Chrome's extension storage. All of it stays in your browser profile; none of it is ever sent to FishFryer's developers.</p>
+      <div class="scroll">
+        <table class="data">
+          <thead><tr><th>Storage</th><th>What it holds</th><th>How long</th></tr></thead>
+          <tbody>
+            <tr><td>chrome.storage.local</td><td>Engine analyses of games you opened (positions, evaluations, move times), the last 20 games opened in the Replay Theater, cached lists of past months' archived games, and cached public account statuses and titles of players you looked up.</td><td>Until you remove the extension. Statuses refresh after 12 hours (7 days for closed accounts).</td></tr>
+            <tr><td>chrome.storage.session</td><td>Whether a live game is on screen (the lock) and the toolbar icon's state.</td><td>Cleared when you close Chrome.</td></tr>
+            <tr><td>chrome.storage.sync</td><td>Your settings: the last chess.com username you typed, the analysis depth, the ban tracker's period and "rated only" choice, and the Replay Theater's sound and slow-motion switches.</td><td>Until you change them or remove the extension. If Chrome Sync is on, Chrome copies these settings to your other computers through your Google account, as it does for any extension's settings.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2><span class="n">04</span>What FishFryer requests from the internet</h2>
+      <p>FishFryer makes requests to <strong>one</strong> host: <code>api.chess.com</code>, chess.com's <a href="https://www.chess.com/news/view/published-data-api" rel="noopener">Published-Data API</a>. It requests only public data:</p>
+      <ul>
+        <li>a player's monthly game archives (finished games only), when you ask to scan or analyse that player;</li>
+        <li>public profile data (account status, such as "closed for fair play", and titles) for the players in games you scan or open, and for opponents in the ban tracker.</li>
+      </ul>
+      <p>Requests go one at a time, at least 300&nbsp;ms apart, as chess.com asks. They are sent <strong>without cookies</strong> or chess.com login (<code>credentials: "omit"</code>), so chess.com sees an anonymous request from your browser, including your IP address, as it would for any website you visit.</p>
+      <p>FishFryer does <strong>not</strong> contact the Lichess Opening Explorer (<code>explorer.lichess.ovh</code>) or any other service. Opening names come from a list bundled inside the extension (from <a href="https://github.com/lichess-org/chess-openings" rel="noopener">lichess-org/chess-openings</a>, CC0), precisely so that positions never leave your computer. Fonts, chess pieces and the engine are bundled too.</p>
+      <p>Links to chess.com profiles open in a new tab only when you click them.</p>
+
+      <h2><span class="n">05</span>What FishFryer reads on chess.com pages</h2>
+      <p>A small script, the <strong>live-game guard</strong>, runs on chess.com pages. It does one thing: it checks whether a game clock is visible and ticking, so FishFryer can lock itself. It looks only at clock elements, never reads moves, never touches the board and never changes the page. Its only output is "live game on screen: yes or no", sent to FishFryer's own background script inside your browser.</p>
+      <p>When you open FishFryer's toolbar popup on a chess.com tab, it reads that tab's address and title to offer the game you're looking at. Nothing about the tab is stored or sent anywhere.</p>
+
+      <h2><span class="n">06</span>Live-game isolation</h2>
+      <p>FishFryer is for finished games only. While a running game clock is on screen in <strong>any</strong> chess.com tab:</p>
+      <ul>
+        <li>the Stockfish engine is shut down at once, even mid-search, and no new analysis starts;</li>
+        <li>requests to chess.com pause, and FishFryer's pages show that they are locked;</li>
+        <li>work resumes only after the game is over. If FishFryer can't tell, it stays locked.</li>
+      </ul>
+      <p>FishFryer never shows arrows, hints, evaluations or any other help for a game in progress, and it can only open games that chess.com has already archived, which are always finished.</p>
+
+      <h2><span class="n">07</span>Permissions and why they're needed</h2>
+      <div class="scroll">
+        <table class="data">
+          <thead><tr><th>Permission</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td>storage</td><td>To keep the analyses, cache and settings described in section 03 on your computer.</td></tr>
+            <tr><td>scripting</td><td>Only to add the live-game guard to chess.com tabs that were already open when FishFryer was installed or updated, so the lock works in them too.</td></tr>
+            <tr><td>api.chess.com</td><td>To read public game archives and profiles (section 04).</td></tr>
+            <tr><td>www.chess.com, chess.com</td><td>To run the live-game guard (section 05).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>FishFryer exposes no files to web pages (<code>web_accessible_resources</code> is empty), so chess.com can't load or detect it.</p>
+
+      <h2><span class="n">08</span>Deleting your data</h2>
+      <p>Everything FishFryer stores is removed when you remove the extension: open <code>chrome://extensions</code>, find FishFryer and click <strong>Remove</strong>. Session data is also cleared whenever Chrome closes. If Chrome Sync copied FishFryer's settings to your Google account, removing the extension on all your computers, or clearing synced data in Chrome's settings, removes them too.</p>
+
+      <h2><span class="n">09</span>This website</h2>
+      <p>fishfryer.org is a set of static files with no cookies, no analytics, no trackers and no third-party scripts or fonts. It's hosted on Cloudflare Pages; like any web host, Cloudflare processes basic request data (such as your IP address) to deliver the pages and protect them from abuse, under <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">Cloudflare's privacy policy</a>. We don't receive or keep visitor logs.</p>
+
+      <h2><span class="n">10</span>Children</h2>
+      <p>FishFryer collects no personal information from anyone, including children.</p>
+
+      <h2><span class="n">11</span>Changes to this policy</h2>
+      <p>If FishFryer's handling of data ever changes, this page will be updated before that version is released, with a new effective date. The history of this page is public in the repository.</p>
+
+      <h2><span class="n">12</span>Contact</h2>
+      <p>Questions or concerns: open an issue at <a href="https://github.com/kerme232/Fishfryer/issues" rel="noopener">github.com/kerme232/Fishfryer/issues</a>.</p>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>© 2026 FishFryer contributors · <a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">GPL-3.0</a></span>
+      <nav aria-label="Footer"><a href="privacy.html">Privacy Policy</a><a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub ↗</a></nav>
+      <p class="credits">Not affiliated with or endorsed by Chess.com.</p>
+    </div>
+  </footer>
+</body>
+</html>
