@@ -252,37 +252,40 @@ missing some real engine use:
   before move 15 and within the 10 moves before the shift. A veto only covers its own window:
   a mistake elsewhere in the game neither clears nor taints it. Vetoes don't change the level.
 
-**What "typical" means.** FishFryer starts from rough estimates for each rating, which are
-guesses, not measurements. Every fully analysed game then refines them for its time control
-and 200-point rating band, on your computer only. The estimates count as 200 moves, so a
-few real games soon outweigh them. The game being judged is never part of its own baseline,
-and players whose accounts chess.com has closed are dropped from it as soon as the ban tracker
-sees the closure. The page says how many games the baseline is built on.
+**What "typical" means.** The typical values were measured on 1,207 games of randomly
+chosen chess.com players (2026, all four time controls, ratings 200 to 2199), analysed by
+Stockfish 19 at depth 16, with accounts chess.com has closed left out. They ship with the
+extension and are the same for everyone: the games you analyse never change them. How they
+were measured, and every number below, is in [docs/calibration.md](docs/calibration.md).
 
-**How often it's wrong.** In simulations of honest players built from the same model
-(3,000 games, ratings 800–2200):
+**How often it's wrong.** Measured on honest players' games the model wasn't fitted on:
 
-| | Share of honest games |
-|---|---|
-| Unusual or very unusual | about 2.5% (1 in 40) |
-| Very unusual | about 0.1% (1 in 1,000) |
-| A pattern reported | about 1.1% |
-
-And of simulated players using an engine on some of their telling moves:
-
-| Engine on | Unusual or more | Very unusual |
+| | One game | A player's games together |
 |---|---|---|
-| 20% of moves | 9% | 0% |
-| 50% | 56% | 9% |
-| 80% | 93% | 59% |
-| 100% | 100% | 91% |
+| Unusual or very unusual | 1.5% (1 in 68) | 1.1% (1 in 93) |
+| Very unusual | 0.1% (1 in 1,110) | 0.5% (1 in 190) |
+| A pattern reported | 1.2% | 4.9% (in any one of the games) |
 
-These numbers only hold if real players behave like the model and the rating estimates
-are right, and neither is checked yet. Real players vary more, so expect more false flags
-until a good number of games have been analysed locally. Occasional engine use is mostly
-invisible in a single game. That is why the page never says "cheating", and why the
-right next step is the Report option on the player's chess.com profile: chess.com's Fair Play
-team sees far more data than any extension can.
+And of the same honest games with a share of the player's moves swapped for the engine's
+first choice (the clock times stay the player's own):
+
+| Engine's move on | One game: unusual or more | One game: very unusual | Games together: unusual or more |
+|---|---|---|---|
+| 20% of moves | 7% | 0.3% | 9% |
+| 50% | 44% | 8% | 68% |
+| 80% | 85% | 45% | 98% |
+| 100% | 99% | 78% | 100% |
+
+A move or two from an engine at the right moment doesn't show in a single game at all: the
+rates are the same as for honest games.
+
+Of accounts chess.com closed for fair-play violations, about 1 in 4 games stand out
+(25% unusual or more, 5% very unusual, on games not looked at while choosing what to
+measure). chess.com doesn't say what those accounts did or in which games, and many were
+closed for things that don't show in the moves, so this is how often their games look
+unusual, not how much cheating FishFryer finds. That is why the page never says "cheating",
+and why the right next step is the Report option on the player's chess.com profile:
+chess.com's Fair Play team sees far more data than any extension can.
 
 ### Across several games
 
@@ -291,33 +294,23 @@ one time control, the most played first, the same games the Replay Theater pools
 compared with the typical value for the rating and time control it was played at). More
 games make chance matter less, but one thing doesn't average out: how strong a player
 really is compared with their rating. A fast improver or a new account plays above their
-rating in every game. So the spread FishFryer allows for has three parts: chance from move to
-move, good and bad days, and true strength versus rating (20% of the typical loss,
-roughly 200 to 300 rating points depending on the rating). A single game is judged exactly as before; the third part is what stops
-many games of a strong but honest player from adding up to "very unusual". Across games the
-three signals mostly measure the same thing (true strength), so they are treated as more
-closely related the more games there are.
+rating in every game. So the spread FishFryer allows for has three parts, all measured:
+chance from move to move, good and bad days (25% of the typical loss), and true strength
+versus rating (35% of the typical loss, 6 points of top-move share). A single game is judged
+exactly as before; the third part is what stops many games of a strong but honest player
+from adding up to "very unusual".
 
-In simulations with all three parts (2,000 players per row, 12–41 telling moves per game;
-leaving out moves 1–12 means real games have fewer telling moves, so expect less power per
-game than below):
+On a separate sample of 26 players with 30 games each (never used for fitting):
 
-| Player | Games | Unusual or more | Very unusual |
+| Player | 5 games | 10 games | 30 games |
 |---|---|---|---|
-| Honest | 1 | 2.0% | 0.0% |
-| Honest | 5 | 2.2% | 0.1% |
-| Honest | 15 | 2.5% | 0.1% |
-| Honest, really 400 points stronger than their rating | 5 | 5.1% | 0.1% |
-| Honest, really 400 points stronger than their rating | 15 | 3.1% | 0.0% |
-| Engine on 20% of moves | 15 | 34% | 5% |
-| Engine on 30% of moves | 15 | 71% | 24% |
-| Engine on 50% of moves | 5 | 95% | 61% |
-| Engine on 50% of moves | 15 | 99.5% | 91% |
-| Engine on every move in 3 of 15 games | 15 | 33% | 6% |
+| Honest | 5% / 0% | 0% / 0% | 0% / 0% |
+| Engine on 20% of moves | 15% / 5% | 15% / 0% | 19% / 0% |
+| 2 engine moves a game | 10% / 0% | 0% / 0% | 12% / 0% |
 
-The last row is why the overview also lists each game's own level: an engine used in a few
-games is diluted in the pooled numbers but can stand out game by game. The same caveats apply
-as above: these are the model checking itself, not real players.
+(Unusual or more / very unusual. Each player is almost 4% here, and games too short to count
+are skipped, so read it as a rough guide.) The overview also lists each game's own level: an engine used in a few games is
+diluted in the pooled numbers but can stand out game by game.
 
 ## Install (unpacked)
 

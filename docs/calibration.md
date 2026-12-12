@@ -1,8 +1,8 @@
 # Calibration: how FishFryer's typical values were measured
 
 FishFryer compares a player's numbers in a game with what is typical for their rating and
-time control, and says how unusual the difference is. Up to version 0.9 the typical values,
-and the spread allowed around them, were educated guesses. From version 0.10 they are
+time control, and says how unusual the difference is. Before version 1.0 the typical values,
+and the spread allowed around them, were educated guesses. From version 1.0 they are
 measured on real games, as described here. The same measurements also show how often
 FishFryer's levels and patterns come up for honest players, and for players chess.com has
 caught.
@@ -182,17 +182,242 @@ the honest games), and the closed accounts' games analysed after that serve as a
 - **"No move under 1.2 s and none of 35 s or more."** True of 13% of honest players' rapid
   games and 4% of blitz ones (never in bullet, where 35 s is a quarter of the clock). The
   spread of the move times is used instead.
-- **Five engine lines instead of three.** See the results for the comparison.
 
 ## Results
 
 The tables come from `node tools/calibrate/report.js`.
 
-RESULTS
+### Sample
+
+| Time class | Honest player-games (8+ telling moves) |
+|---|---|
+| blitz | 362 |
+| bullet | 272 |
+| daily | 262 |
+| rapid | 311 |
+
+1,207 honest player-games, 23,372 telling moves, 320 players with several games. 10 player-games left out (closed accounts, titled players). 729 player-games by 179 accounts closed for fair-play violations.
+
+### Typical values
+
+**blitz**
+
+| Rating | Average loss (cp) | Top move | Only moves found |
+|---|---|---|---|
+| 200 | 159.2 | 32.5% | 49.8% |
+| 400 | 159.2 | 32.5% | 49.8% |
+| 600 | 137.0 | 35.7% | 49.8% |
+| 800 | 119.4 | 35.7% | 50.5% |
+| 1000 | 104.5 | 35.7% | 50.5% |
+| 1200 | 98.8 | 35.7% | 50.5% |
+| 1400 | 95.9 | 36.6% | 50.5% |
+| 1600 | 86.0 | 38.6% | 55.9% |
+| 1800 | 71.8 | 40.2% | 60.3% |
+| 2000 | 68.0 | 41.0% | 61.0% |
+| 2200 | 68.0 | 41.4% | 61.0% |
+
+**bullet**
+
+| Rating | Average loss (cp) | Top move | Only moves found |
+|---|---|---|---|
+| 200 | 206.8 | 25.0% | 51.5% |
+| 400 | 206.8 | 25.0% | 51.5% |
+| 600 | 164.9 | 26.9% | 51.5% |
+| 800 | 146.3 | 29.6% | 51.5% |
+| 1000 | 144.8 | 31.0% | 51.5% |
+| 1200 | 134.8 | 33.0% | 51.5% |
+| 1400 | 118.0 | 33.9% | 51.5% |
+| 1600 | 107.2 | 34.2% | 51.5% |
+| 1800 | 106.0 | 35.3% | 51.5% |
+| 2000 | 100.9 | 35.5% | 51.5% |
+| 2200 | 91.5 | 35.5% | 51.5% |
+
+**daily**
+
+| Rating | Average loss (cp) | Top move | Only moves found |
+|---|---|---|---|
+| 200 | 182.6 | 36.7% | 54.7% |
+| 400 | 182.6 | 36.7% | 54.7% |
+| 600 | 182.6 | 36.7% | 54.7% |
+| 800 | 152.5 | 37.8% | 54.7% |
+| 1000 | 114.5 | 37.8% | 54.7% |
+| 1200 | 80.9 | 40.1% | 61.1% |
+| 1400 | 60.3 | 42.8% | 67.9% |
+| 1600 | 48.1 | 44.8% | 78.2% |
+| 1800 | 36.8 | 47.6% | 83.7% |
+| 2000 | 25.7 | 49.7% | 83.7% |
+| 2200 | 19.5 | 49.7% | 83.7% |
+
+**rapid**
+
+| Rating | Average loss (cp) | Top move | Only moves found |
+|---|---|---|---|
+| 200 | 177.0 | 32.4% | 53.5% |
+| 400 | 177.0 | 32.4% | 53.5% |
+| 600 | 142.6 | 35.0% | 53.5% |
+| 800 | 115.9 | 35.3% | 53.5% |
+| 1000 | 100.1 | 36.3% | 53.5% |
+| 1200 | 88.9 | 37.5% | 53.5% |
+| 1400 | 78.7 | 37.8% | 54.7% |
+| 1600 | 71.1 | 39.1% | 59.8% |
+| 1800 | 68.5 | 39.9% | 65.8% |
+| 2000 | 60.3 | 39.9% | 71.2% |
+| 2200 | 36.9 | 39.9% | 71.2% |
+
+### The per-move model, on players it wasn't fitted on
+
+|  | Rating only | Per-move model |
+|---|---|---|
+| Top-move chances: log loss over 22,349 moves (lower is better) | 0.6622 | 0.5673 |
+| Average loss: squared relative miss per game, 1,164 games (lower is better) | 0.4239 | 0.3149 |
+
+### Spread and correlation
+
+|  | Move to move | Game to game | Player to player |
+|---|---|---|---|
+| Average loss (share of the expected loss) | 1.343× the expected loss per move | 24.9% | 35% |
+| Top move (percentage points) | the per-move chances | 0.0 | 5.9 |
+| Only moves found (percentage points) | the per-move chances | 0.0 | 11.8 |
+
+Correlation between the signals in one game: 0.556; the same across a player's games.
+
+### False alarms: honest players, one game (cross-validated)
+
+|  | Judged | Unusual or more | Very unusual | A pattern | Anything |
+|---|---|---|---|---|---|
+| all | 1,164 | 1.46% (1 in 68) | 0.09% (1 in 1,110) | 1.2% | 2.66% |
+| tc:blitz | 357 | 1.4% (1 in 71) | 0% (–) | 1.12% | 2.52% |
+| tc:bullet | 261 | 1.53% (1 in 65) | 0% (–) | 0.38% | 1.92% |
+| tc:daily | 252 | 1.59% (1 in 63) | 0% (–) | 1.98% | 3.57% |
+| tc:rapid | 294 | 1.36% (1 in 74) | 0.34% (1 in 290) | 1.36% | 2.72% |
+| band:1400–2099 | 601 | 0.83% (1 in 120) | 0.17% (1 in 590) | 1.16% | 2% |
+| band:800–1399 | 385 | 1.82% (1 in 55) | 0% (–) | 1.56% | 3.38% |
+| band:under 800 | 178 | 2.81% (1 in 36) | 0% (–) | 0.56% | 3.37% |
+
+### False alarms: an honest player's games together (cross-validated)
+
+|  | Judged | Unusual or more | Very unusual | A pattern | Anything |
+|---|---|---|---|---|---|
+| all | 185 | 1.08% (1 in 93) | 0.54% (1 in 190) | 4.86% | 5.95% |
+| 2 games | 78 | 1.28% (1 in 78) | 0% (–) | 3.85% | 5.13% |
+| 3 games | 73 | 1.37% (1 in 73) | 1.37% (1 in 73) | 2.74% | 4.11% |
+| 4 games | 34 | 0% (–) | 0% (–) | 11.76% | 11.76% |
+
+### The old, guessed values on the same honest games
+
+|  | Judged | Unusual or more | Very unusual | A pattern | Anything |
+|---|---|---|---|---|---|
+| one game | 1,164 | 3.18% (1 in 31) | 0.26% (1 in 380) | 1.2% | 4.3% |
+| games together | 185 | 4.32% (1 in 23) | 0% (–) | 4.86% | 8.65% |
+| fair-play closures, one game | 229 | 19.21% (1 in 5) | 2.18% (1 in 46) | 1.31% | 19.21% |
+
+### Engine moves swapped into honest games (cross-validated)
+
+| Engine's move on | One game: unusual or more | One game: very unusual | Games together: unusual or more | Games together: very unusual |
+|---|---|---|---|---|
+| 20% of moves | 7.22% | 0.34% | 9.19% | 0.54% |
+| 50% of moves | 43.81% | 7.82% | 67.57% | 18.38% |
+| 80% of moves | 85.48% | 44.59% | 97.84% | 77.84% |
+| 100% of moves | 99.14% | 78.18% | 100% | 98.38% |
+
+### The same with a weaker engine (Stockfish's first choice 80% of the time, else its second)
+
+| Engine's move on | One game: unusual or more | One game: very unusual | Games together: unusual or more | Games together: very unusual |
+|---|---|---|---|---|
+| 20% of moves | 5.5% | 0.52% | 5.41% | 1.08% |
+| 50% of moves | 27.58% | 2.32% | 36.22% | 4.86% |
+| 80% of moves | 64.43% | 19.24% | 89.19% | 42.7% |
+| 100% of moves | 83.93% | 40.38% | 97.3% | 76.22% |
+
+### Accounts closed for fair-play violations
+
+|  | Judged | Unusual or more | Very unusual | A pattern | Anything |
+|---|---|---|---|---|---|
+| one game | 229 | 30.57% (1 in 3) | 7.86% (1 in 13) | 1.31% | 30.57% |
+| all their games together | 72 | 33.33% (1 in 3) | 13.89% (1 in 7) | 1.39% | 33.33% |
+
+### The fresh check: closed accounts' games analysed after the measures were chosen
+
+|  | Judged | Unusual or more | Very unusual | A pattern | Anything |
+|---|---|---|---|---|---|
+| one game | 101 | 24.75% (1 in 4) | 4.95% (1 in 20) | 0.99% | 24.75% |
+| all their games together | 29 | 20.69% (1 in 5) | 6.9% (1 in 14) | 0% | 20.69% |
+
+### A move or two a game: honest games with one or two moves swapped for the engine's at tense moments
+
+|  | Judged | Unusual or more | Very unusual | A pattern | Anything |
+|---|---|---|---|---|---|
+| 1 a game, one game | 1,164 | 1.55% (1 in 65) | 0.09% (1 in 1,110) | 1.29% | 2.75% |
+| 1 a game, games together | 185 | 1.08% (1 in 93) | 0.54% (1 in 190) | 4.86% | 5.95% |
+| 2 a game, one game | 1,164 | 1.46% (1 in 68) | 0.09% (1 in 1,110) | 1.2% | 2.66% |
+| 2 a game, games together | 185 | 1.08% (1 in 93) | 0.54% (1 in 190) | 5.41% | 6.49% |
+
+### Many games of one player (a separate sample, never fitted on)
+
+Unusual or more / very unusual / turning-point pattern, with the number of players judged.
+
+|  | 5 games | 10 games | 20 games | 30 games |
+|---|---|---|---|---|
+| honest | 5% / 0% / 0% (20) | 0% / 0% / 0% (26) | 0% / 0% / 0% (26) | 0% / 0% / 3.85% (26) |
+| engine 20% | 15% / 5% / 0% (20) | 15.38% / 0% / 0% (26) | 19.23% / 0% / 0% (26) | 19.23% / 0% / 3.85% (26) |
+| weaker engine 20% | 10% / 0% / 0% (20) | 15.38% / 0% / 0% (26) | 11.54% / 0% / 0% (26) | 7.69% / 0% / 0% (26) |
+| 1 engine move a game | 5% / 0% / 0% (20) | 0% / 0% / 0% (26) | 0% / 0% / 0% (26) | 0% / 0% / 3.85% (26) |
+| 2 engine moves a game | 10% / 0% / 0% (20) | 0% / 0% / 0% (26) | 0% / 0% / 3.85% (26) | 11.54% / 0% / 19.23% (26) |
+
+### Performance rating on honest games the model hadn't seen
+
+|  | Samples | Own rating inside the range | Median miss | Median range width | Range open at one end |
+|---|---|---|---|---|---|
+| one game | 1,164 | 92.5% | 517 | 1,987 | 92.4% |
+| a player's few games | 186 | 91.4% | 427 | 1,701 | 84.9% |
+| 5 games | 29 | 79.3% | 497 | 1,511 | 93.1% |
+| 10 games | 29 | 79.3% | 395 | 1,240 | 79.3% |
+| 20 games | 29 | 82.8% | 319 | 1,022 | 41.4% |
+| 30 games | 29 | 82.8% | 319 | 1,022 | 41.4% |
+
+The last four rows take a player's latest 5, 10, 20 or 30 games from the many-games sample.
+Only games with 8 or more telling moves count, and only 2 of those 30 players had more than
+20 such games, so the 20 and 30 rows are the same.
+
+### Per-move model against the rating alone (unusual or more / very unusual)
+
+|  | Per-move model (shipped) | Rating only |
+|---|---|---|
+| Honest, one game | 1.46% / 0.09% | 1.55% / 0.09% |
+| Honest, games together | 1.08% / 0.54% | 1.62% / 0% |
+| Engine on 20% of moves, one game | 7.22% / 0.34% | 6.96% / 0.26% |
+| Engine on 20% of moves, games together | 9.19% / 0.54% | 9.73% / 0% |
+| Engine on 50% of moves, one game | 43.81% / 7.82% | 45.53% / 5.41% |
+| Engine on 50% of moves, games together | 67.57% / 18.38% | 71.89% / 19.46% |
+| Engine on 80% of moves, one game | 85.48% / 44.59% | 88.57% / 48.11% |
+| Engine on 80% of moves, games together | 97.84% / 77.84% | 98.92% / 81.08% |
+| Engine on 100% of moves, one game | 99.14% / 78.18% | 100% / 87.2% |
+| Engine on 100% of moves, games together | 100% / 98.38% | 100% / 100% |
+| Fair-play closures, one game | 30.57% / 7.86% | 15.72% / 1.31% |
+| Fair-play closures, all their games | 33.33% / 13.89% | 29.17% / 4.17% |
 
 ## Limits
 
-LIMITS
+- **Small cells.** Some rating bands have few games, the lowest and highest most of all.
+  Where a band had too few, its values are carried over from the nearest band that had
+  enough, which is why 200 and 400 often match.
+- **The honest sample isn't spotless.** Players who use an engine and haven't been caught are
+  surely in it, so the false-alarm rates are, if anything, a little too high.
+- **Swapped-in engine moves keep the player's own clock times.** Real engine use changes the
+  timing too, so those rows say how much the moves alone give away.
+- **Closed accounts.** chess.com doesn't say what an account did or in which games. Some were
+  closed for a handful of games, or for things that don't show in the moves at all. So the
+  share flagged (about 1 in 4 on the fresh games) is how often their last games stand out, not
+  how much cheating FishFryer can find. Reaching most of them would mean flagging far more
+  honest players, which FishFryer is built not to do.
+- **Many games of one player** rests on 26 players, so one player moves a rate by almost 4
+  percentage points. Read it as a rough guide. Many of their games were too short to count,
+  so "30 games" usually means fewer.
+- **The engine** looked at three lines at depth 16. Whether five lines would change the
+  numbers hasn't been checked yet.
+- **The performance rating is wide.** For one game the range usually spans nearly 2,000
+  points, and it rarely says more than "somewhere around their rating" before 10 or more games.
+- **Time.** The games are from late 2026. How people play, and how they cheat, changes.
 
 ## Repeating it
 
