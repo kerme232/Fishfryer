@@ -1,4 +1,4 @@
-/* FishFryer's colours and fonts, shared by every screen: the Replay Theater, the toolbar
+/* FishFryer's colours and font, shared by every screen: the Replay Theater, the toolbar
    popup, and the pages in the house style (house.css). Each screen's own sheet sets its base
    font size and layout. Only the tokens live here, so a colour changes everywhere at once.
 
@@ -7,9 +7,6 @@
      --text 13.6 / 12.2 / 10.5      --dim 9.1 / 8.1 / 7.0      --faint 6.2 / 5.6 / 4.8
    so every grey used for words passes 4.5:1. --edge, --rule and --off are only for lines,
    dashes and empty cells, never for anything someone has to read. */
-
-@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/JetBrainsMono-400.woff2) format("woff2"); }
-@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/JetBrainsMono-600.woff2) format("woff2"); }
 
 :root {
   color-scheme: dark;
@@ -50,7 +47,8 @@
   --shift-tint: rgba(0, 168, 136, .09);
   --ok-edge: rgba(79, 184, 138, .45);
   --ok-tint: rgba(79, 184, 138, .08);
-  /* type */
-  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* type: the computer's own sans-serif font (Segoe UI on Windows, the Apple font on a Mac).
+     There is no monospaced font: numbers line up through tabular figures
+     (font-variant-numeric: tabular-nums) instead. */
+  --sans: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Liberation Sans", system-ui, sans-serif;
 }

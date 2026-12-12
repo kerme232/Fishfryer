@@ -454,7 +454,6 @@ ui/scan.js                     the theater's archive scan: latest games, or one 
 ui/levels.js                   the square level tags (theater and popup)
 ui/calibration-notes.js        plain-language notes on the measured values and rates
 ui/telemetry.js                the three tracks under the board (SVG, click and drag to scrub)
-ui/fonts/                      JetBrains Mono (OFL-1.1, see ui/fonts/NOTICE.md)
 ui/board.js                    the board: pieces and last-move squares, nothing else
 ui/pieces/                     piece images (mpchess, GPL-3.0, see ui/pieces/NOTICE.md)
 ui/charts.js                   SVG charts: loss per move, time by difficulty (hover + keyboard)
@@ -479,5 +478,4 @@ Next: testing against real chess.com pages.
 
 GPL-3.0. See [LICENSE](LICENSE). Bundles Stockfish (GPL-3.0), chess.js (BSD-2-Clause),
 opening names and positions from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)
-(CC0 1.0), the mpchess chess pieces by Maxime Chupin (GPL-3.0), and the JetBrains Mono font
-(SIL Open Font License 1.1).
+(CC0 1.0), and the mpchess chess pieces by Maxime Chupin (GPL-3.0).

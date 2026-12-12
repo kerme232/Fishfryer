@@ -53,15 +53,15 @@ export default async function theater({ context, ext, check, until, sleep, shots
   check("labels in a grey that passes 4.5:1 (--faint #aea59c, shared with every screen)", faint === "#aea59c", faint);
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;
-    const loaded = [...document.fonts].some((f) => f.family.replace(/"/g, "") === "JetBrains Mono" && f.status === "loaded");
+    const typewriter = [...document.querySelectorAll("*")].filter((e) => /mono/i.test(getComputedStyle(e).fontFamily)).map((e) => e.tagName + (e.id ? `#${e.id}` : ""));
     const sel = ["#plyText", ".pclock", ".mv", ".metrics dd", "#readout", ".g .tc"];
     const wrong = sel.filter((s) => {
       const cs = getComputedStyle(document.querySelector(s));
-      return !(cs.fontFamily.includes("JetBrains Mono") && cs.fontVariantNumeric.includes("tabular-nums"));
+      return !cs.fontVariantNumeric.includes("tabular-nums");
     });
-    return { loaded, wrong };
+    return { typewriter: typewriter.slice(0, 5), wrong };
   });
-  check("numbers in JetBrains Mono with tabular figures (bundled, loaded)", fonts.loaded && !fonts.wrong.length, JSON.stringify(fonts));
+  check("no monospaced font; numbers with even-width digits", !fonts.typewriter.length && !fonts.wrong.length, JSON.stringify(fonts));
 
   // ---- board and player bars ----
   check("starting position: 64 squares, 32 pieces", (await page.$$("#board .sq")).length === 64 && (await page.$$("#board img")).length === 32);

@@ -21,14 +21,14 @@ html[data-expired] body > :not(#ffExpired) { display: none !important; }
   box-sizing: border-box; max-width: 520px; margin: ${isPopup ? "12px" : "16vh auto 0"};
   padding: 16px 18px; background: var(--side, #18181b); border: 1px solid var(--edge, #3f3f46);
   border-left: 2px solid var(--text, #e4e4e7); border-radius: 2px;
-  font: 13px/1.55 Inter, system-ui, sans-serif; color: var(--dim, #a1a1aa);
+  font: 13px/1.55 var(--sans, system-ui, sans-serif); color: var(--dim, #a1a1aa);
 }
-#ffExpired .tag { font: 600 11px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .08em; color: var(--text, #e4e4e7); }
+#ffExpired .tag { font: 600 12px/1 var(--sans, system-ui, sans-serif); letter-spacing: .08em; color: var(--text, #e4e4e7); }
 #ffExpired h1 { margin: 10px 0 8px; font-size: 15px; font-weight: 600; color: var(--text, #e4e4e7); letter-spacing: -.01em; }
 #ffExpired p { margin: 0 0 8px; }
 #ffExpired ol { margin: 0 0 8px; padding-left: 20px; }
 #ffExpired a { color: var(--text, #e4e4e7); overflow-wrap: anywhere; }
-#ffExpired code { font: 12px "JetBrains Mono", ui-monospace, monospace; color: var(--text, #e4e4e7); }
+#ffExpired code { font: 12px ui-monospace, Menlo, Consolas, monospace; color: var(--text, #e4e4e7); }
 .ff-expiring {
   margin: 0; padding: 6px 12px; border-left: 2px solid var(--warn, #fbb315);
   background: var(--warn-wash, rgba(251, 179, 21, .06)); color: var(--dim, #a1a1aa); font-size: 12px; line-height: 1.45;

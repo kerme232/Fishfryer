@@ -41,6 +41,7 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
   const look = await pop.evaluate(async () => {
     await document.fonts.ready;
     const bad = [];
+    const typewriter = [];
     for (const e of document.querySelectorAll("*")) {
       const cs = getComputedStyle(e);
       const name = `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : e.className ? `.${String(e.className).split(" ")[0]}` : ""}`;
@@ -48,16 +49,16 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
       if (radii.some((r) => r > 2)) bad.push(`${name} radius ${radii.join("/")}`);
       if (cs.boxShadow !== "none") bad.push(`${name} shadow`);
       if (/gradient/.test(cs.backgroundImage)) bad.push(`${name} gradient`);
+      if (/mono/i.test(cs.fontFamily)) typewriter.push(name);
     }
     const mono = ["#status", "#tabMeta", "#user"].filter((s) => {
       const cs = getComputedStyle(document.querySelector(s));
-      return !(cs.fontFamily.includes("JetBrains Mono") && cs.fontVariantNumeric.includes("tabular-nums"));
+      return !cs.fontVariantNumeric.includes("tabular-nums");
     });
     return {
-      bad, mono,
+      bad, mono, typewriter,
       width: Math.round(document.body.getBoundingClientRect().width),
       bg: getComputedStyle(document.body).backgroundColor,
-      font: [...document.fonts].some((f) => f.family.replace(/"/g, "") === "JetBrains Mono" && f.status === "loaded"),
       footer: !!document.querySelector("p.foot, footer"),
       theme: !!document.querySelector('link[href*="theme.css"]'),
       ready: getComputedStyle(document.getElementById("status")).color,
@@ -66,7 +67,7 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
   });
   check("popup: 320px on #282624, no footer, no old theme", look.width === 320 && look.bg === "rgb(40, 38, 36)" && !look.footer && !look.theme, JSON.stringify(look));
   check("popup: no corner over 2px, no shadows, no gradients", look.bad.length === 0, look.bad.slice(0, 5).join("; "));
-  check("popup: status and numbers in JetBrains Mono with tabular figures", look.font && look.mono.length === 0, JSON.stringify(look.mono));
+  check("popup: no monospaced font; status and numbers with even-width digits", look.typewriter.length === 0 && look.mono.length === 0, JSON.stringify({ typewriter: look.typewriter, mono: look.mono }));
   check("popup: ready is muted emerald", look.ready === "rgb(79, 184, 138)", look.ready);
   check("popup: labels in a grey that passes 4.5:1 (--faint #aea59c)", look.faint === "#aea59c", look.faint);
 
@@ -107,8 +108,8 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
   check("popup: the inspected game heads the recent list", first.sub === "TabH" && first.vs === " vs Tester" && first.rt === "1250" && /^(TYPICAL|UNUSUAL|V\.UNUSUAL|FEW MOVES|NO RATING)$/.test(first.tag), JSON.stringify(first));
   check("…three rows at most", (await pop.$$("#recent .r")).length <= 3);
   check("…and the tab's game shows its level", (await pop.textContent("#tabMeta")) === `#${number}${first.tag}`, await pop.textContent("#tabMeta"));
-  const rowFont = await pop.$eval("#recent .rt", (e) => getComputedStyle(e).fontFamily.includes("JetBrains Mono") && getComputedStyle(e).fontVariantNumeric.includes("tabular-nums"));
-  check("…ratings in JetBrains Mono with tabular figures", rowFont);
+  const rowFont = await pop.$eval("#recent .rt", (e) => getComputedStyle(e).fontVariantNumeric.includes("tabular-nums"));
+  check("…ratings with even-width digits", rowFont);
   if (shots) await pop.screenshot({ path: path.join(shots, "popup-recent.png"), clip: { x: 0, y: 0, width: 320, height: await pop.evaluate(() => document.body.scrollHeight) } });
   theater = await openFrom(() => pop.click("#recent li:first-child .r"));
   check("a recent row opens the theater on that game", theater.url() === ext(`ui/theater.html?user=TabH&game=live-${number}`), theater.url());

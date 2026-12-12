@@ -5,11 +5,11 @@
    key-value lists, data tables, a progress meter, and empty, error and locked states.
 
    Rules: thin dividers instead of boxes, corners of 2px at most, no shadows, gradients or
-   pills. Numbers are in JetBrains Mono with tabular figures. A tag always has a word, with
+   pills. Numbers have even-width digits (tabular figures). A tag always has a word, with
    colour only on its edge (and a faint tint). Each hue means one thing: amber and red are the
    levels (amber is also the live-game lock), orange, violet and teal are the ONLY, FREEZE and
-   SHIFT marks, green is the Ready status and blue the main button. Sentences use --text or --dim; --faint is for
-   labels, units and repeated meta. Unlike the Theater, the page scrolls: these are documents. */
+   SHIFT marks, green is the Ready status and blue the main button. Sentences use --text or
+   --dim; --faint is for labels, units and repeated meta. Unlike the Theater, the page scrolls: these are documents. */
 
 :root {
   --top-h: 40px; /* the top bar: sticky, so everything else sticks below it */
@@ -27,7 +27,7 @@ body { margin: 0; min-height: 100vh; background: var(--canvas); color: var(--tex
 button, input, select, textarea { font: inherit; color: inherit; margin: 0; }
 h1, h2, h3, h4, p, ul, ol, dl, dd { margin: 0; }
 
-.num, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.num, .mono { font-variant-numeric: tabular-nums; }
 .dim { color: var(--dim); }     /* theater.css uses .dim for --faint; here that's .faint */
 .faint { color: var(--faint); }
 .small { font-size: 11px; }
@@ -73,13 +73,13 @@ a.ext::after { content: " ↗"; color: var(--faint); text-decoration: none; disp
   display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px;
   padding: 8px var(--gut) 4px; font-size: 10px; font-weight: 400; letter-spacing: .06em; text-transform: uppercase; color: var(--faint);
 }
-.sechead .meta { font: 400 10px var(--mono); letter-spacing: .04em; color: var(--faint); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 10px; text-transform: uppercase; }
+.sechead .meta { font: 400 10px var(--sans); letter-spacing: .04em; color: var(--faint); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 10px; text-transform: uppercase; }
 .side .sechead { padding: 8px var(--gut-side) 4px; }
 .sechead h2, .sechead h3 { font: inherit; letter-spacing: inherit; }
 
 /* What a region is about: one mono uppercase line (theater.css .vsubject). */
-.subject { font: 400 10px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rt { font-family: var(--mono); font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.subject { font: 400 10px var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.rt { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
 
 /* Notes and footnotes are sentences, so never fainter than --dim. */
 .note { font-size: 13px; line-height: 1.5; color: var(--dim); max-width: 92ch; }
@@ -100,12 +100,12 @@ button.primary { border: 1px solid var(--accent); border-bottom: 3px solid var(-
 button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); border-bottom-color: var(--accent-edge); }
 button.primary:active { border-bottom-width: 1px; }
 button.primary:disabled { background: transparent; border-color: var(--rule); color: var(--faint); }
-button.sq { width: 26px; padding: 0; font-family: var(--mono); }
+button.sq { width: 26px; padding: 0; font-variant-numeric: tabular-nums; }
 
 /* Text inputs and selects: canvas field, 1px edge, mono text. */
 input[type="text"], input[type="search"], input:not([type]), select {
   height: 26px; min-width: 0; padding: 0 8px; background: var(--canvas); color: var(--text);
-  border: 1px solid var(--edge); border-radius: 2px; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums;
+  border: 1px solid var(--edge); border-radius: 2px; font-size: 12px; font-variant-numeric: tabular-nums;
 }
 input::placeholder { color: var(--faint); }
 input[aria-invalid="true"] { outline: 1px solid var(--crit); outline-offset: -1px; }
@@ -151,19 +151,19 @@ select option { background: var(--side); color: var(--text); }
 }
 .g:hover { background: var(--row); }
 .g[aria-current="true"] { background: var(--row); border-left-color: var(--text); }
-.g .res { font: 600 11px var(--mono); grid-row: 1; }
+.g .res { font: 600 11px var(--sans); grid-row: 1; font-variant-numeric: tabular-nums; }
 .g .res.win { color: var(--text); }
 .g .res.loss, .g .res.draw { color: var(--faint); }
 .g .opp { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-.g .tc { font: 11px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; text-align: right; }
-.g .date { grid-column: 2 / 4; font: 10px var(--mono); color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g .tc { font: 11px var(--sans); color: var(--dim); font-variant-numeric: tabular-nums; text-align: right; }
+.g .date { grid-column: 2 / 4; font: 10px var(--sans); color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---- tags ------------------------------------------------------------------------------------ */
 
 /* Square tags (theater.css .tag): always a word, colour only on the edge plus a faint tint.
    CSS adds the capitals, so pages write words in sentence case and textContent keeps them. */
 .tag {
-  display: inline-block; vertical-align: 1px; font: 600 10px/14px var(--mono); letter-spacing: .03em; text-transform: uppercase;
+  display: inline-block; vertical-align: 1px; font: 600 10px/14px var(--sans); letter-spacing: .03em; text-transform: uppercase;
   padding: 0 4px; border: 1px solid var(--edge); border-radius: 2px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 .tag + .tag { margin-left: 4px; }
@@ -187,7 +187,7 @@ select option { background: var(--side); color: var(--text); }
 
 /* Status tags (popup.css .stag): the system's state. */
 .stag {
-  font: 600 10px/16px var(--mono); letter-spacing: .04em; white-space: nowrap; font-variant-numeric: tabular-nums;
+  font: 600 10px/16px var(--sans); letter-spacing: .04em; white-space: nowrap; font-variant-numeric: tabular-nums;
   padding: 0 6px; border: 1px solid var(--rule); border-radius: 2px; color: var(--faint);
 }
 .stag.ready { color: var(--ok); border-color: var(--ok-edge); background: var(--ok-tint); }
@@ -208,22 +208,22 @@ select option { background: var(--side); color: var(--text); }
 /* Live-game lock for pages that hide everything (theater.css .lock): a box in the middle. */
 .lock { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--canvas); }
 .lockbox { width: min(480px, calc(100vw - 40px)); border: 1px solid var(--warn-edge); border-left: 2px solid var(--warn); background: var(--side); padding: 12px 16px; }
-.lockhead { font: 600 11px var(--mono); letter-spacing: .08em; color: var(--warn); }
+.lockhead { font: 600 11px var(--sans); letter-spacing: .08em; color: var(--warn); font-variant-numeric: tabular-nums; }
 .lockbox p { margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
 .lockbox p + p { color: var(--dim); }
 /* Live-game lock for pages that stay usable (popup.css .lockline): a bar. */
 .lockbar { padding: 8px var(--gut); font-size: 13px; color: var(--text); background: var(--warn-wash); border-bottom: 1px solid var(--rule); border-left: 2px solid var(--warn); }
-.lockbar strong { font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--warn); margin-right: 6px; }
+.lockbar strong { font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--warn); margin-right: 6px; font-variant-numeric: tabular-nums; }
 
 /* Errors: the sentence in text colour, a red edge (popup.css .err). */
 .err { padding: 6px var(--gut); font-size: 13px; color: var(--text); border-left: 2px solid var(--crit); border-bottom: 1px solid var(--rule); }
 
 /* Nothing here yet (theater.css readout "NO GAME LOADED"). */
 .empty { padding: 18px var(--gut); color: var(--dim); font-size: 13px; line-height: 1.5; }
-.empty .what { display: block; margin-bottom: 4px; font: 600 11px var(--mono); letter-spacing: .06em; color: var(--text); }
+.empty .what { display: block; margin-bottom: 4px; font: 600 11px var(--sans); letter-spacing: .06em; color: var(--text); font-variant-numeric: tabular-nums; }
 
 /* One line of progress or status, in mono (theater.css .status). */
-.status { padding: 6px var(--gut); font: 11px/1.45 var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
+.status { padding: 6px var(--gut); font: 11px/1.45 var(--sans); color: var(--dim); font-variant-numeric: tabular-nums; }
 .side .status { padding: 6px var(--gut-side); border-bottom: 1px solid var(--rule); }
 .status:empty { display: none; }
 
@@ -239,14 +239,14 @@ body[data-engine="on"] .meter > span { background: var(--text); }
 .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
 .metrics > div { padding: 6px var(--gut) 7px; border-left: 1px solid var(--rule); min-width: 0; }
 .metrics > div:first-child { border-left: 0; }
-.metrics dt { font: 400 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.metrics dd { margin: 1px 0 0; font: 600 16px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.metrics .typ { display: block; font: 400 10px var(--mono); font-variant-numeric: tabular-nums; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.metrics dt { font: 400 10px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.metrics dd { margin: 1px 0 0; font: 600 16px var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.metrics .typ { display: block; font: 400 10px var(--sans); font-variant-numeric: tabular-nums; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Key-value lists: label left in sans, value right in mono (ui/verdict.js kvList builds dl.kv). */
 .kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0; }
 .kv dt { padding: 4px 0; color: var(--dim); font-size: 13px; border-bottom: 1px solid var(--hair); }
-.kv dd { padding: 4px 0 4px 12px; text-align: right; font: 13px var(--mono); font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--hair); white-space: nowrap; }
+.kv dd { padding: 4px 0 4px 12px; text-align: right; font: 13px var(--sans); font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--hair); white-space: nowrap; }
 
 /* ---- tables ------------------------------------------------------------------------------- */
 
@@ -256,12 +256,13 @@ body[data-engine="on"] .meter > span { background: var(--text); }
 .dt th {
   position: sticky; top: var(--top-h); z-index: 1; background: var(--canvas); text-align: left; white-space: nowrap;
   padding: 6px 6px 5px; border-bottom: 1px solid var(--rule);
-  font: 600 10px/14px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint);
+  font: 600 10px/14px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--faint);
+  font-variant-numeric: tabular-nums;
 }
 .dt td { height: 24px; padding: 0 6px; border-bottom: 1px solid var(--hair); vertical-align: middle; }
 .dt td:first-child { border-left: 2px solid transparent; padding-left: calc(var(--gut) - 2px); }
 .dt th:first-child { padding-left: var(--gut); }
-.dt .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.dt .num { text-align: right; font-variant-numeric: tabular-nums; }
 .dt th[title] { cursor: help; }
 .dt td.empty { height: auto; padding: 12px var(--gut); color: var(--dim); }
 /* Pickable rows light up on hover; the picked one gets a text-coloured bar (theater.css .g). */
@@ -278,7 +279,8 @@ body[data-engine="on"] .meter > span { background: var(--text); }
 /* A fold opens and closes, with + or − before its label (styled like theater.css .sechead). */
 details.fold > summary {
   display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 6px var(--gut); list-style: none; cursor: pointer;
-  font: 400 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--dim);
+  font: 400 10px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--dim);
+  font-variant-numeric: tabular-nums;
 }
 details.fold > summary::-webkit-details-marker { display: none; }
 details.fold > summary::before { content: "+"; display: inline-block; width: 10px; color: var(--faint); font-weight: 600; }
@@ -290,10 +292,11 @@ details.fold > summary .count { color: var(--faint); font-variant-numeric: tabul
 .signals { width: 100%; border-collapse: collapse; font-size: 13px; }
 .signals th {
   text-align: right; padding: 0 0 4px 10px; white-space: nowrap; border-bottom: 1px solid var(--rule);
-  font: 600 10px/14px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint);
+  font: 600 10px/14px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--faint);
+  font-variant-numeric: tabular-nums;
 }
 .signals th:first-child { text-align: left; padding-left: 0; }
-.signals td { padding: 4px 0 4px 10px; border-bottom: 1px solid var(--hair); text-align: right; white-space: nowrap; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.signals td { padding: 4px 0 4px 10px; border-bottom: 1px solid var(--hair); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .signals td:first-child { padding-left: 0; text-align: left; white-space: normal; font-family: var(--sans); color: var(--dim); }
 .signals td.typ { color: var(--dim); }
 .signals td.hi { color: var(--text); font-weight: 600; background: var(--warn-tint); } /* 2 SD or more, always with its number */
@@ -305,7 +308,7 @@ details.fold > summary .count { color: var(--faint); font-variant-numeric: tabul
 /* A level with its sample size, then the combined score in a sentence, then notes. */
 .headline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 30px; margin-top: 4px; }
 .headline .level { font-size: 13px; }
-.vtext { font: 400 10px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--dim); font-variant-numeric: tabular-nums; }
+.vtext { font: 400 10px var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--dim); font-variant-numeric: tabular-nums; }
 .vtext.shift { padding-left: 6px; border-left: 2px solid var(--shift); color: var(--text); }
 .vsum { margin: 2px 0 8px; font-size: 13px; line-height: 1.45; color: var(--dim); }
 .vsum b { color: var(--text); font-weight: 600; }

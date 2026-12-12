@@ -12,7 +12,7 @@ body { width: 320px; }
 button, input { font: inherit; color: inherit; margin: 0; }
 :focus-visible { outline: 1px solid var(--text); outline-offset: -1px; }
 
-.num, .meta, .stag, .tag, .rt { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.num, .meta, .stag, .tag, .rt { font-variant-numeric: tabular-nums; }
 
 button {
   background: transparent; border: 1px solid var(--edge); border-radius: 2px; cursor: pointer;
@@ -61,7 +61,7 @@ button:disabled { color: var(--faint); border-color: var(--rule); background: tr
 }
 .pl[aria-pressed="true"] { border-color: var(--edge); background: var(--row); color: var(--text); font-weight: 600; }
 .pl .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl .ttl { font-family: var(--mono); font-size: 10px; color: var(--faint); font-weight: 400; }
+.pl .ttl { font-size: 10px; color: var(--faint); font-weight: 400; font-variant-numeric: tabular-nums; }
 .sw { flex: none; width: 8px; height: 8px; border: 1px solid var(--faint); }
 .sw.w { background: var(--text); }
 .sw.b { background: var(--canvas); }
@@ -82,7 +82,7 @@ button.primary:disabled { background: transparent; border-color: var(--rule); co
 .lookup { display: flex; border-bottom: 1px solid var(--rule); }
 .lookup input {
   flex: 1; min-width: 0; height: 34px; padding: 0 12px; border: 0; border-right: 1px solid var(--rule); border-radius: 0;
-  background: var(--canvas); font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums;
+  background: var(--canvas); font-size: 13px; font-variant-numeric: tabular-nums;
 }
 .lookup input::placeholder { color: var(--faint); }
 .lookup input[aria-invalid="true"] { box-shadow: none; outline: 1px solid var(--crit); outline-offset: -1px; }
@@ -102,7 +102,7 @@ button.primary:disabled { background: transparent; border-color: var(--rule); co
 .r:hover { background: var(--row); border-left-color: var(--text); }
 .r .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .r .sub { color: var(--text); font-weight: 600; }
-.r .ttl { font-family: var(--mono); font-size: 10px; color: var(--faint); margin-right: 4px; }
+.r .ttl { font-size: 10px; color: var(--faint); margin-right: 4px; font-variant-numeric: tabular-nums; }
 .r .vs { color: var(--faint); }
 .r .rt { font-size: 12px; color: var(--dim); text-align: right; }
 .r .tag { justify-self: end; }

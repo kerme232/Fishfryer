@@ -16,7 +16,7 @@
 .plist a:hover { background: var(--row); }
 .plist a[aria-current="page"] { background: var(--row); border-left-color: var(--text); font-weight: 600; }
 .plist .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.plist .count { flex: none; font: 400 11px var(--mono); color: var(--faint); font-variant-numeric: tabular-nums; }
+.plist .count { flex: none; font: 400 11px var(--sans); color: var(--faint); font-variant-numeric: tabular-nums; }
 .plist li.none { padding: 8px var(--gut-side); font-size: 13px; color: var(--dim); }
 
 /* ---- main column -------------------------------------------------------------------------- */
@@ -33,14 +33,14 @@
 .who-row .subject { min-width: 0; }
 .who-row a.button { flex: none; }
 .acct { margin-top: 6px; font-size: 13px; color: var(--dim); }
-.acct .k { font: 400 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); margin-right: 6px; }
+.acct .k { font: 400 10px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); margin-right: 6px; font-variant-numeric: tabular-nums; }
 #account.bad { color: var(--text); padding-left: 6px; border-left: 2px solid var(--crit); }
 
 /* One time control at a time. */
 .classes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px var(--gut); }
-.classes .k { font: 400 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); margin-right: 4px; }
+.classes .k { font: 400 10px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); margin-right: 4px; font-variant-numeric: tabular-nums; }
 .classes button { gap: 8px; }
-.classes button .n { font-family: var(--mono); font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.classes button .n { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .classes button[aria-pressed="true"] { border-color: var(--text); background: var(--row); font-weight: 600; }
 .classes button[aria-pressed="true"] .n { color: var(--dim); }
 
@@ -60,7 +60,7 @@
 #games td { white-space: nowrap; }
 #games td.date { width: 1%; }
 #games button.pickgame {
-  height: 24px; padding: 0; border: 0; background: none; font: 12px var(--mono); font-variant-numeric: tabular-nums; color: var(--text); cursor: pointer;
+  height: 24px; padding: 0; border: 0; background: none; font: 12px var(--sans); font-variant-numeric: tabular-nums; color: var(--text); cursor: pointer;
 }
 #games button.pickgame:hover { background: none; }
 #games button.pickgame:focus-visible { outline: 0; }
@@ -69,11 +69,11 @@
 #games td.opp { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 #games td.opp .sw { margin-right: 6px; vertical-align: 0; }
 #games td .typ { margin-left: 6px; font-size: 11px; color: var(--dim); }
-#games td.tc { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--dim); }
+#games td.tc { font-variant-numeric: tabular-nums; color: var(--dim); }
 #games .res.win { color: var(--text); font-weight: 600; }
 #games .res.loss, #games .res.draw { color: var(--dim); }
 #games td.lvl .tag.k-shift { margin-left: 8px; }
-#games tr.sep td { height: auto; padding: 8px var(--gut) 5px; border-bottom: 1px solid var(--rule); font: 400 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); cursor: default; background: none; }
+#games tr.sep td { height: auto; padding: 8px var(--gut) 5px; border-bottom: 1px solid var(--rule); font: 400 10px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); cursor: default; background: none; font-variant-numeric: tabular-nums; }
 #games tr.older td { color: var(--dim); }
 
 /* ---- one game ----------------------------------------------------------------------------- */
@@ -91,7 +91,7 @@
 #detailStats .notes { max-width: 92ch; }
 
 .chartblock { border-top: 1px solid var(--rule); }
-.chartblock h3 { font: 400 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.chartblock h3 { font: 400 10px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); font-variant-numeric: tabular-nums; }
 .chartblock .note { margin-top: 4px; }
 .chartkey { list-style: none; margin: 8px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--dim); }
 .chartkey li { display: inline-flex; align-items: center; gap: 6px; }
@@ -115,7 +115,7 @@ details.tableview .tablebox { max-height: 420px; border-top: 1px solid var(--rul
 #noTime { border-top: 1px solid var(--rule); }
 
 /* The move tables under the charts (game.css .moves, smaller). */
-.dt.moves td { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dt.moves td { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dt.moves td.n { color: var(--faint); }
 .dt.moves td.mv { font-weight: 600; }
 .dt.moves td.why { font-family: var(--sans); font-size: 12px; color: var(--dim); }
@@ -134,11 +134,11 @@ details.tableview .tablebox { max-height: 420px; border-top: 1px solid var(--rul
 .chart-wrap { position: relative; }
 .chart svg { display: block; overflow: visible; }
 .chart svg:focus-visible { outline: 1px solid var(--text); outline-offset: 4px; }
-.chart .tick { fill: var(--faint); font: 10px var(--mono); font-variant-numeric: tabular-nums; }
-.chart .axis { fill: var(--faint); font: 9px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
-.chart .axis-note { font: 600 10px var(--mono); letter-spacing: .04em; }
-.chart .ref { fill: var(--dim); font: 10px var(--mono); }
-.chart .ref-value { fill: var(--text); font: 600 11px var(--mono); font-variant-numeric: tabular-nums; }
+.chart .tick { fill: var(--faint); font: 10px var(--sans); font-variant-numeric: tabular-nums; }
+.chart .axis { fill: var(--faint); font: 9px var(--sans); letter-spacing: .06em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.chart .axis-note { font: 600 10px var(--sans); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.chart .ref { fill: var(--dim); font: 10px var(--sans); font-variant-numeric: tabular-nums; }
+.chart .ref-value { fill: var(--text); font: 600 11px var(--sans); font-variant-numeric: tabular-nums; }
 .chart .row-label { fill: var(--text); font: 12px var(--sans); }
 .chart .mark.hot { stroke: var(--text); stroke-width: 1; }
 .chart p.empty { padding: 10px 0; }
@@ -148,7 +148,7 @@ details.tableview .tablebox { max-height: 420px; border-top: 1px solid var(--rul
 }
 .tip-row { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; }
 .tip-row + .tip-row { margin-top: 2px; }
-.tip-row strong { font: 600 12px var(--mono); color: var(--text); font-variant-numeric: tabular-nums; }
+.tip-row strong { font: 600 12px var(--sans); color: var(--text); font-variant-numeric: tabular-nums; }
 .tip-row span { color: var(--dim); }
 
 /* ---- what next, what the numbers mean ----------------------------------------------------- */
@@ -158,10 +158,10 @@ details.tableview .tablebox { max-height: 420px; border-top: 1px solid var(--rul
 #next p.dim { font-size: 13px; }
 .steps { list-style: none; margin: 0; padding: 0; counter-reset: step; max-width: 80ch; }
 .steps li { counter-increment: step; display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: baseline; gap: 4px 6px; padding: 4px 0; font-size: 13px; line-height: 1.5; }
-.steps li::before { content: counter(step); font: 11px var(--mono); color: var(--faint); }
+.steps li::before { content: counter(step); font: 11px var(--sans); color: var(--faint); font-variant-numeric: tabular-nums; }
 .steps li .button { justify-self: start; grid-column: 2; }
 .defs { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 14px; margin: 0; max-width: 980px; }
-.defs dt { font: 600 10px/18px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.defs dt { font: 600 10px/18px var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); font-variant-numeric: tabular-nums; }
 .defs dt .tag { display: inline-block; margin: 0 4px 3px 0; }
 .defs dd { margin: 0; font-size: 13px; line-height: 1.5; color: var(--dim); max-width: 92ch; }
 .pagefoot a { color: var(--dim); }
