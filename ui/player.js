@@ -212,7 +212,7 @@ function summary(rows, all, tc) {
     if (rows2.length) {
       body.append(statsTable(rows2, [across.games === 1 ? "This game" : "These games", "Typical", across.expected && across.expected.positions
         ? "What a typical player of the same rating would score on these same moves, in these positions, ± one standard deviation"
-        : "Each game's typical value for the player's rating at the time, weighted by its moves, ± one standard deviation"], { codes: true }));
+        : "Each game's typical value for the player's rating at the time, weighted by its moves, ± one standard deviation"]));
       body.append(el("p", { className: "key", textContent: `+ means more engine-like than typical: less loss, more of the engine's moves.${rows2.some((r) => !r.typical) ? " A blank typical value: nothing to compare with (none measured yet, or nothing faced)." : ""}` }));
     }
   }
@@ -230,7 +230,7 @@ function summary(rows, all, tc) {
     if (ipr) {
       const t = iprText(ipr);
       counts.push(["Performance rating", t.narrow ? `${t.value} (${t.range})` : "needs more games",
-        `The rating at which the moves of these ${plural(ipr.games, "game")} would be exactly typical (range ${t.range}). Shown once the range is narrow enough to mean something; one game, even a few, fit almost any rating.`, "IPR"]);
+        `The rating at which the moves of these ${plural(ipr.games, "game")} would be exactly typical (range ${t.range}). Shown once the range is narrow enough to mean something; one game, even a few, fit almost any rating.`]);
     }
   }
   body.append(kvList(counts));
@@ -379,9 +379,9 @@ function detailStats(row) {
     parts.push(zSentence(a.z, a.rarity, `ordinary ${game.timeClass ? `${game.timeClass} ` : ""}players rated ${me.rating}`));
     parts.push(statsTable(rows, ["This game", `Typical at ${me.rating}`, a.expected && a.expected.positions
       ? `What a typical ${game.timeClass || ""} player rated ${me.rating} would score on these same moves, in these positions, ± one standard deviation`
-      : `For ${game.timeClass || "this time control"} games at this rating, ± one standard deviation`], { codes: true }));
+      : `For ${game.timeClass || "this time control"} games at this rating, ± one standard deviation`]));
   } else if (a.totals && a.totals.n && rows.length) {
-    parts.push(statsTable(rows, ["This game"], { codes: true, compare: false }));
+    parts.push(statsTable(rows, ["This game"], { compare: false }));
   }
   const notes = [
     ...a.patterns.map((p) => el("li", { className: "pattern" },
