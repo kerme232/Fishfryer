@@ -9,7 +9,7 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: var(--canvas); color: var(--text); }
 [hidden] { display: none !important; }
-button, input { font: inherit; color: inherit; }
+:where(button, input) { font: inherit; color: inherit; } /* in :where() so the button rules below win */
 a { color: var(--text); }
 
 .num, .mono { font-variant-numeric: tabular-nums; }

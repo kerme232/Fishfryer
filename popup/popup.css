@@ -9,7 +9,7 @@
 html, body { margin: 0; background: var(--canvas); color: var(--text); }
 body { width: 320px; }
 [hidden] { display: none !important; }
-button, input { font: inherit; color: inherit; margin: 0; }
+:where(button, input) { font: inherit; color: inherit; margin: 0; } /* in :where() so the button rules below win */
 :focus-visible { outline: 1px solid var(--text); outline-offset: -1px; }
 
 .num, .meta, .stag, .tag, .rt { font-variant-numeric: tabular-nums; }
@@ -62,7 +62,7 @@ button, input { font: inherit; color: inherit; margin: 0; }
 .match .vs { color: var(--faint); font-size: 12px; flex: none; }
 .pl {
   display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 45%;
-  height: 24px; padding: 0 6px; border: 1px solid transparent; border-radius: var(--r); background: transparent; color: var(--dim); font-weight: 400;
+  height: 24px; padding: 0 6px; border: 1px solid transparent; border-radius: var(--r); background: transparent; color: var(--dim); font-size: 14px; font-weight: 400;
 }
 .pl:hover { background: var(--row); }
 .pl[aria-pressed="true"] { border-color: var(--edge); background: var(--row); color: var(--text); font-weight: 600; }
