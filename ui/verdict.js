@@ -104,8 +104,8 @@ export function zSentence(z, rarity, who, over = "in a game") {
     el("b", { className: "num", textContent: `${zText(z)} SD` }), "; unusual starts at +2, very unusual at +3.");
 }
 
-// Levels in words for the house pages: the Replay Theater's square tag, then the rest of the
-// phrase, e.g. [UNUSUAL] for this rating, [TOO FEW] telling moves, [NOT JUDGED] titled player.
+// Levels in words for the house pages: the Replay Theater's tag, then the rest of the
+// phrase, e.g. [Unusual] for this rating, [Too few] telling moves, [Not judged] titled player.
 // Each entry is [tag word, the rest]. Joined, they read exactly like LEVELS (forensics/score.js),
 // and that's also the element's textContent. The colon after NOT JUDGED is for screen readers.
 export const LEVEL_WORDS = {

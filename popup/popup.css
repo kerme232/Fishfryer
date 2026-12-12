@@ -113,10 +113,10 @@ button.primary:disabled { background: var(--side); border-bottom-color: transpar
 .r:disabled:hover { background: transparent; border-left-color: transparent; }
 .empty { margin: 0; padding: 4px 12px 10px; color: var(--dim); font-size: 12px; border-bottom: 1px solid var(--rule); }
 
-/* Square level tags, as in the Theater: always a label, and colour only on the edge. */
+/* Level tags, as in the Theater: always a label, and colour only on the edge. */
 .tag {
-  display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: .03em; line-height: 14px; white-space: nowrap;
-  padding: 0 4px; border: 1px solid var(--edge); border-radius: var(--r-tag); color: var(--dim);
+  display: inline-block; font-size: 11px; font-weight: 600; line-height: 15px; white-space: nowrap;
+  padding: 0 5px; border: 1px solid var(--edge); border-radius: var(--r-tag); color: var(--dim);
 }
 .tag.lvl-unusual { border-color: var(--warn); color: var(--text); background: rgba(251, 179, 21, .12); }
 .tag.lvl-very-unusual { border-color: var(--crit); color: var(--text); background: rgba(220, 60, 61, .16); }

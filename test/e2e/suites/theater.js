@@ -170,7 +170,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
     labels: [...document.querySelectorAll("#metrics dt")].map((d) => d.textContent),
     values: [...document.querySelectorAll("#metrics dd")].map((d) => d.textContent),
   }));
-  check("verdict strip: level and headline", /Mover/.test(v.subject) && v.tag === "V.UNUSUAL" && v.text === "WHOLE GAME · 18 TELLING MOVES", JSON.stringify(v));
+  check("verdict strip: level and headline", /Mover/.test(v.subject) && v.tag === "Very unusual" && v.text === "WHOLE GAME · 18 TELLING MOVES", JSON.stringify(v));
   check("…eight metrics, the advanced ones included", v.labels.join() === "CPL,TOP-1,TOP-3,ONLY-MOVES,Z-SCORE,TURNING,CLK ENTROPY,IPR" && v.values[3] === "1/2" && /^[+\u2212]?\d+\.\d$/.test(v.values[4]), JSON.stringify(v));
   const words = await page.$eval("#app", (e) => e.textContent);
   check("no verdict words: nothing says cheat, engine use or clean", !/cheat|toggl|clean|engine user|engine correlation/i.test(words));
@@ -256,10 +256,10 @@ export default async function theater({ context, ext, check, until, sleep, shots
     list: document.querySelector("#games .g .tag").textContent,
     pooled: document.getElementById("pooled").textContent,
   }));
-  check("a titled player gets N/A, not a level", na.tag === "N/A TITLED" && na.text === "N/A · TITLED (FM) · NOT JUDGED" && na.list === "N/A TITLED" && /not judged/.test(na.pooled), JSON.stringify(na));
+  check("a titled player isn't judged: no level", na.tag === "Titled" && na.text === "N/A · TITLED (FM) · NOT JUDGED" && na.list === "Titled" && /not judged/.test(na.pooled), JSON.stringify(na));
   await setTitle(null);
   await reloadMover();
-  check("…and a level again without the title", (await page.textContent("#vTag")) === "V.UNUSUAL");
+  check("…and a level again without the title", (await page.textContent("#vTag")) === "Very unusual");
 
   // ---- killswitch ----
   await page.keyboard.press("Home");
@@ -307,7 +307,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
   const finished = await until(async () => /Latest 3 rapid games: 1 analysed now, 2 already analysed/.test(await page.textContent("#scanStatus")), 400000, 500);
   check("…and finishes once the game is over", finished, await page.textContent("#scanStatus"));
   const freshDone = await page.$eval("#games li:first-child .g", (b) => ({ disabled: b.disabled, tag: b.querySelector(".tag").textContent, opp: b.querySelector(".opp").textContent }));
-  check("the new game gets a level and can be replayed", !freshDone.disabled && /^(TYPICAL|UNUSUAL|V\.UNUSUAL|FEW MOVES)$/.test(freshDone.tag) && /Tester/.test(freshDone.opp), JSON.stringify(freshDone));
+  check("the new game gets a level and can be replayed", !freshDone.disabled && /^(Typical|Unusual|Very unusual|Few moves)$/.test(freshDone.tag) && /Tester/.test(freshDone.opp), JSON.stringify(freshDone));
   const pooled = await page.textContent("#pooled");
   const pooledN = Number((pooled.match(/ACROSS (\d+) RAPID GAMES?/) || [])[1]);
   const pooledShort = Number((pooled.match(/\+(\d+) too short/) || [, 0])[1]);

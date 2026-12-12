@@ -1,16 +1,16 @@
-// The square level tags used by the Replay Theater and the toolbar popup. They say how one
+// The level tags used by the Replay Theater and the toolbar popup. They say how one
 // player's numbers compare with their rating. They aren't verdicts.
 
 import { MIN_MOVES, STRONG_RATING } from "../forensics/score.js";
 
 export const LEVEL_TAG = {
-  typical: ["TYPICAL", "lvl-typical"],
-  unusual: ["UNUSUAL", "lvl-unusual"],
-  "very-unusual": ["V.UNUSUAL", "lvl-very-unusual"],
-  "not-enough": ["FEW MOVES", "lvl-none"],
-  "no-rating": ["NO RATING", "lvl-none"],
-  strong: ["N/A 2100+", "lvl-none"],
-  titled: ["N/A TITLED", "lvl-none"],
+  typical: ["Typical", "lvl-typical"],
+  unusual: ["Unusual", "lvl-unusual"],
+  "very-unusual": ["Very unusual", "lvl-very-unusual"],
+  "not-enough": ["Few moves", "lvl-none"],
+  "no-rating": ["No rating", "lvl-none"],
+  strong: ["Rated 2100+", "lvl-none"],
+  titled: ["Titled", "lvl-none"],
 };
 
 export const LEVEL_TITLE = {

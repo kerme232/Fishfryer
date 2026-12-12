@@ -47,7 +47,7 @@ chess.com profile; FishFryer itself reports nothing and exports nothing.
   latest 30 finished standard games of one time control from chess.com's monthly archives
   and analyses each one that hasn't been analysed yet (Stockfish, depth 16, top 3 lines),
   one at a time. Each row shows the opponent, time control, result and the game's level as
-  a square tag (`TYPICAL`, `UNUSUAL`, `V.UNUSUAL`, or `FEW MOVES` when there's too little to
+  a tag (`Typical`, `Unusual`, `Very unusual`, or `Few moves` when there's too little to
   judge). Above the list, the same numbers pooled over those games.
 - **Center, board and telemetry.** Player bars above and below the board (name, rating, time
   left, time on the latest move), transport controls, and three tracks on one shared ply axis:
@@ -72,9 +72,9 @@ never count, and only moves aren't looked for in moves 1–12:
   set aside by a veto. The headline then reads, for example, `MOVES 31–42 · TOP-1 92% (TYP 37%)`;
   otherwise it describes the whole game (`… · SHIFT SET ASIDE` when a veto applied).
 
-The tags read `TYPICAL`, `UNUSUAL`, `V.UNUSUAL`, `FEW MOVES`, `NO RATING`, `N/A 2100+` or
-`N/A TITLED`. They describe numbers, not people: there is no `ENGINE`, `CLEAN` or
-`TOGGLE` tag, because a single game can't support either kind of claim (about 1 honest game
+The tags read `Typical`, `Unusual`, `Very unusual`, `Few moves`, `No rating`, `Rated 2100+`
+or `Titled`. They describe numbers, not people: there is no `Engine`, `Clean` or
+`Toggle` tag, because a single game can't support either kind of claim (about 1 honest game
 in 40 comes out unusual).
 
 The move table marks anomalies with a thin accent bar, and the tracks mark them too. Runs
@@ -111,7 +111,7 @@ archive. When one of the players is you (the username saved by the other pages),
 opponent's side; click the other name to switch. The username box opens the theater and scans
 that player's latest games. *Recent* lists the last three games opened in the theater: the
 player looked at, their opponent and rating, and the same level tag the theater shows
-(`TYPICAL`, `UNUSUAL`, `V.UNUSUAL`, `FEW MOVES`, `NO RATING`, `N/A 2100+`, `N/A TITLED`); click
+(`Typical`, `Unusual`, `Very unusual`, `Few moves`, `No rating`, `Rated 2100+`, `Titled`); click
 one to open it again. The ban tracker, the analysis page and the overview are in the bottom row.
 
 ## Ground rules
@@ -240,8 +240,8 @@ they're worth. A combined 2 or more is *unusual*, 3 or more is *very unusual*.
 **Precision over recall.** Two more rules make a false alarm less likely, at the cost of
 missing some real engine use:
 
-- *Players rated 2100 or more, and titled players, aren't judged* (`N/A 2100+`,
-  `N/A TITLED`): strong players legitimately play engine-like chess, and the typical values up
+- *Players rated 2100 or more, and titled players, aren't judged* (`Rated 2100+`,
+  `Titled`): strong players legitimately play engine-like chess, and the typical values up
   there rest on very few games. Titles (GM, IM, FM, CM, NM and the women's titles) come from
   the player's chess.com profile. The numbers are still shown; the level and the patterns
   aren't. One such game makes a player's pooled result N/A too.

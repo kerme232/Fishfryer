@@ -164,11 +164,10 @@ select option { background: var(--side); color: var(--text); }
 
 /* ---- tags ------------------------------------------------------------------------------------ */
 
-/* Square tags (theater.css .tag): always a word, colour only on the edge plus a faint tint.
-   CSS adds the capitals, so pages write words in sentence case and textContent keeps them. */
+/* Tags (theater.css .tag): always a word, colour only on the edge plus a faint tint. */
 .tag {
-  display: inline-block; vertical-align: 1px; font: 600 10px/14px var(--sans); letter-spacing: .03em; text-transform: uppercase;
-  padding: 0 4px; border: 1px solid var(--edge); border-radius: var(--r-tag); color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums;
+  display: inline-block; vertical-align: 1px; font: 600 11px/15px var(--sans);
+  padding: 0 5px; border: 1px solid var(--edge); border-radius: var(--r-tag); color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 .tag + .tag { margin-left: 4px; }
 .tag.lvl-typical { color: var(--dim); border-color: var(--edge); }

@@ -98,14 +98,14 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
   const shown = await until(async () => /^TabH · Black/.test(await theater.textContent("#vSubject").catch(() => "")) &&
     new RegExp(`Game #${number} against Tester`).test(await theaterStatus(theater)), 180000, 250);
   check("…which finds it in the archive, analyses it and shows TabH's side", shown, `${await theater.textContent("#vSubject").catch(() => "")} | ${await theaterStatus(theater)}`);
-  check("…with an honest level, not a verdict", /^(TYPICAL|UNUSUAL|V\.UNUSUAL|FEW MOVES|NO RATING)$/.test(await theater.textContent("#vTag")), await theater.textContent("#vTag"));
+  check("…with an honest level, not a verdict", /^(Typical|Unusual|Very unusual|Few moves|No rating)$/.test(await theater.textContent("#vTag")), await theater.textContent("#vTag"));
   await theater.close();
 
   // ---- recent games ----------------------------------------------------------------------------------
   await openPopup(chessId);
   await until(async () => (await pop.$$("#recent .r")).length > 0, 3000);
   const first = await pop.$eval("#recent .r", (b) => ({ sub: b.querySelector(".sub").textContent, vs: b.querySelector(".vs").textContent, rt: b.querySelector(".rt").textContent, tag: b.querySelector(".tag").textContent }));
-  check("popup: the inspected game heads the recent list", first.sub === "TabH" && first.vs === " vs Tester" && first.rt === "1250" && /^(TYPICAL|UNUSUAL|V\.UNUSUAL|FEW MOVES|NO RATING)$/.test(first.tag), JSON.stringify(first));
+  check("popup: the inspected game heads the recent list", first.sub === "TabH" && first.vs === " vs Tester" && first.rt === "1250" && /^(Typical|Unusual|Very unusual|Few moves|No rating)$/.test(first.tag), JSON.stringify(first));
   check("…three rows at most", (await pop.$$("#recent .r")).length <= 3);
   check("…and the tab's game shows its level", (await pop.textContent("#tabMeta")) === `#${number}${first.tag}`, await pop.textContent("#tabMeta"));
   const rowFont = await pop.$eval("#recent .rt", (e) => getComputedStyle(e).fontVariantNumeric.includes("tabular-nums"));
