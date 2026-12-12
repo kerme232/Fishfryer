@@ -22,7 +22,7 @@
 .runline:has(#progress:empty):has(#meter[hidden]) { display: none; }
 .runmeter { flex: 0 0 280px; display: flex; align-items: center; gap: 8px; font: 10px var(--sans); font-variant-numeric: tabular-nums; }
 .runmeter .k { color: var(--faint); }
-.runmeter .meter { flex: 1 1 auto; height: 4px; }
+.runmeter .meter { flex: 1 1 auto; height: 4px; border-radius: 2px; background: var(--rule); } /* a track here: the bar sits in its own labelled slot */
 .runmeter .meter > span { background: var(--text); }
 .runmeter.paused .meter > span { background: var(--warn); }
 .runmeter .count { color: var(--text); white-space: nowrap; }

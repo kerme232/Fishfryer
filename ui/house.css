@@ -231,11 +231,12 @@ select option { background: var(--side); color: var(--text); }
 .side .status { padding: 2px var(--gut-side) 8px; }
 .status:empty { display: none; }
 
-/* Progress: a 2px line, text-coloured while running, dim otherwise. A line of text says the same. */
-.meter { height: 2px; background: var(--rule); }
+/* Progress: a 2px bar that grows, text-coloured while running, dim otherwise, with no track
+   under it, so it isn't a line across the page. A line of text says the same. */
+.meter { height: 2px; background: transparent; }
 .meter > span { display: block; height: 100%; width: 0; background: var(--dim); transition: width .2s; }
 body[data-engine="on"] .meter > span { background: var(--text); }
-.meter.done > span { background: var(--edge); } /* finished: the line fades back */
+.meter.done > span { background: transparent; } /* finished: the bar goes */
 
 /* ---- numbers: stat tiles, key-value lists ------------------------------------------------- */
 
