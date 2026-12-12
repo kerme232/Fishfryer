@@ -389,7 +389,7 @@ function showProgress() {
   const total = game ? game.plies.length + 1 : 0;
   const done = game ? count(state.positions) : 0;
   if (state.run && engine.running) {
-    engineTag.textContent = `ENGINE ON • ${done}/${total}`;
+    engineTag.textContent = `Analysing · ${done}/${total}`;
     engineTag.className = "stag on";
   } else if (lock.lock.pending) {
     engineTag.textContent = "Checking…";

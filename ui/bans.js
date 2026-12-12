@@ -88,7 +88,7 @@ function stateTag() {
   else if (l.locked) [text, cls] = [lockTag(l), "locked"];
   else if (running()) {
     cls = "on";
-    text = run.phase === "months" ? `READING • ${run.done}/${run.total}` : run.phase === "opponents" ? `LOOKING UP • ${run.done}/${run.total}` : "READING…";
+    text = run.phase === "months" ? `Reading · ${run.done}/${run.total}` : run.phase === "opponents" ? `Looking up · ${run.done}/${run.total}` : "Reading…";
   }
   tag.textContent = text;
   tag.className = `stag${cls ? ` ${cls}` : ""}`;
