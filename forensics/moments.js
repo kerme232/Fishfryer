@@ -19,7 +19,7 @@ import { telling } from "./moves.js";
 
 export const FREEZE_SECONDS = 45;
 export const PLATEAU = { min: 3, max: 8, moves: 6 };
-export const KINDS = { only: "ONLY", freeze: "FREEZE", shift: "SHIFT" };
+export const KINDS = { only: "Only move", freeze: "Freeze", shift: "Shift" };
 const ORDER = ["only", "freeze", "shift"];
 
 // stats: moveStats() for the game; assess: { w, b } from assessPlayer() (either may be missing).

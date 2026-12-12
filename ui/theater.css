@@ -88,7 +88,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 .g .date { grid-column: 2; font-size: 10px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .g .tag { grid-column: 3; justify-self: end; }
 
-.sechead { padding: 8px 10px 4px; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.sechead { padding: 10px 10px 4px; font-size: 12px; font-weight: 600; color: var(--dim); }
 .players button { width: 100%; display: flex; justify-content: space-between; border: 0; border-radius: 0; padding: 6px 10px; text-align: left; background: transparent; font-weight: 400; }
 .players button:hover { background: var(--row); }
 .players .count { color: var(--faint); font-variant-numeric: tabular-nums; }
@@ -188,25 +188,25 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 .sw.plateau { background: transparent; border: 1px solid var(--plateau); border-bottom: 0; height: 5px; }
 .tracks { height: 170px; cursor: crosshair; touch-action: none; }
 .tracks svg { display: block; }
-.tracks .tlabel, .tracks .tscale { font: 600 10px var(--sans); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.tracks .tlabel, .tracks .tscale { font: 600 11px var(--sans); font-variant-numeric: tabular-nums; }
 .tracks .tscale { font-weight: 400; }
-.tracks .tkey { font: 400 9px var(--sans); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.tracks .tkey { font: 400 10px var(--sans); font-variant-numeric: tabular-nums; }
 
 /* ---- right: verdict strip -------------------------------------------------------------- */
 
 .verdict { flex: none; border-bottom: 1px solid var(--rule); }
 .vrow { display: flex; align-items: center; gap: 6px; padding: 6px 10px; }
 .vrow + .vrow { padding-top: 0; }
-.vsubject { flex: 1; min-width: 0; font-size: 10px; letter-spacing: .04em; color: var(--faint); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.vsubject { flex: 1; min-width: 0; font-size: 12px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .headline { gap: 8px; min-height: 30px; }
-.vtext { font-size: 13px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vtext { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vtext.shift { border-left: 2px solid var(--shift); padding-left: 6px; }
 
 .metrics { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; border-top: 1px solid var(--rule); }
 .metrics > div { padding: 6px 10px 7px; border-left: 1px solid var(--rule); min-width: 0; }
 .metrics > div:nth-child(4n + 1) { border-left: 0; }
 .metrics > div:nth-child(n + 5) { border-top: 1px solid var(--rule); }
-.metrics dt { font-size: 9px; letter-spacing: .06em; color: var(--faint); font-variant-numeric: tabular-nums; }
+.metrics dt { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .metrics dd { margin: 1px 0 0; font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 600; white-space: nowrap; }
 .metrics .typ { display: block; font-variant-numeric: tabular-nums; font-size: 10px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -217,7 +217,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 .pgn col.c-no { width: 34px; }
 .pgn thead th {
   position: sticky; top: 0; z-index: 1; background: var(--side); border-bottom: 1px solid var(--rule);
-  font-size: 9px; font-weight: 600; letter-spacing: .06em; color: var(--faint); text-align: left; padding: 6px 0 5px;
+  font-size: 11px; font-weight: 600; color: var(--faint); text-align: left; padding: 6px 0 5px;
 }
 .pgn th.no { padding-left: 10px; }
 .pgn td { padding: 0; border-bottom: 1px solid #35322f; height: 22px; }
@@ -253,9 +253,9 @@ dialog {
   width: min(560px, calc(100vw - 40px)); max-height: calc(100vh - 80px);
 }
 dialog::backdrop { background: rgba(20, 18, 16, .72); }
-.dlghead { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--rule); font-size: 11px; font-weight: 600; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.dlghead { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px 12px; border-bottom: 1px solid var(--rule); font-size: 13px; font-weight: 600; }
 .dlgbody { padding: 4px 14px 14px; overflow-y: auto; max-height: calc(100vh - 130px); font-size: 13px; line-height: 1.5; }
-.dlgbody h3 { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin: 14px 0 4px; font-variant-numeric: tabular-nums; }
+.dlgbody h3 { font-size: 13px; font-weight: 600; color: var(--text); margin: 16px 0 4px; }
 .dlgbody p { margin: 8px 0; }
 .dlgbody ol { margin: 8px 0; padding-left: 20px; }
 .dlgbody li { margin: 4px 0; }
@@ -267,8 +267,8 @@ dialog::backdrop { background: rgba(20, 18, 16, .72); }
 
 /* Amber, as on every screen: a live game pauses FishFryer, it isn't an error. */
 .lock { position: fixed; inset: 0; display: grid; place-items: center; background: var(--canvas); z-index: 10; }
-.lockbox { width: min(460px, calc(100vw - 40px)); border: 1px solid var(--warn-edge); border-left: 2px solid var(--warn); background: var(--side); padding: 12px 16px; }
-.lockhead { font-size: 11px; font-weight: 600; letter-spacing: .08em; color: var(--warn); font-variant-numeric: tabular-nums; }
+.lockbox { width: min(460px, calc(100vw - 40px)); border: 1px solid var(--warn-edge); border-left: 4px solid var(--warn); border-radius: var(--r-card); background: var(--side); padding: 12px 16px; }
+.lockhead { font-size: 14px; font-weight: 600; color: var(--warn); }
 .lockbox p { margin: 8px 0 0; }
 
 @media (prefers-reduced-motion: reduce) {

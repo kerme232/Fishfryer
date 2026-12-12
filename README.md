@@ -69,8 +69,8 @@ never count, and only moves aren't looked for in moves 1–12:
   time.
 - **SHIFT**: the moves after a sudden, lasting drop in centipawn loss, when the game has one
   (the change point from [How the comparison works](#how-the-comparison-works)) that wasn't
-  set aside by a veto. The headline then reads, for example, `MOVES 31–42 · TOP-1 92% (TYP 37%)`;
-  otherwise it describes the whole game (`… · SHIFT SET ASIDE` when a veto applied).
+  set aside by a veto. The headline then reads, for example, `Moves 31–42 · TOP-1 92% (typ 37%)`;
+  otherwise it describes the whole game (`… · shift set aside` when a veto applied).
 
 The tags read `Typical`, `Unusual`, `Very unusual`, `Few moves`, `No rating`, `Rated 2100+`
 or `Titled`. They describe numbers, not people: there is no `Engine`, `Clean` or

@@ -27,9 +27,9 @@ export const COLORS = {
 
 // Each track's key sits in the left margin, under its name, next to the marks it explains.
 const TRACKS = [
-  { id: "eval", label: "EVAL", h: 66, key: [] },
-  { id: "cpl", label: "CPL", h: 52, key: [["only", "ONLY"], ["shift", "SHIFT"]] },
-  { id: "clock", label: "CLOCK", h: 52, key: [["freeze", "FREEZE"], ["plateau", "3–8s RUN"]] },
+  { id: "eval", label: "Eval", h: 66, key: [] },
+  { id: "cpl", label: "CPL", h: 52, key: [["only", "Only"], ["shift", "Shift"]] },
+  { id: "clock", label: "Clock", h: 52, key: [["freeze", "Freeze"], ["plateau", "3–8 s run"]] },
 ];
 const GUTTER_L = 68;
 const GUTTER_R = 34;
