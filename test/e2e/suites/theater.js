@@ -119,11 +119,10 @@ export default async function theater({ context, ext, check, until, sleep, shots
   // ---- move table ----
   const marks = await page.$$eval("#pgn .mv[data-ply]", (els) => els.filter((e) => /\bk-/.test(e.className)).map((e) => `${e.dataset.ply}:${e.className.match(/\bk-(\w+)/)[1]}`));
   check("move table: anomalies marked", marks.join() === `${ANOMALY_PLIES.freeze}:freeze,${ANOMALY_PLIES.onlyFound}:only,${ANOMALY_PLIES.onlyMissed}:only`, marks.join());
-  const cell = await page.$eval(`#pgn .mv[data-ply="${ANOMALY_PLIES.onlyFound}"]`, (b) => {
-    const cs = getComputedStyle(b);
-    return { parts: [...b.children].map((c) => c.textContent), tint: cs.backgroundColor, cur: b.classList.contains("cur") };
-  });
-  check("…in an orange tint", cell.tint === "rgba(231, 102, 36, 0.3)", cell.tint);
+  const cell = await page.$eval(`#pgn .mv[data-ply="${ANOMALY_PLIES.onlyFound}"]`, (b) => ({ parts: [...b.children].map((c) => c.textContent), cur: b.classList.contains("cur") }));
+  // A marked move shows its tint; the current move shows the brighter fill instead (below).
+  const tint = await page.$eval("#pgn .mv.k-only:not(.cur)", (b) => getComputedStyle(b).backgroundColor);
+  check("…in an orange tint", tint === "rgba(231, 102, 36, 0.3)", tint);
   check("each move shows SAN, CPL and time", cell.parts.length === 3 && cell.parts[1] === "0" && cell.parts[2] === "4.0s", JSON.stringify(cell.parts));
   check("the current move is highlighted", cell.cur);
   const curStyle = await page.$eval("#pgn .mv.cur", (b) => {
