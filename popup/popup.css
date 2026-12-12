@@ -33,12 +33,14 @@ button, input { font: inherit; color: inherit; margin: 0; }
 .brand { font-weight: 700; font-size: 16px; margin-right: auto; }
 .brand .fryer { color: var(--accent-ink); } /* the name in two colours */
 
+/* The system's state, as in house.css: a dot and a word. The lock is also boxed in amber. */
 .stag {
-  font-size: 10px; font-weight: 600; letter-spacing: .04em; line-height: 16px; white-space: nowrap;
-  padding: 0 6px; border: 1px solid var(--rule); border-radius: var(--r-tag); color: var(--faint);
+  display: inline-flex; align-items: center; gap: 6px; font: 600 12px/18px var(--sans); white-space: nowrap; font-variant-numeric: tabular-nums;
+  padding: 0 6px; border: 1px solid transparent; border-radius: var(--r-tag); color: var(--faint);
 }
-.stag.ready { color: var(--ok); border-color: rgba(79, 184, 138, .45); background: rgba(79, 184, 138, .08); }
-.stag.locked { color: var(--warn); border-color: rgba(251, 179, 21, .6); background: rgba(251, 179, 21, .1); }
+.stag::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.stag.ready { color: var(--ok); }
+.stag.locked { color: var(--warn); border-color: var(--warn-edge); background: var(--warn-tint); }
 
 .lockline {
   margin: 0; padding: 8px 12px; font-size: 12px; color: var(--text);

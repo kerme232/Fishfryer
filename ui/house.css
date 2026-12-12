@@ -189,13 +189,14 @@ select option { background: var(--side); color: var(--text); }
 .tag.k-freeze { border-color: var(--freeze); color: var(--text); background: var(--freeze-tint); }
 .tag.k-shift { border-color: var(--shift); color: var(--text); background: var(--shift-tint); }
 
-/* Status tags (popup.css .stag): the system's state. */
+/* The system's state (popup.css .stag): a dot and a word. The lock is also boxed in amber. */
 .stag {
-  font: 600 10px/16px var(--sans); letter-spacing: .04em; white-space: nowrap; font-variant-numeric: tabular-nums;
-  padding: 0 6px; border: 1px solid var(--rule); border-radius: var(--r-tag); color: var(--faint);
+  display: inline-flex; align-items: center; gap: 6px; font: 600 12px/18px var(--sans); white-space: nowrap; font-variant-numeric: tabular-nums;
+  padding: 0 6px; border: 1px solid transparent; border-radius: var(--r-tag); color: var(--faint);
 }
-.stag.ready { color: var(--ok); border-color: var(--ok-edge); background: var(--ok-tint); }
-.stag.on { color: var(--text); border-color: var(--edge); }
+.stag::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.stag.ready { color: var(--ok); }
+.stag.on { color: var(--text); }
 .stag.locked { color: var(--warn); border-color: var(--warn-edge); background: var(--warn-tint); }
 
 /* Colour swatches for White / Black (popup.css .sw) and for the move marks (theater.css .sw). */

@@ -37,7 +37,7 @@
   --on-accent: #ffffff;
   --accent-ink: #6aa6ee; /* blue words: "Fryer" in the name (5.3:1 or more on every surface) */
   /* states: levels and the system */
-  --ok: #4fb88a;       /* the Ready status only */
+  --ok: #7cc45b;       /* the Ready status only (7.1:1 on the page) */
   --warn: #fbb315;     /* UNUSUAL level; the live-game lock */
   --crit: #dc3c3d;     /* VERY UNUSUAL level; errors */
   /* fixed values the Theater and popup use, given names here */
@@ -51,8 +51,6 @@
   --only-tint: rgba(231, 102, 36, .10);
   --freeze-tint: rgba(157, 124, 240, .12);
   --shift-tint: rgba(0, 168, 136, .09);
-  --ok-edge: rgba(79, 184, 138, .45);
-  --ok-tint: rgba(79, 184, 138, .08);
   /* corners: rounded, a little more on bigger things */
   --r-tag: 4px;        /* tags and small marks */
   --r: 6px;            /* buttons and fields */
