@@ -48,8 +48,8 @@ test("statistics rows: compared signals first, then the player's own numbers wit
   const rows = statRows(judged);
   assert.deepEqual(rows.map((r) => r.id), ["loss", "top", "top3", "only", "turning", "clock"]);
   assert.equal(rows[0].value, "40 cp");
-  assert.equal(rows[0].typical, "typ 81 ± 17");
-  assert.equal(rows[1].typical, "typ 35% ± 17");
+  assert.equal(rows[0].typical, "81 ± 17");
+  assert.equal(rows[1].typical, "35% ± 17");
   assert.equal(rows[2].value, "90%");
   assert.equal(rows[2].typical, "", "no top-3 model: blank, not guessed");
   assert.equal(rows[3].value, "2 of 2");

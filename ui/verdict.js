@@ -153,8 +153,8 @@ export function notCountedWhy(s) {
 
 // The comparison with the rating, one row per signal (forensics/score.js signalsOf), each with
 // its Replay Theater code next to the plain words. Every page writes typical values the same
-// way: "typ 81 ± 17", "typ 35% ± 17", with the unit on the value and ± one standard deviation
-// in the same unit.
+// way: "81 ± 17", "35% ± 17", with the unit on the value and ± one standard deviation in the
+// same unit. The column head says "Typical", so the values don't repeat it.
 const pm = (sd, scale = 1) => (sd === null || sd === undefined ? "" : ` ± ${Math.round(sd * scale)}`);
 export const SIGNALS = {
   loss: {
@@ -162,35 +162,35 @@ export const SIGNALS = {
     code: "CPL",
     title: "Centipawns lost per telling move, compared with the engine's best move (100 is about a pawn). Lower is more engine-like. CPL in the Replay Theater.",
     value: (s) => `${Math.round(s.value)} cp`,
-    typical: (s) => `typ ${Math.round(s.expected)}${pm(s.sd)}`,
+    typical: (s) => `${Math.round(s.expected)}${pm(s.sd)}`,
   },
   top: {
     label: "Engine's top move",
     code: "TOP-1",
     title: "Share of telling moves where the player chose the engine's first choice. TOP-1 in the Replay Theater.",
     value: (s) => fmtPct(s.value),
-    typical: (s) => `typ ${fmtPct(s.expected)}${pm(s.sd, 100)}`,
+    typical: (s) => `${fmtPct(s.expected)}${pm(s.sd, 100)}`,
   },
   top3: {
     label: "One of the engine's top 3",
     code: "TOP-3",
     title: "Share of telling moves where the player chose one of the engine's first three choices. A weaker engine, or picking the engine's second choice now and then, still shows here. TOP-3 in the Replay Theater.",
     value: (s) => fmtPct(s.value),
-    typical: (s) => `typ ${fmtPct(s.expected)}${pm(s.sd, 100)}`,
+    typical: (s) => `${fmtPct(s.expected)}${pm(s.sd, 100)}`,
   },
   only: {
     label: "Only moves found",
     code: "ONLY-MOVES",
     title: "Positions where only one move kept the balance, and it wasn't an obvious one (out of check, or a recapture): how many the player found. ONLY-MOVES in the Replay Theater.",
     value: (s) => `${s.found} of ${s.faced} · ${fmtPct(s.value)}`,
-    typical: (s) => `typ ${fmtPct(s.expected)}${pm(s.sd, 100)}`,
+    typical: (s) => `${fmtPct(s.expected)}${pm(s.sd, 100)}`,
   },
   clock: {
     label: "Move-time variety",
     code: "CLK ENTROPY",
     title: "How varied the move times were (after the opening, with time in hand), in bits: people mix quick replies with long thinks; evenly spaced moves score low. CLK ENTROPY in the Replay Theater.",
     value: (s) => `${bitsText(bits(s.value))} bits`,
-    typical: (s) => `typ ${bitsText(bits(s.expected))} bits`,
+    typical: (s) => `${bitsText(bits(s.expected))} bits`,
     note: (s) => bitsWords(bits(s.value)),
   },
   turning: {
@@ -221,18 +221,18 @@ export function statRows(a) {
   if (t && t.n && !has("loss")) extra("loss", `${Math.round(t.lossSum / t.n)} cp`, "");
   if (t && t.n && !has("top")) extra("top", fmtPct(t.top / t.n), "");
   if (t && t.n && !has("top3")) {
-    extra("top3", fmtPct(t.top3 / t.n), t.pTop3 !== undefined ? `typ ${fmtPct(t.pTop3 / t.n)}` : "");
+    extra("top3", fmtPct(t.top3 / t.n), t.pTop3 !== undefined ? fmtPct(t.pTop3 / t.n) : "");
   }
   if (t && t.n && !has("only")) { // fewer than 3 faced: too few to compare
-    extra("only", t.faced ? `${t.found} of ${t.faced}` : "none faced", t.faced && a.expected && a.expected.only !== undefined ? `typ ${fmtPct(a.expected.only)}` : "");
+    extra("only", t.faced ? `${t.found} of ${t.faced}` : "none faced", t.faced && a.expected && a.expected.only !== undefined ? fmtPct(a.expected.only) : "");
   }
   const turn = a.turning;
   if (turn) {
-    extra("turning", turn.faced ? `${turn.found} of ${turn.faced}` : "none faced", turn.faced && turn.expected !== null && turn.expected !== undefined ? `typ ${turn.expected.toFixed(1)}` : "");
+    extra("turning", turn.faced ? `${turn.found} of ${turn.faced}` : "none faced", turn.faced && turn.expected !== null && turn.expected !== undefined ? turn.expected.toFixed(1) : "");
   }
   const v = a.variety;
   if (v && !has("clock")) {
-    extra("clock", `${bitsText(bits(v.spread))} bits`, v.expected ? `typ ${bitsText(bits(v.expected))} bits` : "", bitsWords(bits(v.spread)));
+    extra("clock", `${bitsText(bits(v.spread))} bits`, v.expected ? `${bitsText(bits(v.expected))} bits` : "", bitsWords(bits(v.spread)));
   }
   return rows;
 }
@@ -241,8 +241,7 @@ export function statRows(a) {
 // heads: [this column, typical column, its title].
 // codes: show each row's Replay Theater code after its plain words.
 // compare: false for a player who isn't compared with the rating (own numbers only).
-// typ: false drops the "typ" prefix when the column head already says "Typical" (player overview).
-export function statsTable(rows, [thisHead, typicalHead, typicalTitle], { codes = false, compare = true, typ = true } = {}) {
+export function statsTable(rows, [thisHead, typicalHead, typicalTitle], { codes = false, compare = true } = {}) {
   const heads = [el("th", {}), el("th", { textContent: thisHead })];
   if (compare) {
     heads.push(el("th", { textContent: typicalHead, title: typicalTitle }),
@@ -260,7 +259,7 @@ export function statsTable(rows, [thisHead, typicalHead, typicalTitle], { codes 
         ? el("td", { className: hi ? "hi" : "", title: r.noteTitle || "" }, el("span", { className: "v", textContent: r.value }), el("span", { className: "vnote", textContent: r.note }))
         : el("td", { className: hi ? "hi" : "" }, el("span", { className: "v", textContent: r.value }));
       const cells = [label, value];
-      if (compare) cells.push(el("td", { className: "typ", textContent: typ ? r.typical : r.typical.replace(/^typ /, "") }), el("td", { className: hi ? "hi" : "", textContent: sdText(r.z) }));
+      if (compare) cells.push(el("td", { className: "typ", textContent: r.typical }), el("td", { className: hi ? "hi" : "", textContent: sdText(r.z) }));
       return el("tr", { className: `${r.z === null || r.z === undefined ? "extra " : ""}sig-${r.id}` }, ...cells);
     })));
 }

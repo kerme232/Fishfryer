@@ -153,7 +153,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   check("…each code next to plain words, explained in a tooltip", codes[0][0] === "CPL" && codes[1][0] === "TOP-1" && codes.every(([c, t]) => c && t.length > 40), JSON.stringify(codes.map((c) => c[0])));
   check("the comparison is against the 1180 rating", /Typical at 1180/.test(await page.textContent("#verdictB .signals thead")));
   const typ = await page.$$eval("#verdictB .signals tbody tr:not(.extra) td.typ", (tds) => tds.map((td) => td.textContent));
-  check("typical values read “typ 81 ± 17”, the unit on the value", typ.length >= 2 && /^typ \d+ ± \d+$/.test(typ[0]) && /^typ \d+% ± \d+$/.test(typ[1]), JSON.stringify(typ));
+  check("typical values read “81 ± 17”, the unit on the value, without “typ” under the Typical head", typ.length >= 2 && /^\d+ ± \d+$/.test(typ[0]) && /^\d+% ± \d+$/.test(typ[1]), JSON.stringify(typ));
   // The newer numbers, as in the Theater: combined z and how rare it is, top-3, turning points
   // and move-time variety. Own values always; a typical value only where one was measured.
   const sum = await page.textContent("#verdictB .vsum");
@@ -168,7 +168,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   const clockBits = extra("clock") ? parseFloat(extra("clock")[1]) : NaN;
   check("…below 0.5 bits, plain words and why it can go below zero", clockBits >= 0.5
     ? extra("clock")[3] === "" : extra("clock")[3] === "very even move times" && /below zero/.test(extra("clock")[4]), JSON.stringify(extra("clock")));
-  check("nothing made up: no typical value where none is measured", extras.every(([c, , t]) => !/extra/.test(c) || t === "" || /^typ /.test(t)), JSON.stringify(extras));
+  check("nothing made up: no typical value where none is measured", extras.every(([c, , t]) => !/extra/.test(c) || t === "" || /^\d/.test(t)), JSON.stringify(extras));
   check("the sample size is on the card", /\d+ telling moves/i.test(await page.textContent("#verdictB .headline")) || /Moves \d+–\d+/.test(await page.textContent("#verdictB .headline")),
     await page.textContent("#verdictB .headline"));
   check("no “Not finished” anywhere", !/Not finished/.test(await page.textContent("body")));
