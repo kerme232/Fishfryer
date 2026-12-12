@@ -37,7 +37,7 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
 
   // ---- the look --------------------------------------------------------------------------------
   await openPopup(chessId);
-  check("popup: ready with no live game", await until(async () => (await status()) === "IDLE • READY", 4000), await status());
+  check("popup: ready with no live game", await until(async () => (await status()) === "Ready", 4000), await status());
   const look = await pop.evaluate(async () => {
     await document.fonts.ready;
     const bad = [];
@@ -125,7 +125,7 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
 
   // ---- other tabs ------------------------------------------------------------------------------------
   await openPopup(otherId);
-  await until(async () => (await status()) === "IDLE • READY", 4000);
+  await until(async () => (await status()) === "Ready", 4000);
   await sleep(300);
   check("popup: no game box on a page that isn't a game", await pop.isHidden("#tabBox"));
 
@@ -157,7 +157,7 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
   if (shots) await pop.screenshot({ path: path.join(shots, "popup-locked.png"), clip: { x: 0, y: 0, width: 320, height: await pop.evaluate(() => document.body.scrollHeight) } });
   await live.close();
   await openPopup(chessId);
-  check("popup: ready again once the game tab closes", await until(async () => (await status()) === "IDLE • READY", 5000) && await until(() => pop.isVisible("#tabBox"), 2000), await status());
+  check("popup: ready again once the game tab closes", await until(async () => (await status()) === "Ready", 5000) && await until(() => pop.isVisible("#tabBox"), 2000), await status());
 
   if (!pop.isClosed()) await pop.close();
   await chessTab.close();

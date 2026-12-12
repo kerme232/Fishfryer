@@ -82,9 +82,9 @@ function showLock(l = lock.lock) {
 function stateTag() {
   const tag = $("state");
   const l = lock.lock;
-  let text = "IDLE • READY";
+  let text = "Ready";
   let cls = "ready";
-  if (l.pending) [text, cls] = ["CHECKING…", ""];
+  if (l.pending) [text, cls] = ["Checking…", ""];
   else if (l.locked) [text, cls] = [lockTag(l), "locked"];
   else if (running()) {
     cls = "on";

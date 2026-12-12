@@ -50,7 +50,7 @@ lock.onChange((l) => {
 function renderStatus() {
   const s = $("status");
   s.className = `stag ${state.mode}`;
-  s.textContent = { pending: "CHECKING…", locked: lockTag(state.lock), ready: "IDLE • READY" }[state.mode];
+  s.textContent = { pending: "Checking…", locked: lockTag(state.lock), ready: "Ready" }[state.mode];
   s.title = state.mode === "ready" ? "No live game on screen in any tab" : describeLock(state.lock);
 
   const line = $("lockText");

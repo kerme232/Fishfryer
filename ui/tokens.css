@@ -28,7 +28,7 @@
   --shift: #00a888;    /* SHIFT: a sudden lasting improvement */
   --plateau: #a1a1aa;  /* 3-8 s runs */
   /* states: levels and the system */
-  --ok: #4fb88a;       /* IDLE • READY only */
+  --ok: #4fb88a;       /* the Ready status only */
   --warn: #fbb315;     /* UNUSUAL level; LOCKED */
   --crit: #dc3c3d;     /* VERY UNUSUAL level; errors */
   /* fixed values the Theater and popup use, given names here */

@@ -392,13 +392,13 @@ function showProgress() {
     engineTag.textContent = `ENGINE ON • ${done}/${total}`;
     engineTag.className = "stag on";
   } else if (lock.lock.pending) {
-    engineTag.textContent = "CHECKING…";
+    engineTag.textContent = "Checking…";
     engineTag.className = "stag";
   } else if (lock.locked) {
     engineTag.textContent = lockTag(lock.lock);
     engineTag.className = "stag locked";
   } else {
-    engineTag.textContent = "IDLE • READY";
+    engineTag.textContent = "Ready";
     engineTag.className = "stag ready";
   }
   if (!game || state.loading) return;

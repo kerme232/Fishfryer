@@ -187,7 +187,7 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
     /^Locked: a game clock is running/.test(await popup.textContent("#lockText")), 3000), `${await popup.textContent("#status")} | ${await popup.textContent("#lockText")}`);
   check("popup remembers the username", (await popup.inputValue("#user")) === "tester");
   await live.close();
-  check("popup turns ready when the game tab closes", await until(async () => (await popup.textContent("#status")) === "IDLE • READY" && (await popup.isHidden("#lockText")), 4000), await popup.textContent("#status"));
+  check("popup turns ready when the game tab closes", await until(async () => (await popup.textContent("#status")) === "Ready" && (await popup.isHidden("#lockText")), 4000), await popup.textContent("#status"));
   await popup.close();
 
   // ---- unknown player ------------------------------------------------------------------------

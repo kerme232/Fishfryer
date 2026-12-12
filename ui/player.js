@@ -52,7 +52,7 @@ lock.onChange((l) => {
     ? "Nothing is shown, and nothing is running. The overview comes back once FishFryer can confirm that no live game is on screen."
     : "Nothing is shown while a game is being played, and nothing is running. The overview comes back once the game is over.";
   const tag = $("lockTag");
-  tag.textContent = pending ? "CHECKING…" : l.locked ? lockTag(l) : "IDLE • READY";
+  tag.textContent = pending ? "Checking…" : l.locked ? lockTag(l) : "Ready";
   tag.className = `stag${pending ? "" : l.locked ? " locked" : " ready"}`;
   tag.title = pending ? "Checking whether a live game is on screen" : describeLock(l);
 });
