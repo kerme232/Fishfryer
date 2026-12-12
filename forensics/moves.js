@@ -1,33 +1,33 @@
 // Per-move numbers from the engine's view of every position in a game.
 //
-// positions[i] is the analysis of the position before ply i+1 (positions[N] is the
-// final position): { depth, legal, terminal: null | "checkmate" | "draw", sideToMove,
-// lines: [{ uci, score: { cp } | { mate } }] } with scores from White's point of view.
+// positions[i] is the analysis of the position before ply i+1 (positions[N] is the final
+// position): { depth, legal, terminal: null | "checkmate" | "draw", sideToMove,
+// lines: [{ uci, score: { cp } | { mate } }] }, scores from White's point of view.
 
 import { Chess } from "../vendor/chess.js";
 import { MATE, cpOf, clamp, winPercent } from "./evals.js";
 
-// Thresholds, in win-chance points (0–100) for the side to move.
+// Thresholds, in win-chance points (0 to 100) for the side to move.
 export const SHARP_GAP = 8; // best move is clearly better than the second best
 export const ONLY_GAP = 15; // only one move keeps the position: an "only move"
-export const DECIDED = 90; // at or above 90% (or at or below 10%) the game is already decided
+export const DECIDED = 90; // 90% or more (or 10% or less): the game is already decided
 
-// The engine's first few choices: a move among them is "one of the engine's choices".
+// How many of the engine's first choices count as "one of the engine's choices".
 export const TOP_LINES = 3;
 
-// A turning point: the player to move is worse or about level (between 4 pawns down and 1 pawn
-// up, by the engine's best line) and one move is more than 2 pawns better than every other.
-// Finding that move is what turns a game; someone who looks up only a move or two a game
-// would look them up here.
+// A turning point: the player to move is worse or about level (from 4 pawns down to 1 pawn
+// up, by the engine's best line) and one move is more than 2 pawns better than any other.
+// Finding that move turns the game, so someone who looks up only a move or two a game would
+// look them up here.
 export const TURNING = { low: -400, high: 100, gap: 200 };
 
-// Moves 1–12 never count, even past the named lines of the opening book: prepared
-// players often know 10–15 moves of theory and the standard traps, and memorised moves
-// look exactly like engine moves. Only games from the normal starting position.
+// Moves 1-12 never count, even past the named lines of the opening book. Prepared players
+// often know 10 to 15 moves of theory and the standard traps, and memorised moves look
+// exactly like engine moves. This only applies to games from the normal starting position.
 export const OPENING_MOVES = 12;
 const START_BOARD = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
 
-// Engine moves -> SAN, for showing.
+// Engine move -> SAN, for display.
 export function sanOf(fen, uci) {
   if (!uci) return "";
   try {
@@ -64,7 +64,7 @@ export function valueOf(position) {
 }
 
 // options.bookPlies: how many plies from the start were opening theory (shown as "book").
-// options.openingMoves: moves that never count (OPENING_MOVES); `opening` is true for those
+// options.openingMoves: moves that never count (OPENING_MOVES). `opening` is true for these
 // and for book moves.
 export function moveStats(game, positions, { bookPlies = 0, openingMoves = OPENING_MOVES } = {}) {
   const standard = String(game.startFen || "").startsWith(START_BOARD);
@@ -84,8 +84,8 @@ export function moveStats(game, positions, { bookPlies = 0, openingMoves = OPENI
     const best = lines[0];
     const rankIndex = lines.findIndex((l) => l.uci === ply.uci);
 
-    // How good the move played was, for the mover. If the engine listed it, use that
-    // line's score so a top move costs exactly nothing; otherwise the position after it.
+    // How good the played move was, for the mover. If the engine listed it we use that
+    // line's score, so a top move costs exactly nothing; otherwise the position after it.
     let played;
     if (rankIndex >= 0) played = lines[rankIndex].v;
     else {
@@ -101,8 +101,8 @@ export function moveStats(game, positions, { bookPlies = 0, openingMoves = OPENI
     const winBefore = best ? winPercent(best.v) : null;
     const evalBefore = best ? clamp(best.v) : null;
 
-    // An only move that any player finds without calculating: getting out of check with
-    // few choices, or taking back a piece that was just taken.
+    // An only move anyone finds without calculating: getting out of check with few
+    // choices, or taking back a piece that was just taken.
     const prev = game.plies[i - 1];
     const recapture = !!(best && prev && prev.capture && best.uci.slice(2, 4) === prev.uci.slice(2, 4) && occupied(ply.fenBefore, best.uci.slice(2, 4)));
     const obvious = (ply.inCheck && ply.legal <= 3) || ply.legal === 2 || recapture;
@@ -138,7 +138,7 @@ export function moveStats(game, positions, { bookPlies = 0, openingMoves = OPENI
   });
 }
 
-// The moves that say something about a player: after the opening (book and moves 1–12),
+// The moves that say something about a player: after the opening (book and moves 1-12),
 // with a real choice, in a position that isn't already decided.
 export function telling(stats, color) {
   return stats.filter((s) => s.color === color && !s.pending && !s.opening && !s.forced && s.contested && s.loss !== null);

@@ -1,6 +1,6 @@
-// Loaded first by every FishFryer page. Once this copy's date has passed (see release.js), the
-// page is replaced by a box saying where to get the newest version; in the last two weeks the
-// popup shows the date. Everything here runs on this computer: nothing is sent anywhere.
+// Loaded first by every FishFryer page. Once this copy's date has passed (see release.js), we
+// replace the page with a box saying where to get the newest version. In the last two weeks
+// the popup shows the date. This all runs on this computer; nothing is sent anywhere.
 
 import { releaseStatus, RELEASES_URL } from "./release.js";
 
@@ -97,7 +97,7 @@ function check() {
 }
 
 check();
-// A page left open past the date: look again whenever it comes back into view.
+// Check again whenever the page comes back into view, in case it was left open past the date.
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") check();
 });

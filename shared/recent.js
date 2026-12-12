@@ -1,6 +1,6 @@
-// Recently viewed games, for the toolbar popup: the Replay Theater remembers the games it
-// showed or analysed (who was judged, against whom, and the level at that time), and the
-// popup lists the newest few. Stored in chrome.storage.local as "recent".
+// Recently viewed games for the toolbar popup. The Replay Theater remembers the games it
+// showed or analysed (who was judged, against whom, and the level at the time), and the
+// popup lists the newest few. Saved in chrome.storage.local under "recent".
 
 export const RECENT_KEEP = 20;
 
@@ -14,8 +14,8 @@ export function mergeRecent(list, entries, keep = RECENT_KEEP) {
   return [...fresh.values(), ...rest].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, keep);
 }
 
-// Brings entries already in the list up to date (e.g. a level after the baselines were
-// refined) without moving them: their time stays. Entries not in the list are ignored.
+// Updates entries already in the list (say, a new level after the baselines were refined)
+// and keeps their place and time. Entries not in the list are ignored.
 export function updateRecent(list, entries) {
   const key = (e) => `${e.id}|${String(e.subject).toLowerCase()}`;
   const fresh = new Map(entries.filter((e) => e && e.id && e.subject).map((e) => [key(e), e]));

@@ -1,16 +1,16 @@
-// Stockfish in a Web Worker, spoken to over UCI.
+// Stockfish in a Web Worker, talked to over UCI.
 //
 // Only FishFryer's own extension pages create an Engine, and only for positions from
-// finished games. kill() ends the worker at once; the killswitch calls it the moment a
-// live game appears, and any search in progress rejects with EngineKilled.
-// An out-of-date copy (shared/release.js) refuses to start the engine.
+// finished games. kill() ends the worker at once. The killswitch calls it as soon as a live
+// game appears, and any search in progress rejects with EngineKilled.
+// An out-of-date copy (shared/release.js) won't start the engine.
 
 import { isExpired, EXPIRED_MESSAGE } from "../shared/release.js";
 
 export const ENGINE_NAME = "Stockfish 19";
 export const ENGINE_ID = "sf19"; // part of cache keys: change it when the engine changes
-// A search stops at its depth; this only stops a rare position that would take far longer.
-// Such a position keeps the depth it reached, which is saved with it.
+// A search normally stops at its depth. This cap only catches the rare position that would
+// take far longer; we keep the depth it reached and save that with it.
 export const MAX_MOVETIME = 60000;
 
 export class EngineKilled extends Error {
@@ -20,7 +20,7 @@ export class EngineKilled extends Error {
   }
 }
 
-// One UCI "info" line -> { depth, multipv, score: { cp } | { mate }, bound, nodes, time, pv: [uci…] } or null.
+// One UCI "info" line -> { depth, multipv, score: { cp } | { mate }, bound, nodes, time, pv: [uci, ...] } or null.
 export function parseInfo(line) {
   if (!line.startsWith("info ") || line.startsWith("info string")) return null;
   const t = line.split(/\s+/);
@@ -51,7 +51,7 @@ export function parseInfo(line) {
   return info;
 }
 
-// The deepest iteration that reported every line we expect; else the newest line per rank.
+// The deepest depth that reported every line we expect. Failing that, the newest line per rank.
 export function pickLines(byDepth, expect) {
   const depths = [...byDepth.keys()].sort((a, b) => b - a);
   for (const d of depths) {
@@ -154,7 +154,6 @@ export class Engine {
     return { depth: picked.depth, lines: picked.lines, bestmove: done.split(/\s+/)[1] };
   }
 
-  // Ends the worker immediately. A search in progress rejects with EngineKilled.
   kill() {
     if (!this.worker) return;
     this.worker.terminate();

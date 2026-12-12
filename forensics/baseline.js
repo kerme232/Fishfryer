@@ -1,21 +1,20 @@
-// What's typical for a rating, by time class: average loss, share of engine top moves and
-// share of only moves found, on "telling" moves only (after the book, with a choice, not
-// yet decided).
+// What's typical at a rating, per time class: average loss, top-move share and share of only
+// moves found, on "telling" moves only (after the book, with a real choice, not yet decided).
 //
-// The values are measured: forensics/calibration.js, written by tools/calibrate/fit.js
-// from games of randomly chosen chess.com players (docs/calibration.md). They stay fixed:
-// FishFryer doesn't adjust them with the games analysed on this computer, because those
-// aren't a random sample (they're the games of players someone wanted to look at).
+// Measured on games of randomly chosen chess.com players (forensics/calibration.js, written
+// by tools/calibrate/fit.js; see docs/calibration.md). The values stay fixed. Games analysed
+// on this computer aren't a random sample (someone wanted to look at those players), so we
+// don't learn from them.
 
 import { CALIBRATION } from "./calibration.js";
 
-// The table for a time class. Time classes without one of their own use rapid's.
+// The table for a time class, or rapid's if it has none of its own.
 export function curveFor(timeClass, curves = CALIBRATION.curves) {
   return curves[timeClass] || curves.rapid || Object.values(curves)[0];
 }
 
-// Typical values at a rating, read off the table (straight lines between its rows; ratings
-// beyond either end get the end's values).
+// Typical values at a rating, read off the table: a straight line between rows, and the
+// end row's values for ratings past either end.
 export function typical(timeClass, rating, curves = CALIBRATION.curves) {
   const table = curveFor(timeClass, curves);
   const r = Math.max(table[0][0], Math.min(table[table.length - 1][0], Number(rating) || 1200));

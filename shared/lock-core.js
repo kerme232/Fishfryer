@@ -1,12 +1,12 @@
 // The killswitch rule, shared by the background service worker and the unit tests.
 //
-// Every chess.com tab runs content/live-guard.js, which reports whether a live game is
-// on screen. FishFryer is locked while any tab reports one. A report lasts LIVE_TTL_MS;
-// the guard repeats it well inside that time, so a lock only lapses on its own when the
-// tab has stopped talking to us (closed, crashed, or navigated away from chess.com).
+// Every chess.com tab runs content/live-guard.js, which reports whether a live game is on
+// screen. FishFryer stays locked while any tab reports one. A report lasts LIVE_TTL_MS and
+// the guard repeats it well before then, so a lock only lapses by itself when the tab has
+// stopped talking to us (closed, crashed, or navigated away from chess.com).
 
 export const LIVE_TTL_MS = 180_000; // a live report is trusted for 3 minutes
-export const NAV_GRACE_MS = 10_000; // after a tab starts loading a new page, 10 s for it to report again
+export const NAV_GRACE_MS = 10_000; // a tab loading a new page has 10 s to report again
 export const CHECK_MS = 15_000; // a chess.com tab open before FishFryer started: locked until its guard reports
 
 // tabs: { [tabId]: { live: true, reason, path, at, ttl? } }

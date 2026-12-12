@@ -1,10 +1,10 @@
 // When this copy of FishFryer stops working.
 //
 // Copies downloaded from GitHub can't update themselves, so each release works for about two
-// months: after EXPIRES, FishFryer's pages say where to get the newest version, and the engine
-// and the chess.com requests refuse to start. tools/release.mjs sets the date on every release.
-// Nothing is sent anywhere to check it: it is compared with this computer's clock.
-// The live-game guard (content/ and background/) does not look at this and keeps working.
+// months. After EXPIRES, FishFryer's pages say where to get the newest version, and the engine
+// and chess.com requests won't start. tools/release.mjs sets the date on every release.
+// We check it against this computer's clock; nothing is sent anywhere.
+// The live-game guard (content/ and background/) ignores this and keeps working.
 
 export const EXPIRES = "2027-02-09"; // YYYY-MM-DD, local time: stops working from this day on
 export const RELEASES_URL = "https://github.com/kerme232/Fishfryer/releases";

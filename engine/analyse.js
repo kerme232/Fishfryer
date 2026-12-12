@@ -1,13 +1,13 @@
 // Runs the engine over every position of a finished game.
 //
-// Before each position it waits until no live game is on screen. If a live game appears
-// mid-search, the page kills the engine (see ui/game.js); the search here rejects with
-// EngineKilled, and the same position is searched again from scratch once it's safe.
+// Before each position we wait until no live game is on screen. If one shows up mid-search,
+// the page kills the engine (see ui/game.js), the search rejects with EngineKilled, and we
+// search that position again from scratch once it's safe.
 
 import { Chess } from "../vendor/chess.js";
 import { EngineKilled } from "./uci.js";
 
-// Full-size Stockfish 19, single-threaded: a 70-position game takes a few minutes at 18.
+// Full-size Stockfish 19 on one thread: a 70-position game takes a few minutes at depth 18.
 export const DEPTHS = { quick: 16, standard: 18, deep: 20 };
 export const MULTIPV = 3;
 
@@ -22,7 +22,7 @@ export function terminalOf(fen) {
 
 const sideOf = (fen) => fen.split(" ")[1] === "b" ? "b" : "w";
 
-// multipv: how many of the engine's best lines to keep (the calibration tries others).
+// multipv: how many of the engine's best lines to keep (the calibration tries other values).
 export async function analysePosition(engine, fen, depth, multipv = MULTIPV) {
   const sideToMove = sideOf(fen);
   const { terminal, legal } = terminalOf(fen);
@@ -37,8 +37,8 @@ export async function analysePosition(engine, fen, depth, multipv = MULTIPV) {
   return { depth: result.depth, legal, terminal: null, sideToMove, lines };
 }
 
-// fens: every position of the game. results: already known positions (index -> result),
-// filled in place. onPosition(index, result) after each one.
+// fens: every position of the game. results: positions already done (index -> result),
+// filled in as we go. onPosition(index, result) is called after each one.
 export async function analyseGame(fens, { engine, lock, depth, signal, results = [], onPosition, multipv = MULTIPV } = {}) {
   let fresh = true;
   for (let i = 0; i < fens.length; i++) {

@@ -1,6 +1,6 @@
-// Opening book: positions from Lichess's list of named openings (CC0). Moves that stay
-// inside it are known theory, so they say nothing about engine use and are left out of
-// every statistic. A game leaves the book at its first move into an unnamed position.
+// Opening book: positions from Lichess's list of named openings (CC0). Moves inside it are
+// known theory and say nothing about engine use, so every statistic skips them. A game leaves
+// the book at its first move into a position that isn't on the list.
 
 // A position without move counters or en passant: board, side to move, castling.
 export function positionKey(fen) {

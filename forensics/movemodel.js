@@ -1,26 +1,23 @@
-// How likely a human of a given rating is to play the engine's first choice in a given
-// position. A single number for "typical at this rating" treats every move alike, but a game
-// full of recaptures and obvious replies gives anyone a high share of top moves, and a
-// sharp game a low one. So each telling move gets its own chance, from the position:
+// How likely a human of a given rating is to play the engine's first choice in a position.
+// One "typical at this rating" number treats every move alike, yet a game full of recaptures
+// and obvious replies gives anyone a high top-move share, and a sharp game a low one. So each
+// telling move gets its own chance from the player's rating and the position: how much better
+// the best move is than the second and third (win-chance points), how many legal moves there
+// are, whether the move is obvious (a recapture, few ways out of check), whether the best
+// move takes a piece, how decided the game is, the time left on the clock and how far into
+// the game it is.
 //
-//   how much better the best move is than the second and the third (win-chance points),
-//   how many legal moves there are, whether the move is obvious (a recapture, few ways out
-//   of check), whether the best move takes a piece, how decided the game is, how much time
-//   was left on the clock and how far into the game it is,
+// The chance comes from a logistic model fitted per time class on honest players' games
+// (tools/calibrate/fit.js; coefficients in forensics/calibration.js). A second logistic model
+// gives the chance of one of the engine's first three choices (TOP_LINES), which still
+// catches a weaker engine or a player who picks the engine's second choice. A log-linear
+// model gives the centipawns a typical player loses on the move: little in a quiet position,
+// a lot more when only one move is good. All three use the same features.
 //
-// and from the player's rating. A logistic model, fitted per time class on honest players'
-// games (tools/calibrate/fit.js, coefficients in forensics/calibration.js). The centipawns a
-// typical player of that rating loses on the move come from the same features (a log-linear
-// model): a quiet position costs little, one with a single good move a lot more.
-//
-// A player's expected number of top moves in a game is then the sum of these chances, and
-// chance alone spreads it by the sum of p(1 − p): finding a hard move counts for a lot,
-// playing an obvious one for little. The same chances, on the positions with only one good
-// move, give the expected number of only moves found, and on the turning points (see
-// forensics/moves.js, TURNING) the expected number of turning points found. A second logistic
-// model on the same features gives the chance of playing one of the engine's first three
-// choices (TOP_LINES), which a weaker engine or a player picking the engine's second choice
-// still does.
+// Summed over a game, the chances give the expected number of top moves, and chance alone
+// spreads that by the sum of p(1 − p): a hard move found counts for a lot, an obvious one for
+// little. Summed over the only-move positions or the turning points (forensics/moves.js,
+// TURNING), they give the expected number of each that a typical player finds.
 
 export const FEATURES = [
   "intercept", "rating", "gap2", "gap3", "rating x gap2", "sharp", "legal", "obvious",
@@ -73,8 +70,8 @@ export const expectedOf = (x, coef) => {
   return Math.exp(Math.min(z, 12));
 };
 
-// The model's coefficients for this time class, if it has them and they were fitted on the
-// same features: { top, top3, loss } (top3 may be null) or null.
+// The model's coefficients for this time class: { top, top3, loss } (top3 may be null).
+// null if it has none, or they were fitted on other features.
 function coefFor(model, game) {
   const m = model && model.moves;
   if (!m || m.features !== FEATURES.length || !game) return null;
@@ -85,9 +82,9 @@ function coefFor(model, game) {
 }
 
 // For each of `moves`: the chance a typical player of this rating plays the engine's first
-// choice (top), one of its first three (top3, null if the model has none) and the centipawns
-// they'd typically lose (loss). Null when the model has nothing for this time class: then the
-// single typical values for the rating are used.
+// choice (top) or one of its first three (top3, null if the model has none), and the
+// centipawns they'd usually lose (loss). Null when the model has nothing for this time
+// class; then the single typical values for the rating are used instead.
 export function moveExpectations(moves, rating, game, model) {
   const coef = coefFor(model, game);
   if (!coef || !rating) return null;

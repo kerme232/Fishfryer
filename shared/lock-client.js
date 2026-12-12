@@ -1,6 +1,6 @@
-// Used by FishFryer's own pages. Starts out locked and only unlocks once the
-// background confirms that no live game is on screen. Hears about changes three ways:
-// a push message, a storage change, and its own check every few seconds.
+// Used by FishFryer's own pages. Starts locked and only unlocks once the background
+// confirms no live game is on screen. It hears about changes from a push message, a
+// storage change, or its own check every few seconds.
 
 const ANSWER_MS = 4000;
 
@@ -19,8 +19,8 @@ export class LockClient {
     this.timer = setInterval(() => this.refresh(), pollMs);
   }
 
-  // Asks the background. No answer, a broken answer or a slow one (> ANSWER_MS) locks:
-  // FishFryer only runs while the background positively says no live game is on screen.
+  // Asks the background. No answer, a broken answer or a slow one (> ANSWER_MS) means locked:
+  // FishFryer only runs while the background clearly says no live game is on screen.
   async refresh() {
     let lock = null;
     try {

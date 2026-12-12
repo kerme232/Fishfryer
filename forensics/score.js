@@ -1,50 +1,47 @@
-// One player in one game, or in several games, compared with what's normal for their rating.
+// Scores one player, over one game or several, against what's normal for their rating.
 //
-// Up to five signals, each turned into a z-score (how many standard deviations more
-// engine-like than normal):
-//   average loss      centipawns lost per telling move
-//   top-move share    how often the engine's first choice was played
-//   engine's choices  how often one of the engine's first three choices was played
-//   only moves found  of the positions where only one move worked (and it wasn't obvious)
-//   move-time variety how even the move times were (forensics/timing.js, variety): people mix
-//                     quick replies with long thinks, relayed engine moves tend to come evenly
-// The engine's choices and the move times need a measured calibration; until there is one,
-// only the first, second and fourth are used.
-// "Normal" is worked out move by move when the calibration has a per-move model
-// (forensics/movemodel.js): what a typical player of this rating does in each of these very
-// positions, so an easy game doesn't flatter anyone and a hard one doesn't hide anything.
-// Without it, the single typical values for the rating are used.
-// The signals are combined allowing for how closely they go together (their measured
-// correlations, CALIBRATION.corr, or a single CALIBRATION.rho), so several moderate signals
-// don't add up to more than they're worth. The combined z also says how rare the numbers are
-// among ordinary players of the same rating (rarity: "about 1 in N").
+// We look at up to five numbers and turn each into a z-score (how many standard
+// deviations more engine-like than a normal player):
+//   average loss       centipawns lost per telling move
+//   top-move share     how often the engine's first choice was played
+//   top three          how often one of the engine's first three choices was played
+//   only moves found   the share found where only one move worked (and it wasn't obvious)
+//   move-time variety  how even the move times were (timing.js, variety): people mix quick
+//                      replies with long thinks, while relayed engine moves tend to come evenly
+// Top three and move-time variety need measured typical values, so they're skipped until
+// the calibration has them.
 //
-// Turning points (forensics/moves.js, TURNING) are counted on their own: positions where the
-// player was worse or level and one move was more than 2 pawns better than the rest. Someone
-// who looks up only a move or two a game would look them up there; one game says almost
-// nothing, but across many games finding far more of them than is typical stands out. Across
-// games that's reported as a pattern, not folded into the level.
+// With a per-move model (movemodel.js), "normal" is worked out position by position, so an
+// easy game doesn't flatter anyone and a hard one doesn't hide anything. Without one, we use
+// a single typical value per rating.
 //
-// Two patterns are reported on their own, not folded into the level:
-//   a sudden lasting improvement mid-game (CUSUM change point), especially right after a
-//   long pause in a worse position; and finding hard moves at a flat, steady pace.
+// We combine the z-scores allowing for how closely they go together (CALIBRATION.corr, or a
+// single CALIBRATION.rho), so several moderate ones don't add up to more than they're worth.
+// The combined z also gives the rarity among ordinary players at that rating ("about 1 in N").
+//
+// Three patterns are reported on their own, outside the level:
+//   - a sudden lasting improvement mid-game (CUSUM change point), especially right after a
+//     long pause in a worse position;
+//   - finding hard moves at a flat, steady pace;
+//   - across many games, finding far more turning points than is typical (moves.js, TURNING:
+//     worse or level, and one move more than 2 pawns better than the rest). Someone who looks
+//     up only a move or two a game would look them up there. One game says almost nothing.
 //
 // The level says how unusual the numbers are, never why. A single game is weak evidence.
 //
-// Precision over recall:
-//   - players rated STRONG_RATING or more, and titled players, get no level and no
-//     patterns ("N/A"): strong players legitimately play engine-like chess, and the
-//     baselines up there rest on very few games;
-//   - a shift is set aside when the ten moves from its start show a human at the board
-//     (a big unforced mistake, a missed mate in one, a premove) or when the opponent gave
-//     away material in the ten moves before it, early in the game (VETO below). Only that
-//     window is affected: a mistake elsewhere in the game never clears or taints it.
+// Precision over recall (we'd rather say nothing than flag an honest player):
+//   - titled players and those rated STRONG_RATING or more get no level and no patterns
+//     ("N/A"). Strong players legitimately play engine-like chess, and the typical values
+//     up there rest on very few games.
+//   - a shift is set aside (VETO below) if the ten moves from its start show a human at the
+//     board (a big unforced mistake, a missed mate in one, a premove), or if the opponent
+//     gave away material early in the game in the ten moves before it. Only that window is
+//     affected: a mistake elsewhere in the game never clears or taints it.
 //
-// How much a player's numbers can stray from the typical value for their rating has
-// three parts: chance from move to move; good and bad days (game to game); and how strong
-// the player really is compared with their rating (a new account, a fast improver, a
-// player who does better at slow games). The last part doesn't shrink with more games,
-// so no number of games can make a strong but honest player look like an engine.
+// Numbers stray from the typical value for a rating for three reasons: chance from move to
+// move, good and bad days, and how strong the player really is next to their rating (a new
+// account, a fast improver, someone better at slow games). The last doesn't shrink with more
+// games, so no number of games can make a strong but honest player look like an engine.
 
 import { telling } from "./moves.js";
 import { typical } from "./baseline.js";
@@ -59,34 +56,34 @@ export const SHIFT_AFTER = 15; // and the better stretch must average at most 15
 export const SHIFT_MOVES = 8; // over at least 8 telling moves
 export const STRONG_RATING = 2100; // at or above this rating, or with a title: not judged
 export const TURNING_Z = 3; // across games, turning points found this far above typical: a pattern
-export const TURNING_MIN = 10; // …over at least this many turning points
+export const TURNING_MIN = 10; // and over at least this many turning points
 export const VETO = {
-  span: 10, // moves: the stretch a veto is looked for in (from the shift's first move on)
+  span: 10, // how many moves to look in for a veto, from the shift's first move on
   blunder: 250, // an unforced move that lost more than this many centipawns
   premove: 0.4, // a move made in less than this many seconds
-  gift: 300, // the opponent's move lost at least this much…
-  giftEval: 400, // …and left the player more than this far ahead
-  giftBefore: 15, // …before this move number
+  gift: 300, // the opponent's move lost at least this many centipawns,
+  giftEval: 400, // left the player more than this far ahead,
+  giftBefore: 15, // and came before this move number
 };
-// How far an honest player's numbers stray from the typical value, as standard deviations,
-// and how closely the three signals are related: measured, like the typical values
-// (forensics/calibration.js). lossMove: per-move losses vary about that many times their
-// mean. lossGame, lossPlayer: good and bad days, and true strength vs rating, as shares of
-// the mean. topMove, onlyMove: the move-to-move chance part, relative to a coin with the
-// typical odds. topGame/topPlayer, onlyGame/onlyPlayer: shares (0.05 = 5 percentage points).
+// How far honest players' numbers stray from the typical value (in standard deviations),
+// and how closely the signals go together (RHO). Measured, see forensics/calibration.js.
+//   lossMove              per-move losses vary by about this many times their mean
+//   lossGame, lossPlayer  good and bad days, and true strength vs rating (shares of the mean)
+//   topMove, onlyMove     move-to-move chance, relative to a coin with the typical odds
+//   topGame/topPlayer, onlyGame/onlyPlayer: the same, as shares (0.05 = 5 percentage points)
 export const SPREAD = CALIBRATION.spread;
 const RHO = CALIBRATION.rho;
 
-// Everything a judgement depends on; the calibration scripts pass their own. moves: the
-// per-move model (forensics/movemodel.js), when there is one; clock: the typical move-time
-// spread (forensics/timing.js, expectedSpread); corr: how closely the signals go together.
+// Everything a judgement depends on (the calibration scripts pass their own). moves: the
+// per-move model (forensics/movemodel.js), if any. clock: the typical move-time spread
+// (forensics/timing.js, expectedSpread). corr: how closely the signals go together.
 export const MODEL = {
   curves: CALIBRATION.curves, spread: SPREAD, rho: RHO, rhoGrowth: CALIBRATION.rhoGrowth,
   moves: CALIBRATION.moves || null, clock: CALIBRATION.clock || null, corr: CALIBRATION.corr || null,
 };
 
-// Across games, the three signals increasingly measure the same thing (how strong the
-// player really is), so they are treated as more closely related the more games there are.
+// The more games we pool, the more the signals measure the same thing (how strong the
+// player really is), so we treat them as more closely related.
 export const rhoFor = (games, model = MODEL) => Math.min(0.95, model.rho + model.rhoGrowth * (1 - 1 / Math.max(1, games)));
 
 export const LEVELS = {
@@ -105,8 +102,8 @@ export function cleanTitle(title) {
   return /^W?[A-Z]{2}$/.test(t) ? t : "";
 }
 
-// Signs of a human at the board that set a shift aside. Looked for only in the VETO.span
-// moves from the shift's first move (the opponent's gift: in the span before it too).
+// Signs of a human at the board that set a shift aside. We only look in the VETO.span moves
+// from the shift's first move (and, for the opponent's gift, the span before it too).
 export function vetoesFor(stats, color, fromMove) {
   const to = fromMove + VETO.span - 1;
   const out = [];
@@ -139,9 +136,8 @@ export function combine(zs, rho = RHO) {
   return zs.reduce((a, b) => a + b, 0) / Math.sqrt(k + k * (k - 1) * rho);
 }
 
-// How closely two signals go together over this many games: measured for one game (corr.one)
-// and growing as more games are pooled (corr.growth), since more and more they measure the
-// same thing, how strong the player really is.
+// How closely two signals go together over this many games: corr.one for one game, growing by
+// up to corr.growth as games are pooled, since both come to measure how strong the player is.
 export function corrAt(corr, a, b, games = 1) {
   const key = a < b ? `${a}|${b}` : `${b}|${a}`;
   const one = corr.one[key] ?? 0;
@@ -149,8 +145,8 @@ export function corrAt(corr, a, b, games = 1) {
   return Math.max(-0.95, Math.min(0.95, one + growth * (1 - 1 / Math.max(1, games))));
 }
 
-// The signals' z-scores as one: their sum over its standard deviation given how closely they
-// go together (with the measured correlations, else the single rho).
+// The signals' z-scores combined into one: their sum divided by its standard deviation,
+// allowing for how closely they go together (measured correlations, else the single rho).
 export function combineSignals(signals, games = 1, model = MODEL) {
   if (!signals.length) return null;
   if (!model.corr) return combine(signals.map((s) => s.z), games > 1 ? rhoFor(games, model) : model.rho);
@@ -172,22 +168,21 @@ function erfc(x) {
 }
 export const upperTail = (z) => 0.5 * erfc(z / Math.SQRT2);
 
-// How rare a combined z is among ordinary players of the same rating: about 1 in N (N ≥ 1),
-// read off the bell curve, which the calibration checks against honest players' games.
+// How rare a combined z is among ordinary players of the same rating: about 1 in N (N ≥ 1).
+// Read off the bell curve, which the calibration checks against honest players' games.
 export function rarity(z) {
   if (z === null || z === undefined || !Number.isFinite(z)) return null;
   return 1 / upperTail(z);
 }
 
-// What a typical player of this rating would score on these very moves (`tell`, and the
-// only-move positions among them, `faced`): with the per-move model, from each position
-// (finding a hard move counts for a lot, an obvious one for little); without it, the single
-// typical values `exp` for the rating. Sums, so they add up across games:
-//   pTop, vTop    expected top moves, and their chance variance (the sum of p(1 − p))
-//   pOnly, vOnly  the same on the only-move positions
-//   pTurn, vTurn  the same on the turning points (only with the per-move model)
-//   pTop3, vTop3  expected moves among the engine's first three choices (only with a model
-//                 for them)
+// What a typical player of this rating would score on these exact moves (`tell`, and the
+// only-move positions among them, `faced`). With the per-move model, each position counts on
+// its own (a hard move found counts for a lot, an obvious one for little); without it, we
+// use the single typical values `exp` for the rating. All sums, so they add up across games:
+//   pTop, vTop         expected top moves, and their chance variance (the sum of p(1 − p))
+//   pOnly, vOnly       the same on the only-move positions
+//   pTurn, vTurn       the same on the turning points (per-move model only)
+//   pTop3, vTop3       expected moves among the engine's first three (only with a model for it)
 //   lossExp, lossExp2  expected centipawns lost, and the sum of the squared per-move values
 export function expectationsOf(tell, faced, rating, game, exp, model = MODEL) {
   const per = moveExpectations(tell, rating, game, model);
@@ -230,16 +225,16 @@ export function expectationsOf(tell, faced, rating, game, exp, model = MODEL) {
 const EXPECTATION_KEYS = ["pTop", "vTop", "pOnly", "vOnly", "pTurn", "vTurn", "pTop3", "vTop3", "lossExp", "lossExp2"];
 const COUNT_KEYS = ["n", "lossSum", "top", "top3", "faced", "found", "turns", "turnsFound", "clockGames", "clockDev", "clockSpread", "clockExpected"];
 
-// The signals from counts: t = { n, lossSum, top, faced, found } over `games` games, with
-// the expectations from expectationsOf for the same moves (or, if t has none, from the
-// typical values exp = { loss, top, only }).
+// The signals from counts: t = { n, lossSum, top, faced, found } over `games` games, plus
+// the expectations from expectationsOf for the same moves (or, if t has none, the typical
+// values exp = { loss, top, only }).
 export function signalsOf(t, exp, games = 1, spread = SPREAD) {
   const e = t.pTop === undefined
     ? { pTop: t.n * exp.top, vTop: t.n * exp.top * (1 - exp.top), pOnly: t.faced * exp.only, vOnly: t.faced * exp.only * (1 - exp.only), lossExp: t.n * exp.loss, lossExp2: t.n * exp.loss ** 2 }
     : t;
   const out = [];
-  // Per move, losses stray about lossMove times their own expected value; for the average,
-  // that's lossMove² · Σμ² / (Σμ)² as a share (1/n when every move expects the same).
+  // Per move, losses stray by about lossMove times their expected value. For the average,
+  // that makes lossMove² · Σμ² / (Σμ)² as a share (1/n when every move expects the same).
   const expLoss = e.lossExp / t.n;
   const lossShare = (spread.lossMove ** 2 * e.lossExp2) / e.lossExp ** 2 + spread.lossGame ** 2 / games + spread.lossPlayer ** 2;
   const avgLoss = t.lossSum / t.n;
@@ -265,8 +260,8 @@ export function signalsOf(t, exp, games = 1, spread = SPREAD) {
     out.push({ id: "only", value: rate, found: t.found, faced: t.faced, expected: expOnly, sd: sdOnly, z: (rate - expOnly) / sdOnly });
   }
 
-  // Move times: how much more even than typical (the spread's shortfall), averaged over the
-  // games that have enough moves with time in hand.
+  // Move times: how much more even than typical they were (how far the spread falls short),
+  // averaged over the games with enough moves made with time in hand.
   if (t.clockGames && spread.clockGame !== undefined) {
     const dev = t.clockDev / t.clockGames;
     const sdClock = Math.sqrt(spread.clockGame ** 2 / t.clockGames + spread.clockPlayer ** 2);
@@ -275,8 +270,8 @@ export function signalsOf(t, exp, games = 1, spread = SPREAD) {
   return out;
 }
 
-// Turning points found, against what's typical for the rating in those very positions
-// (needs the per-move model): { faced, found, expected, sd, z }, z null below 1 position.
+// Turning points found, against what's typical for the rating in those exact positions
+// (needs the per-move model): { faced, found, expected, sd, z }. z is null if there were none.
 export function turningOf(t, games = 1, spread = SPREAD) {
   if (!t.turns || t.pTurn === undefined) return { faced: t.turns || 0, found: t.turnsFound || 0, expected: null, sd: null, z: null };
   const rate = t.turnsFound / t.turns;
@@ -293,7 +288,7 @@ export function levelOf(z) {
 }
 
 // key: "<game id>|<color>", seeds the change-point test so results don't vary between runs.
-// titles: { "<lowercase username>": "GM", … } as far as known.
+// titles: { "<lowercase username>": "GM", ... }, as far as known.
 export function assessPlayer({ stats, color, game, key, titles = {}, model = MODEL }) {
   const side = color === "w" ? game.white : game.black;
   const tell = telling(stats, color);
@@ -321,8 +316,7 @@ export function assessPlayer({ stats, color, game, key, titles = {}, model = MOD
     clockExpected: vExp === null ? 0 : vExp,
     ...expectations,
   };
-  // What a typical player of this rating would score on these moves (with the per-move
-  // model, in these very positions).
+  // What a typical player of this rating would score on these moves (per position, if modelled).
   const exp = n && totals.pTop !== undefined
     ? { loss: totals.lossExp / n, top: totals.pTop / n, only: faced.length ? totals.pOnly / faced.length : typ.only, positions: !!perMove }
     : { ...typ, positions: false };
@@ -390,7 +384,7 @@ export function assessPlayer({ stats, color, game, key, titles = {}, model = MOD
 
 // One player across several games: the per-game results of assessPlayer, pooled.
 // Games without a level (too few telling moves, no rating) are counted but not used.
-// If any game is "titled" or "strong", so is the whole: those players aren't judged.
+// If any game is "titled" or "strong", so is the result: those players aren't judged.
 export function assessAcross(assessments, model = MODEL) {
   const na = assessments.find((a) => a.level === "titled") || assessments.find((a) => a.level === "strong");
   const used = na ? [] : assessments.filter((a) => a.signals.length);
@@ -416,8 +410,8 @@ export function assessAcross(assessments, model = MODEL) {
   }
   if (!used.length) return out;
 
-  // Counts and expectations add up across games (a count or expectation only some games have
-  // is left out for all of them).
+  // Counts and expectations add up across games. One that only some games have is left out
+  // for all of them.
   const t = {};
   for (const k of [...COUNT_KEYS, ...EXPECTATION_KEYS]) {
     if (used.every((a) => a.totals[k] !== undefined)) t[k] = used.reduce((acc, a) => acc + a.totals[k], 0);
@@ -442,13 +436,13 @@ export const IPR_MIN = 200;
 export const IPR_MAX = 2400; // above the ratings the calibration measured: shown as "2400+"
 const IPR_STEP = 10;
 
-// The rating at which these moves would be exactly typical, from the moves alone (not the
-// results): how much was lost, how often the engine's first choice and one of its first three
-// were played, and the only moves found, against what's typical in these very positions. And the
-// range of ratings for which they would still be within ordinary game-to-game variation (z
-// between −2 and 2, leaving out how strong the player really is: that's what is being measured).
-// items: [{ stats, color, game }], the player's games. null below MIN_MOVES telling moves in all.
-// low and high are clamped to IPR_MIN and IPR_MAX (lowOpen, highOpen: the range goes on).
+// The rating at which these moves would be exactly typical, judged on the moves alone (not
+// the results): loss, top-move and top-three shares and only moves found, against what's
+// typical in these exact positions. Plus the range of ratings where they'd still be ordinary
+// game-to-game variation (z from −2 to 2; true strength is left out, as it's what we measure).
+// items: [{ stats, color, game }], the player's games. Games under MIN_MOVES telling moves are
+// skipped; null if none are left. low and high are clamped to IPR_MIN and IPR_MAX (lowOpen,
+// highOpen: the range goes on past them).
 export function performanceRating(items, model = MODEL) {
   const games = items.map(({ stats, color, game }) => {
     const tell = telling(stats, color);

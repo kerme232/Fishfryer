@@ -1,13 +1,13 @@
 // Time versus difficulty, from the clock times in a live game.
 //
-// People think longer when only one move works and it isn't obvious; they also miss
-// many of those moves. Finding nearly all of them at the same steady pace as easy moves
-// is unusual. Moves in time trouble, premoves, the opening (book and moves 1–12) and forced
-// moves are left out.
+// People think longer when only one move works and it isn't obvious, and they miss many of
+// those moves. Finding nearly all of them at the same steady pace as easy moves is unusual.
+// We leave out moves in time trouble, premoves, the opening (book and moves 1-12) and forced
+// moves.
 
 import { median } from "./moves.js";
 
-export const SCRAMBLE_SECONDS = 15; // below this (or 10% of the base time) a player is in time trouble
+export const SCRAMBLE_SECONDS = 15; // time trouble: under this many seconds, or 10% of the base time if more
 export const PREMOVE_SECONDS = 0.3;
 export const VARIETY_MOVES = 10; // calm moves needed to say how varied the move times are
 
@@ -24,8 +24,8 @@ export function longThinkLimit(times) {
   return Math.max(30, 4 * (median(times) || 0));
 }
 
-// The calm moves of one player, sorted by how hard they were. null if the game has no
-// live clock. Each group holds the per-move stats (with .spent).
+// One player's calm moves, grouped by how hard they were. null if the game has no live
+// clock. Each group holds per-move stats (with .spent).
 export function timeGroups(stats, color, game) {
   const tc = game.timeControl;
   if (!tc || tc.kind !== "live") return null;
@@ -68,15 +68,15 @@ export function timing(stats, color, game) {
   };
 }
 
-// How varied a player's move times are: the spread (standard deviation) of the logarithm of
-// the seconds spent, over the moves after the opening made with time in hand (not in time
-// trouble). People mix quick replies with long thinks; relaying an engine's moves, or a timer
-// that waits a set or random time, makes the times more even. Measured on honest players'
-// games, the spread also depends on the rating, the number of moves and the time control, so
-// it is compared with what the calibration expects for those (expectedSpread).
+// How varied a player's move times are: the spread (standard deviation) of the log of the
+// seconds spent, over moves after the opening made with time in hand (not in time trouble).
+// People mix quick replies with long thinks; relaying an engine's moves, or a timer that
+// waits a set or random time, evens the times out. On honest players' games the spread also
+// depends on rating, number of moves and time control, so we compare it with what the
+// calibration expects for those (expectedSpread).
 //
-// entropy: the same spread in bits (the entropy of a bell curve that wide, log2(spread·√(2πe))),
-// shown as "clock entropy". null if the game has no live clock or too few such moves.
+// entropy: the same spread in bits (entropy of a bell curve that wide, log2(spread·√(2πe))),
+// shown as "clock entropy". null with no live clock or too few such moves.
 export function variety(stats, color, game) {
   const tc = game && game.timeControl;
   if (!tc || tc.kind !== "live") return null;
