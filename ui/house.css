@@ -144,16 +144,17 @@ select option { background: var(--side); color: var(--text); }
 .toggle:has(input:checked), .check:has(input:checked) { color: var(--text); }
 
 /* Game list in a side pane (theater.css .g): result, opponent and rating, clock, then a date
-   line. W is in text colour, L and D in --faint. No red or green here. */
+   line. W is in text colour, L and D in --faint. No red or green here. The picked game is a
+   shade lighter than the hover. */
 .games { list-style: none; margin: 0; padding: 0; }
 .g {
   width: 100%; height: auto; display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; grid-template-rows: auto auto;
   column-gap: 6px; row-gap: 1px; align-items: center; justify-content: stretch; text-align: left; white-space: normal;
-  border: 0; border-left: 2px solid transparent; border-radius: 0; padding: 5px var(--gut-side) 5px 8px; background: transparent;
+  border: 0; border-radius: 0; padding: 5px var(--gut-side) 5px 10px; background: transparent;
   font-weight: 400;
 }
 .g:hover { background: var(--row); }
-.g[aria-current="true"] { background: var(--row); border-left-color: var(--text); }
+.g[aria-current="true"] { background: var(--cur); }
 .g .res { font: 600 11px var(--sans); grid-row: 1; font-variant-numeric: tabular-nums; }
 .g .res.win { color: var(--text); }
 .g .res.loss, .g .res.draw { color: var(--faint); }
@@ -214,12 +215,12 @@ select option { background: var(--side); color: var(--text); }
 .lockhead { font: 600 14px var(--sans); color: var(--warn); }
 .lockbox p { margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
 .lockbox p + p { color: var(--dim); }
-/* Live-game lock for pages that stay usable (popup.css .lockline): a bar. */
-.lockbar { padding: 8px var(--gut); font-size: 13px; color: var(--text); background: var(--warn-wash); border-bottom: 1px solid var(--rule); border-left: 2px solid var(--warn); }
+/* Live-game lock for pages that stay usable (popup.css .lockline): an amber bar. */
+.lockbar { padding: 8px var(--gut); font-size: 13px; color: var(--text); background: var(--warn-wash); border-left: 2px solid var(--warn); }
 .lockbar strong { font: 600 12px var(--sans); color: var(--warn); margin-right: 6px; font-variant-numeric: tabular-nums; }
 
-/* Errors: the sentence in text colour, a red edge (popup.css .err). */
-.err { padding: 6px var(--gut); font-size: 13px; color: var(--text); border-left: 2px solid var(--crit); border-bottom: 1px solid var(--rule); }
+/* Errors: the sentence in text colour on a red tint (popup.css .err). */
+.err { padding: 8px var(--gut); font-size: 13px; color: var(--text); background: var(--crit-tint); }
 
 /* Nothing here yet (theater.css readout "NO GAME LOADED"). */
 .empty { padding: 18px var(--gut); color: var(--dim); font-size: 13px; line-height: 1.5; }
@@ -265,16 +266,15 @@ body[data-engine="on"] .meter > span { background: var(--text); }
 }
 .dt td { height: 24px; padding: 0 6px; vertical-align: middle; }
 .dt tbody tr:where(:nth-child(even)) td { background: var(--stripe); } /* in :where() so marked and picked rows win */
-.dt td:first-child { border-left: 2px solid transparent; padding-left: calc(var(--gut) - 2px); }
+.dt td:first-child { padding-left: var(--gut); }
 .dt th:first-child { padding-left: var(--gut); }
 .dt .num { text-align: right; font-variant-numeric: tabular-nums; }
 .dt th[title] { cursor: help; }
 .dt td.empty { height: auto; padding: 12px var(--gut); color: var(--dim); }
-/* Pickable rows light up on hover; the picked one gets a text-coloured bar (theater.css .g). */
+/* Pickable rows light up on hover; the picked one is a shade lighter still (theater.css .g). */
 .dt.pick tbody tr { cursor: pointer; }
 .dt.pick tbody tr:hover td { background: var(--row); }
-.dt tbody tr[aria-current="true"] td { background: var(--row); }
-.dt tbody tr[aria-current="true"] td:first-child { border-left-color: var(--text); }
+.dt tbody tr[aria-current="true"] td { background: var(--cur); }
 
 /* A table in its own box: scrolls sideways in a narrow window (and down, when capped), with
    the head stuck to the top of the box. */
@@ -329,7 +329,7 @@ details.fold > summary .count { color: var(--faint); font-variant-numeric: tabul
 }
 .headline:has(.level.unusual)::before { color: var(--btn-edge); background: var(--warn); }
 .vtext { font: 400 12px var(--sans); color: var(--dim); font-variant-numeric: tabular-nums; }
-.vtext.shift { padding-left: 6px; border-left: 2px solid var(--shift); color: var(--text); }
+.vtext.shift { color: var(--text); }
 .vsum { margin: 10px 0 8px; font-size: 13px; line-height: 1.5; color: var(--dim); }
 
 /* The fryer thermometer (ui/verdict.js fryer): the combined score on a scale from -2 to +5,

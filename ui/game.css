@@ -87,10 +87,7 @@
 /* Keep the numbers together on the left and give COUNTED the rest of the width. */
 .moves th:last-child, .moves td:last-child { width: 100%; }
 
-/* Marked moves: their colour on the row's left edge, a faint tint, and always a word. */
+/* Marked moves: a faint tint of their colour, and always a word. */
 .moves tr.k-only td { background: var(--only-tint); }
-.moves tr.k-only td:first-child { border-left-color: var(--only); }
 .moves tr.k-freeze td { background: var(--freeze-tint); }
-.moves tr.k-freeze td:first-child { border-left-color: var(--freeze); }
 .moves tr.k-shift td { background: var(--shift-tint); }
-.moves tr.k-shift td:first-child { border-left-color: var(--shift); }

@@ -5,15 +5,15 @@
 
 /* ---- side pane: the players analysed on this computer ------------------------------------- */
 
-.side .status:not(:empty) { color: var(--text); border-left: 2px solid var(--crit); }
+.side .status:not(:empty) { color: var(--text); background: var(--crit-tint); padding-top: 6px; }
 .plist-sec { display: flex; flex-direction: column; min-height: 0; flex: 1 1 0; }
 .plist { list-style: none; margin: 0; padding: 0; }
 .plist a {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 30px; padding: 6px var(--gut-side) 6px 8px;
-  border-left: 2px solid transparent; color: var(--text); text-decoration: none; font-size: 13px;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 30px; padding: 6px var(--gut-side) 6px 10px;
+  color: var(--text); text-decoration: none; font-size: 13px;
 }
 .plist a:hover { background: var(--row); }
-.plist a[aria-current="page"] { background: var(--row); border-left-color: var(--text); font-weight: 600; }
+.plist a[aria-current="page"] { background: var(--cur); font-weight: 600; }
 .plist .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .plist .count { flex: none; font: 400 11px var(--sans); color: var(--faint); font-variant-numeric: tabular-nums; }
 .plist li.none { padding: 8px var(--gut-side); font-size: 13px; color: var(--dim); }
@@ -22,7 +22,7 @@
 
 #status.empty .say { display: block; max-width: 70ch; }
 #status.empty .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-#status.empty.bad { border-left: 2px solid var(--crit); }
+#status.empty.bad { background: var(--crit-tint); }
 #status.status { padding: 10px var(--gut); }
 
 /* Who: the name, where else to look, the account. */
@@ -33,7 +33,7 @@
 .who-row a.button { flex: none; }
 .acct { margin-top: 6px; font-size: 13px; color: var(--dim); }
 .acct .k { font: 400 12px var(--sans); color: var(--faint); margin-right: 6px; font-variant-numeric: tabular-nums; }
-#account.bad { color: var(--text); padding-left: 6px; border-left: 2px solid var(--crit); }
+#account.bad { color: var(--text); padding: 1px 6px; border-radius: var(--r-tag); background: var(--crit-tint); }
 
 /* One time control at a time. */
 .classes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px var(--gut); }
@@ -64,8 +64,8 @@
 }
 #games button.pickgame:hover { background: none; }
 #games button.pickgame:focus-visible { outline: 0; }
-#games tr:has(.pickgame:focus-visible) td { background: var(--row); border-bottom-color: var(--text); }
-#games tr:has(.pickgame:focus-visible) td:first-child { border-left-color: var(--text); }
+#games tr:has(.pickgame:focus-visible) td { background: var(--row); }
+#games tr:has(.pickgame:focus-visible) { outline: 1px solid var(--text); outline-offset: -1px; }
 #games td.opp { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 #games td.opp .sw { margin-right: 6px; vertical-align: 0; }
 #games td .typ { margin-left: 6px; font-size: 11px; color: var(--dim); }
@@ -120,9 +120,9 @@ details.tableview .tablebox { max-height: 420px; }
 .dt.moves td.t.first { color: var(--faint); }
 .dt.moves tr.off td.lost { color: var(--dim); }
 .dt.moves th:last-child, .dt.moves td:last-child { width: 100%; }
-.dt.moves tr.k-only td:first-child { border-left-color: var(--only); }
-.dt.moves tr.k-freeze td:first-child { border-left-color: var(--freeze); }
-.dt.moves tr.k-shift td:first-child { border-left-color: var(--shift); }
+.dt.moves tr.k-only td { background: var(--only-tint); }
+.dt.moves tr.k-freeze td { background: var(--freeze-tint); }
+.dt.moves tr.k-shift td { background: var(--shift-tint); }
 .dt.moves td .tag + .tag { margin-left: 4px; }
 
 /* ---- charts (ui/charts.js) ---------------------------------------------------------------- */
