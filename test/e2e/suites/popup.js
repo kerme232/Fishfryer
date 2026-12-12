@@ -46,7 +46,7 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
       const cs = getComputedStyle(e);
       const name = `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : e.className ? `.${String(e.className).split(" ")[0]}` : ""}`;
       const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius].map(parseFloat);
-      if (radii.some((r) => r > 2)) bad.push(`${name} radius ${radii.join("/")}`);
+      if (radii.some((r) => r > 8)) bad.push(`${name} radius ${radii.join("/")}`);
       if (cs.boxShadow !== "none") bad.push(`${name} shadow`);
       if (/gradient/.test(cs.backgroundImage)) bad.push(`${name} gradient`);
       if (/mono/i.test(cs.fontFamily)) typewriter.push(name);
@@ -66,7 +66,7 @@ export default async function popup({ context, ext, check, until, sleep, shots, 
     };
   });
   check("popup: 320px on #282624, no footer, no old theme", look.width === 320 && look.bg === "rgb(40, 38, 36)" && !look.footer && !look.theme, JSON.stringify(look));
-  check("popup: no corner over 2px, no shadows, no gradients", look.bad.length === 0, look.bad.slice(0, 5).join("; "));
+  check("popup: no corner over 8px, no shadows, no gradients", look.bad.length === 0, look.bad.slice(0, 5).join("; "));
   check("popup: no monospaced font; status and numbers with even-width digits", look.typewriter.length === 0 && look.mono.length === 0, JSON.stringify({ typewriter: look.typewriter, mono: look.mono }));
   check("popup: ready is muted emerald", look.ready === "rgb(79, 184, 138)", look.ready);
   check("popup: labels in a grey that passes 4.5:1 (--faint #aea59c)", look.faint === "#aea59c", look.faint);

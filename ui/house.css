@@ -1,11 +1,11 @@
 /* FishFryer house style for the analysis page, the player overview and the ban tracker.
    Load it after ui/tokens.css (colours and fonts) and before the page's own small sheet. It
-   follows the terminal look of the Replay Theater (ui/theater.css) and the toolbar popup
+   follows the look of the Replay Theater (ui/theater.css) and the toolbar popup
    (popup/popup.css) and adds what the Theater lacks: a top bar, form rows, sections,
    key-value lists, data tables, a progress meter, and empty, error and locked states.
 
-   Rules: thin dividers instead of boxes, corners of 2px at most, no shadows, gradients or
-   pills. Numbers have even-width digits (tabular figures). A tag always has a word, with
+   Rules: thin dividers instead of boxes, rounded corners (4px tags, 6px controls, 8px panels),
+   no shadows, gradients or pills. Numbers have even-width digits (tabular figures). A tag always has a word, with
    colour only on its edge (and a faint tint). Each hue means one thing: amber and red are the
    levels (amber is also the live-game lock), orange, violet and teal are the ONLY, FREEZE and
    SHIFT marks, green is the Ready status and blue the main button. Sentences use --text or
@@ -49,7 +49,7 @@ a.ext::after { content: " ↗"; color: var(--faint); text-decoration: none; disp
   position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px;
   height: var(--top-h); padding: 0 var(--gut); background: var(--canvas); border-bottom: 1px solid var(--rule); min-width: 0;
 }
-.topbar img { display: block; width: 18px; height: 18px; border-radius: 2px; flex: none; }
+.topbar img { display: block; width: 18px; height: 18px; border-radius: var(--r-tag); flex: none; }
 .topbar .title { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: 1 1 auto; }
 .topbar .brand { font-weight: 600; font-size: 13px; letter-spacing: .01em; white-space: nowrap; }
 .topbar .slash { color: var(--faint); }
@@ -90,9 +90,9 @@ a.ext::after { content: " ↗"; color: var(--faint); text-decoration: none; disp
 
 button, a.button {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  background: transparent; border: 1px solid var(--edge); border-radius: 2px; cursor: pointer;
+  background: transparent; border: 1px solid var(--edge); border-radius: var(--r); cursor: pointer;
   height: 26px; padding: 0 10px; font-size: 12px; color: var(--text); text-decoration: none; white-space: nowrap;
-} /* as in theater.css and popup.css: 26px, 2px corners */
+} /* as in theater.css and popup.css */
 button:hover, a.button:hover { background: var(--row); }
 button:disabled { color: var(--faint); border-color: var(--rule); background: transparent; cursor: default; }
 /* The main action: blue, with a darker edge along the bottom that flattens when pressed (as in popup.css). */
@@ -105,7 +105,7 @@ button.sq { width: 26px; padding: 0; font-variant-numeric: tabular-nums; }
 /* Text inputs and selects: canvas field, 1px edge, mono text. */
 input[type="text"], input[type="search"], input:not([type]), select {
   height: 26px; min-width: 0; padding: 0 8px; background: var(--canvas); color: var(--text);
-  border: 1px solid var(--edge); border-radius: 2px; font-size: 12px; font-variant-numeric: tabular-nums;
+  border: 1px solid var(--edge); border-radius: var(--r); font-size: 12px; font-variant-numeric: tabular-nums;
 }
 input::placeholder { color: var(--faint); }
 input[aria-invalid="true"] { outline: 1px solid var(--crit); outline-offset: -1px; }
@@ -135,7 +135,7 @@ select option { background: var(--side); color: var(--text); }
 /* Square checkboxes (theater.css .toggle): an empty square, filled when checked. */
 .toggle, .check { display: inline-flex; align-items: center; gap: 6px; height: 30px; font-size: 13px; color: var(--dim); cursor: pointer; user-select: none; }
 .toggle input, .check input {
-  appearance: none; margin: 0; flex: none; width: 12px; height: 12px; border: 1px solid var(--edge); border-radius: 0; background: transparent; cursor: pointer;
+  appearance: none; margin: 0; flex: none; width: 12px; height: 12px; border: 1px solid var(--edge); border-radius: 3px; background: transparent; cursor: pointer;
 }
 .toggle input:checked, .check input:checked { background: var(--text); border-color: var(--text); }
 .toggle:has(input:checked), .check:has(input:checked) { color: var(--text); }
@@ -164,7 +164,7 @@ select option { background: var(--side); color: var(--text); }
    CSS adds the capitals, so pages write words in sentence case and textContent keeps them. */
 .tag {
   display: inline-block; vertical-align: 1px; font: 600 10px/14px var(--sans); letter-spacing: .03em; text-transform: uppercase;
-  padding: 0 4px; border: 1px solid var(--edge); border-radius: 2px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums;
+  padding: 0 4px; border: 1px solid var(--edge); border-radius: var(--r-tag); color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 .tag + .tag { margin-left: 4px; }
 .tag.lvl-typical { color: var(--dim); border-color: var(--edge); }
@@ -188,7 +188,7 @@ select option { background: var(--side); color: var(--text); }
 /* Status tags (popup.css .stag): the system's state. */
 .stag {
   font: 600 10px/16px var(--sans); letter-spacing: .04em; white-space: nowrap; font-variant-numeric: tabular-nums;
-  padding: 0 6px; border: 1px solid var(--rule); border-radius: 2px; color: var(--faint);
+  padding: 0 6px; border: 1px solid var(--rule); border-radius: var(--r-tag); color: var(--faint);
 }
 .stag.ready { color: var(--ok); border-color: var(--ok-edge); background: var(--ok-tint); }
 .stag.on { color: var(--text); border-color: var(--edge); }
@@ -207,7 +207,7 @@ select option { background: var(--side); color: var(--text); }
 
 /* Live-game lock for pages that hide everything (theater.css .lock): a box in the middle. */
 .lock { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--canvas); }
-.lockbox { width: min(480px, calc(100vw - 40px)); border: 1px solid var(--warn-edge); border-left: 2px solid var(--warn); background: var(--side); padding: 12px 16px; }
+.lockbox { width: min(480px, calc(100vw - 40px)); border: 1px solid var(--warn-edge); border-left: 4px solid var(--warn); border-radius: var(--r-card); background: var(--side); padding: 12px 16px; }
 .lockhead { font: 600 11px var(--sans); letter-spacing: .08em; color: var(--warn); font-variant-numeric: tabular-nums; }
 .lockbox p { margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
 .lockbox p + p { color: var(--dim); }

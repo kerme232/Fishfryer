@@ -144,7 +144,7 @@ details.tableview .tablebox { max-height: 420px; border-top: 1px solid var(--rul
 .chart p.empty { padding: 10px 0; }
 .chart-tip {
   position: absolute; pointer-events: none; z-index: 2; min-width: 130px; padding: 6px 8px;
-  background: var(--side); border: 1px solid var(--edge); border-radius: 0; font-size: 12px;
+  background: var(--side); border: 1px solid var(--edge); border-radius: var(--r); font-size: 12px;
 }
 .tip-row { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; }
 .tip-row + .tip-row { margin-top: 2px; }

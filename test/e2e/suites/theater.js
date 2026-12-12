@@ -42,13 +42,13 @@ export default async function theater({ context, ext, check, until, sleep, shots
       const cs = getComputedStyle(e);
       const name = `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}`;
       const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius].map(parseFloat);
-      if (radii.some((r) => r > 3)) bad.push(`${name} radius ${radii.join("/")}`);
+      if (radii.some((r) => r > 8)) bad.push(`${name} radius ${radii.join("/")}`);
       if (cs.boxShadow !== "none") bad.push(`${name} shadow`);
       if (/gradient/.test(cs.backgroundImage)) bad.push(`${name} gradient`);
     }
     return bad;
   });
-  check("no corner over 3px, no shadows, no gradients", offences.length === 0, offences.slice(0, 5).join("; "));
+  check("no corner over 8px, no shadows, no gradients", offences.length === 0, offences.slice(0, 5).join("; "));
   const faint = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--faint").trim());
   check("labels in a grey that passes 4.5:1 (--faint #aea59c, shared with every screen)", faint === "#aea59c", faint);
   const fonts = await page.evaluate(async () => {

@@ -47,6 +47,10 @@
   --shift-tint: rgba(0, 168, 136, .09);
   --ok-edge: rgba(79, 184, 138, .45);
   --ok-tint: rgba(79, 184, 138, .08);
+  /* corners: rounded, a little more on bigger things */
+  --r-tag: 4px;        /* tags and small marks */
+  --r: 6px;            /* buttons and fields */
+  --r-card: 8px;       /* panels, dialogs, notices */
   /* type: the computer's own sans-serif font (Segoe UI on Windows, the Apple font on a Mac).
      There is no monospaced font: numbers line up through tabular figures
      (font-variant-numeric: tabular-nums) instead. */

@@ -62,7 +62,7 @@ details.fold[open] > summary { color: var(--text); }
 .rows td.act { text-align: right; padding-right: var(--gut); }
 .rows th:last-child { padding-right: var(--gut); }
 .rows a.analyse {
-  display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border: 1px solid var(--edge); border-radius: 2px;
+  display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border: 1px solid var(--edge); border-radius: var(--r);
   font-size: 11px; color: var(--text); text-decoration: none;
 }
 .rows a.analyse:hover { background: var(--row); }

@@ -20,7 +20,7 @@ html[data-expired] body > :not(#ffExpired) { display: none !important; }
 #ffExpired {
   box-sizing: border-box; max-width: 520px; margin: ${isPopup ? "12px" : "16vh auto 0"};
   padding: 16px 18px; background: var(--side, #312e2b); border: 1px solid var(--edge, #4f4a45);
-  border-left: 2px solid var(--text, #f7f3ee); border-radius: 2px;
+  border-left: 4px solid var(--text, #f7f3ee); border-radius: 8px;
   font: 13px/1.55 var(--sans, system-ui, sans-serif); color: var(--dim, #cfc8c0);
 }
 #ffExpired .tag { font: 600 12px/1 var(--sans, system-ui, sans-serif); letter-spacing: .08em; color: var(--text, #f7f3ee); }

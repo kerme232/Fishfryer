@@ -1,7 +1,7 @@
 /* Replay Theater: a fixed-height workstation with three panes.
    Rules: the page never scrolls (only the game list and the move table do). Thin dividers
-   instead of boxes, corners of 3px at most, no shadows, gradients or pills. Every number is
-   in a monospaced font with tabular figures. */
+   instead of boxes, rounded corners (tokens.css), no shadows, gradients or pills. Every
+   number has even-width digits (tabular figures). */
 
 /* Colours and fonts come from ui/tokens.css (shared with the popup and the analysis pages). */
 :root { font: 13px/1.35 var(--sans); }
@@ -16,7 +16,7 @@ a { color: var(--text); }
 .dim { color: var(--faint); }
 
 button {
-  background: transparent; border: 1px solid var(--edge); border-radius: 2px; padding: 3px 10px; cursor: pointer;
+  background: transparent; border: 1px solid var(--edge); border-radius: var(--r); padding: 3px 10px; cursor: pointer;
   font-size: 12px; line-height: 18px; color: var(--text);
 }
 button:hover { background: var(--row); }
@@ -92,7 +92,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 /* Square status tags: always a label, with colour only on the edge. */
 .tag {
   display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: .03em; line-height: 14px;
-  padding: 0 4px; border: 1px solid var(--edge); border-radius: 2px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums;
+  padding: 0 4px; border: 1px solid var(--edge); border-radius: var(--r-tag); color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 .tag.lvl-typical { color: var(--dim); }
 .tag.lvl-unusual { border-color: var(--warn); color: var(--text); background: rgba(251, 179, 21, .12); }
@@ -119,7 +119,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 .sq img.ghost { position: absolute; inset: 0; }
 .sq img.moving { z-index: 3; }
 .coord { position: absolute; font-family: var(--sans); font-size: clamp(9px, 1.55cqmin, 14px); font-weight: 700; line-height: 1; pointer-events: none; z-index: 2; }
-.mark { position: absolute; top: 2px; right: 2px; z-index: 4; min-width: 15px; padding: 2px 3px; border-radius: 2px; font: 600 10px/1 var(--sans); text-align: center; color: #fff; pointer-events: none; animation: mark-in .25s ease-out; font-variant-numeric: tabular-nums; }
+.mark { position: absolute; top: 2px; right: 2px; z-index: 4; min-width: 15px; padding: 2px 3px; border-radius: 3px; font: 600 10px/1 var(--sans); text-align: center; color: #fff; pointer-events: none; animation: mark-in .25s ease-out; font-variant-numeric: tabular-nums; }
 .mark.win { background: var(--shift); }
 .mark.loss { background: var(--crit); }
 .mark.draw { background: #6b645e; }
@@ -140,7 +140,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 .pbar .grow { flex: 1; }
 .pbar .plast { color: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
 .pbar .pclock { font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 600;
-  padding: 0 8px; line-height: 24px; min-width: 64px; text-align: right; border: 1px solid var(--rule); border-radius: 2px; color: var(--dim);
+  padding: 0 8px; line-height: 24px; min-width: 64px; text-align: right; border: 1px solid var(--rule); border-radius: var(--r); color: var(--dim);
 }
 .pbar .pclock.active { color: var(--text); border-color: var(--edge); }
 .pbar .pclock.thinking { background: var(--text); color: var(--canvas); border-color: var(--text); }
@@ -163,7 +163,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 
 .toggle { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 12px; cursor: pointer; user-select: none; color: var(--dim); }
 .toggle input {
-  appearance: none; margin: 0; width: 12px; height: 12px; border: 1px solid var(--edge); border-radius: 0; background: transparent; cursor: pointer; display: grid; place-items: center;
+  appearance: none; margin: 0; width: 12px; height: 12px; border: 1px solid var(--edge); border-radius: 3px; background: transparent; cursor: pointer; display: grid; place-items: center;
 }
 .toggle input:checked { background: var(--text); border-color: var(--text); }
 .toggle input:checked + span { color: var(--text); }
@@ -245,7 +245,7 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 /* ---- dialogs ------------------------------------------------------------------------------- */
 
 dialog {
-  background: var(--side); color: var(--text); border: 1px solid var(--edge); border-radius: 0; padding: 0;
+  background: var(--side); color: var(--text); border: 1px solid var(--edge); border-radius: var(--r-card); padding: 0;
   width: min(560px, calc(100vw - 40px)); max-height: calc(100vh - 80px);
 }
 dialog::backdrop { background: rgba(20, 18, 16, .72); }

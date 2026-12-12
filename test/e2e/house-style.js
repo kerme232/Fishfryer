@@ -1,5 +1,5 @@
 // Checks a page against the house style (ui/house.css), as the Theater and popup suites do:
-// square corners, no shadows or gradients, no monospaced font, numbers with tabular figures, no
+// corners of 8px at most, no shadows or gradients, no monospaced font, numbers with tabular figures, no
 // grey too faint to read, only the house sheets, the 250px side pane if there is one, nothing
 // wider than the window, and no export or share controls. Used by the analysis page, player
 // overview and ban tracker suites.
@@ -14,7 +14,7 @@ export async function houseStyle(page, check, { name, sheets, mono, side = null,
       const cs = getComputedStyle(e);
       const name = `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${e.className && typeof e.className === "string" ? `.${e.className.split(" ")[0]}` : ""}`;
       const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius].map(parseFloat);
-      if (radii.some((r) => r > 2)) bad.push(`${name} radius ${radii.join("/")}`);
+      if (radii.some((r) => r > 8)) bad.push(`${name} radius ${radii.join("/")}`);
       if (cs.boxShadow !== "none") bad.push(`${name} shadow`);
       if (/gradient/.test(cs.backgroundImage)) bad.push(`${name} gradient`);
       if (/mono/i.test(cs.fontFamily) && e.tagName !== "CODE") typewriter.push(name);
@@ -38,7 +38,7 @@ export async function houseStyle(page, check, { name, sheets, mono, side = null,
     };
   }, mono);
   const at = when ? ` (${when})` : "";
-  check(`${name}: no corner over 2px, no shadows, no gradients${at}`, look.bad.length === 0, look.bad.slice(0, 5).join("; "));
+  check(`${name}: no corner over 8px, no shadows, no gradients${at}`, look.bad.length === 0, look.bad.slice(0, 5).join("; "));
   check(`${name}: no monospaced font; numbers with even-width digits${at}`, look.typewriter.length === 0 && look.mono.length === 0, JSON.stringify({ typewriter: look.typewriter.slice(0, 5), mono: look.mono }));
   check(`${name}: no text in a grey too faint to read; --faint is #aea59c${at}`, look.faint.length === 0 && look.faintToken === "#aea59c", `${look.faintToken} ${look.faint.slice(0, 5).join("; ")}`);
   check(`${name}: the house style only (no old theme)${at}`, look.sheets.join() === sheets, look.sheets.join());
