@@ -499,7 +499,7 @@ function renderVerdict() {
   }
   else text.textContent = `Whole game, ${a.moves} telling moves`;
   const counts = gradeCounts(r.stats, r.color);
-  $("vGrades").replaceChildren(...gradeCountItems(counts));
+  $("vGrades").replaceChildren(...gradeCountItems(counts, { short: true }));
 
   const t = a.totals;
   const judged = a.z !== null && a.z !== undefined;

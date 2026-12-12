@@ -116,7 +116,10 @@ button.sq { width: 26px; padding: 3px 0; text-align: center; font-variant-numeri
 .gcount { font-size: 12px; }
 .gcount.zero { color: var(--dim); font-weight: 400; }
 .gcount.zero .gb { color: var(--faint); background: var(--row); }
-.grades { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0 10px 6px; }
+.grades { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0 10px 6px; }
+.gcount .n { font-variant-numeric: tabular-nums; }
+/* Words for screen readers only (the counts' "blunders" and so on). */
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .grades:empty { display: none; }
 
 /* ---- center: board ------------------------------------------------------------------------ */

@@ -113,6 +113,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
   check("…then the only move missed", (await ply()) === ANOMALY_PLIES.onlyMissed && /Only move missed/.test(await readout()));
   await page.keyboard.press("Shift+ArrowRight");
   check("…and stays at the last one", (await ply()) === ANOMALY_PLIES.onlyMissed);
+  if (shots) await page.screenshot({ path: path.join(shots, "theater-missed.png") }); // the missed only move, with its grade on the board
   await page.keyboard.press("Shift+ArrowLeft");
   check("⇧← jumps back", (await ply()) === ANOMALY_PLIES.onlyFound);
 

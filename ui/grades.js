@@ -34,13 +34,18 @@ export function gradeLabel(g, title = "", { word = g !== "best" } = {}) {
 }
 
 // One player's counts, worst first: a disc and "1 blunder" for each grade. A grade nobody
-// earned gets a grey disc and dimmer words.
-export function gradeCountItems(counts) {
+// earned gets a grey disc and dimmer words. short: the disc and the number only (the
+// Theater's narrow pane), with the words on hover and for screen readers.
+export function gradeCountItems(counts, { short = false } = {}) {
   return GRADES.map((g) => {
     const item = span(`gcount${counts[g] ? "" : " zero"}`);
     const b = gradeBadge(g);
     b.setAttribute("aria-hidden", "true");
-    item.append(b, countText(g, counts[g]));
+    const words = countText(g, counts[g]);
+    if (short) {
+      item.title = words;
+      item.append(b, span("n", String(counts[g])), span("vh", words.replace(/^\d+/, "")));
+    } else item.append(b, words);
     return item;
   });
 }
