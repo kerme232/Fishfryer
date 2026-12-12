@@ -18,7 +18,7 @@ import { timing } from "../forensics/timing.js";
 import { anomalies, FREEZE_SECONDS } from "../forensics/moments.js";
 import { knownTitles, lookUp } from "../api/profiles.js";
 import { baselineNote, levelRatesText, basisText } from "./calibration-notes.js";
-import { el, resultFor, tcLabel, tcShort, dayOf, fmtPct, fmtCp, fmtTime, fmtSecs, levelPhrase, pendingPhrase, notCountedWhy, patternText, statRows, statsTable, noteText, lockReason, zSentence } from "./verdict.js";
+import { el, resultFor, tcLabel, tcShort, dayOf, fmtPct, fmtCp, fmtTime, fmtSecs, fryer, levelPhrase, pendingPhrase, notCountedWhy, patternText, statRows, statsTable, noteText, lockReason, zSentence } from "./verdict.js";
 import { Engine, ENGINE_ID } from "../engine/uci.js";
 import { analyseGame, DEPTHS } from "../engine/analyse.js";
 import { analysisKey, getAnalysis, putAnalysis, analysedGame } from "../api/cache.js";
@@ -509,7 +509,7 @@ function verdictCard(target, color, a, anom) {
     } else {
       parts.push(headline(levelPhrase(a.level, a.z), `Whole game · ${a.moves} telling moves${a.setAside.length ? " · shift set aside" : ""}`));
     }
-    parts.push(zLine(a));
+    parts.push(fryer(a.z), zLine(a));
     const rows = statRows(a);
     parts.push(statsTable(rows, ["This game", `Typical at ${player.rating}`, a.expected.positions
       ? `What a typical ${game.timeClass || ""} player rated ${player.rating} would score on these same moves, in these positions, ± one standard deviation`

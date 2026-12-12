@@ -329,6 +329,19 @@ details.fold > summary .count { color: var(--faint); font-variant-numeric: tabul
 .vtext { font: 400 12px var(--sans); color: var(--dim); font-variant-numeric: tabular-nums; }
 .vtext.shift { padding-left: 6px; border-left: 2px solid var(--shift); color: var(--text); }
 .vsum { margin: 10px 0 8px; font-size: 13px; line-height: 1.5; color: var(--dim); }
+
+/* The fryer thermometer (ui/verdict.js fryer): the combined score on a scale from -2 to +5,
+   in three zones, with a pin and the number above it. */
+.fryer { margin: 30px 0 4px; max-width: 640px; }
+.fryer .track { position: relative; display: grid; gap: 2px; height: 10px; }
+.fryer .zone.typical { background: var(--zone-typical); border-radius: 5px 0 0 5px; }
+.fryer .zone.unusual { background: var(--zone-unusual); }
+.fryer .zone.very { background: var(--zone-very); border-radius: 0 5px 5px 0; }
+.fryer .pin { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--text); }
+.fryer .pin b { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.fryer .ticks { position: relative; height: 16px; margin-top: 6px; font-size: 11px; color: var(--faint); }
+.fryer .ticks span { position: absolute; padding-left: 4px; border-left: 1px solid var(--edge); white-space: nowrap; }
+.fryer .ticks span:first-child { transform: translateX(-50%); padding-left: 0; border-left: 0; }
 .vsum b { color: var(--text); font-weight: 600; }
 .notes { list-style: none; margin: 10px 0 0; padding: 0; }
 .notes li { padding: 5px 0; font-size: 13px; line-height: 1.45; color: var(--dim); border-top: 1px solid var(--hair); }

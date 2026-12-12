@@ -104,6 +104,23 @@ export function zSentence(z, rarity, who, over = "in a game") {
     el("b", { className: "num", textContent: `${zText(z)} SD` }), "; unusual starts at +2, very unusual at +3.");
 }
 
+// The fryer thermometer: the combined score on a scale from -2 to +5 SD, in three zones
+// (typical below +2, unusual from +2, very unusual from +3), with a pin at the score. It
+// draws the number zSentence gives in words; it says nothing the sentence doesn't.
+export const FRYER = { min: -2, max: 5, unusual: 2, very: 3 };
+export const fryerAt = (z) => (Math.min(FRYER.max, Math.max(FRYER.min, z)) - FRYER.min) / (FRYER.max - FRYER.min);
+export function fryer(z) {
+  const pct = (v) => `${(fryerAt(v) * 100).toFixed(2)}%`;
+  const pin = el("span", { className: "pin", style: `left: ${pct(z)}` }, el("b", { className: "num", textContent: zText(z) }));
+  return el("div", { className: "fryer", role: "img", "aria-label": `Combined score ${zText(z)} SD, on a scale where typical is below +2, unusual from +2 and very unusual from +3` },
+    el("div", { className: "track", style: `grid-template-columns: ${FRYER.unusual - FRYER.min}fr ${FRYER.very - FRYER.unusual}fr ${FRYER.max - FRYER.very}fr` },
+      el("span", { className: "zone typical" }), el("span", { className: "zone unusual" }), el("span", { className: "zone very" }), pin),
+    el("div", { className: "ticks", "aria-hidden": "true" },
+      el("span", { style: `left: ${pct((FRYER.min + FRYER.unusual) / 2)}`, textContent: "typical" }),
+      el("span", { style: `left: ${pct(FRYER.unusual)}`, textContent: "+2 unusual" }),
+      el("span", { style: `left: ${pct(FRYER.very)}`, textContent: "+3 very unusual" })));
+}
+
 // Levels in words for the house pages: the Replay Theater's tag, then the rest of the
 // phrase, e.g. [Unusual] for this rating, [Too few] telling moves, [Not judged] titled player.
 // Each entry is [tag word, the rest]. Joined, they read exactly like LEVELS (forensics/score.js),

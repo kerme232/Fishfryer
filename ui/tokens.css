@@ -36,6 +36,10 @@
   --accent-edge: #245394; /* the thicker line along its bottom */
   --on-accent: #ffffff;
   --accent-ink: #6aa6ee; /* blue words: "Fryer" in the name (5.3:1 or more on every surface) */
+  /* the fryer thermometer's three zones (fills, never text) */
+  --zone-typical: #4b4642;
+  --zone-unusual: #7b5c20;
+  --zone-very: #7e2f27;
   /* states: levels and the system */
   --ok: #7cc45b;       /* the Ready status only (7.1:1 on the page) */
   --warn: #fbb315;     /* UNUSUAL level; the live-game lock */

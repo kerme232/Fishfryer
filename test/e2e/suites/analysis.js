@@ -159,6 +159,19 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   // and move-time variety. Own values always; a typical value only where one was measured.
   const sum = await page.textContent("#verdictB .vsum");
   check("how many ordinary players play this close to the engine, then the combined score", /^(About 1 in [\d,]+|Under 1 in a million|More than half of) ordinary rapid players rated 1180 play this close to the engine, or closer, in a game\. Combined score [+−]\d+\.\d SD; unusual starts at \+2/.test(sum), sum);
+  // The fryer thermometer draws the same combined score: a pin at it on a -2..+5 scale, with
+  // the levels' thresholds (+2, +3) as the zone edges.
+  const therm = await page.$eval("#verdictB .fryer", (f) => {
+    const track = f.querySelector(".track").getBoundingClientRect();
+    const pin = f.querySelector(".pin").getBoundingClientRect();
+    const zones = [...f.querySelectorAll(".zone")].map((z) => z.getBoundingClientRect());
+    return { label: f.querySelector(".pin b").textContent, at: (pin.left + pin.width / 2 - track.left) / track.width,
+      edges: [zones[1].left - track.left, zones[2].left - track.left].map((x) => x / track.width), aria: f.getAttribute("aria-label") };
+  }).catch((e) => ({ error: e.message }));
+  const zShown = (sum.match(/Combined score ([+−-]\d+\.\d) SD/) || [])[1];
+  const zNum = zShown ? Number(zShown.replace("−", "-")) : NaN;
+  check("the fryer thermometer pins the same combined score", therm.label === zShown && Math.abs(therm.at - (Math.min(5, Math.max(-2, zNum)) + 2) / 7) < 0.01 &&
+    Math.abs(therm.edges[0] - 4 / 7) < 0.01 && Math.abs(therm.edges[1] - 5 / 7) < 0.01 && therm.aria.includes(`${zShown} SD`), JSON.stringify({ therm, zShown }));
   // .v has just the value. Words that go with it ("very even move times") sit below it in .vnote.
   const extras = await page.$$eval("#verdictB .signals tbody tr", (trs) => trs.map((tr) => [tr.className, tr.cells[1].querySelector(".v").textContent, tr.cells[2].textContent,
     tr.cells[1].querySelector(".vnote") ? tr.cells[1].querySelector(".vnote").textContent : "", tr.cells[1].title]));
