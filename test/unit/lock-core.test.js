@@ -64,8 +64,8 @@ test("describeLock: no answer from the background, and tabs still being checked"
 test("every page names a lock the same way, and says when it lifts", () => {
   const live = { locked: true, tabs: [{ tabId: 1, reason: "clock-ticking" }] };
   const noAnswer = { locked: true, tabs: [], error: true };
-  assert.equal(lockTag(live), "Locked · live game");
-  assert.equal(lockTag(noAnswer), "Locked · can't check");
+  assert.equal(lockTag(live), "Locked: live game");
+  assert.equal(lockTag(noAnswer), "Locked: can't check");
   assert.equal(lockHeading(live), "Locked: a live game is on screen");
   assert.equal(lockHeading(noAnswer), "Locked: FishFryer can't check for a live game");
   assert.equal(lockUntil(live), "once the game is over");

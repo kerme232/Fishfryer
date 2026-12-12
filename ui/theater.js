@@ -203,7 +203,7 @@ function think(ply, hold, done) {
   const clockEl = bar && bar.querySelector(".pclock");
   const lastEl = bar && bar.querySelector(".plast");
   const spent = ply.first ? 0 : ply.spent || 0;
-  const kinds = (state.anom.byPly.get(ply.ply) || []).map((k) => KINDS[k]).join(" · ");
+  const kinds = (state.anom.byPly.get(ply.ply) || []).map((k) => KINDS[k]).join(", ");
   const start = performance.now();
   if (clockEl) clockEl.classList.add("thinking");
   const frame = (now) => {
@@ -413,7 +413,7 @@ function renderReadout(ply, hovering) {
   const k = (label, value) => el("span", { className: "k" }, `${label} `, el("b", { textContent: value }));
   if (ply === 0) {
     out.replaceChildren(el("b", { textContent: "Start" }), k("Plies", String(r.game.plies.length)),
-      ...(r.book.plies ? [k("Book", `${r.book.plies} · ${r.book.opening}`)] : []));
+      ...(r.book.plies ? [k("Book", `${r.book.plies}, ${r.book.opening}`)] : []));
     return;
   }
   const s = r.stats[ply - 1];
@@ -465,7 +465,7 @@ function renderVerdict() {
   const a = r.a;
   const side = a.player;
   const opp = r.color === "w" ? r.game.black : r.game.white;
-  $("vSubject").textContent = `${side.name} · ${r.color === "w" ? "White" : "Black"} · ${r.game.timeClass || "game"} ${side.rating || "unrated"}`;
+  $("vSubject").textContent = `${side.name}, ${r.color === "w" ? "White" : "Black"}, ${r.game.timeClass || "game"} ${side.rating || "unrated"}`;
   $("vSubject").title = `${side.name} (${r.color === "w" ? "White" : "Black"}) against ${opp.name}`;
   const tag = levelTag(a.level, a.z);
   tag.id = "vTag";
@@ -478,18 +478,18 @@ function renderVerdict() {
   text.title = "";
   if (win) {
     const typTop = win.expTop ?? (exp ? exp.top : null);
-    text.textContent = `Moves ${win.fromMove}–${win.toMove} · TOP-1 ${pct(win.top / win.n)}${typTop !== null ? ` (typ ${pct(typTop)})` : ""}`;
+    text.textContent = `Moves ${win.fromMove}–${win.toMove}: TOP-1 ${pct(win.top / win.n)}${typTop !== null ? ` (typ ${pct(typTop)})` : ""}`;
     text.classList.add("shift");
     text.title = `A sudden lasting improvement from move ${win.fromMove}: ${cp(win.before)} → ${cp(win.after)} cp lost per telling move over ${win.n} moves (permutation test p = ${win.p.toFixed(3)})${win.pause ? ", right after a long think in a worse position" : ""}.`;
-  } else if (a.level === "not-enough") text.textContent = `${a.moves} TELLING MOVES · NEEDS ${MIN_MOVES}`;
+  } else if (a.level === "not-enough") text.textContent = `${a.moves} of ${MIN_MOVES} telling moves needed`;
   else if (a.level === "no-rating") text.textContent = "No rating to compare with";
-  else if (a.level === "strong") text.textContent = `Rated ${STRONG_RATING}+ · not judged`;
-  else if (a.level === "titled") text.textContent = `Titled (${a.title}) · not judged`;
+  else if (a.level === "strong") text.textContent = `Rated ${STRONG_RATING}+, not judged`;
+  else if (a.level === "titled") text.textContent = `Titled (${a.title}), not judged`;
   else if (a.setAside && a.setAside.length) {
-    text.textContent = `Whole game · ${a.moves} telling moves · shift set aside`;
+    text.textContent = `Whole game, ${a.moves} telling moves, shift set aside`;
     text.title = a.notes.filter((n) => /set aside/.test(n)).join(" ");
   }
-  else text.textContent = `Whole game · ${a.moves} telling moves`;
+  else text.textContent = `Whole game, ${a.moves} telling moves`;
 
   const t = a.totals;
   const judged = a.z !== null && a.z !== undefined;
@@ -509,7 +509,7 @@ function renderVerdict() {
     metric("Turning", `${turn.found}/${turn.faced}`, turn.faced && turn.expected !== null ? `typ ${turn.expected.toFixed(1)}` : turn.faced ? "" : "none",
       "Turning points: the player was worse or level and one move was more than 2 pawns better than the rest. Found of faced, and how many a typical player of this rating finds in those positions. One game says almost nothing; across many games it does."),
     metric("Clock entropy", vBits === null ? "–" : bitsText(vBits),
-      [bitsWords(vBits), vTyp !== null ? `typ ${bitsText(vTyp)}` : v ? (bitsWords(vBits) ? "" : "bits") : r.game.timeControl && r.game.timeControl.kind === "live" ? "few moves" : "no clock"].filter(Boolean).join(" · "),
+      [bitsWords(vBits), vTyp !== null ? `typ ${bitsText(vTyp)}` : v ? (bitsWords(vBits) ? "" : "bits") : r.game.timeControl && r.game.timeControl.kind === "live" ? "few moves" : "no clock"].filter(Boolean).join(", "),
       `How varied the move times were, in bits: quick replies mixed with long thinks score high, evenly spaced moves low. Moves after the opening with time in hand.${bitsWords(vBits) ? ` ${BITS_TITLE}` : ""}`),
     metric("IPR", ipr.narrow ? ipr.value : "–", classIpr ? (ipr.narrow ? ipr.range : "few games") : "",
       classIpr ? `Performance rating from the moves of ${side.name}'s ${classIpr.games} analysed ${r.game.timeClass} game${classIpr.games === 1 ? "" : "s"} here: the rating at which they'd be exactly typical (range ${ipr.range}). Shown once the range is narrow enough to mean something.` : "Performance rating from the moves"),
@@ -568,7 +568,7 @@ function renderPgn() {
     tr.append(el("td", {}, moveButton(s)));
   }
   if (tr && tr.children.length === 2) tr.append(el("td"));
-  rows.push(el("tr", { className: "result" }, el("td", { colSpan: 3, textContent: `${r.game.result.replace("1/2-1/2", "½-½")}${r.game.termination ? ` · ${r.game.termination}` : ""}` })));
+  rows.push(el("tr", { className: "result" }, el("td", { colSpan: 3, textContent: `${r.game.result.replace("1/2-1/2", "½-½")}${r.game.termination ? `: ${r.game.termination}` : ""}` })));
   body.replaceChildren(...rows);
   $("pgnWrap").scrollTop = 0;
 }
@@ -628,7 +628,7 @@ function itemNode(it, i) {
     el("span", { className: `res ${res}`, textContent: res === "win" ? "W" : res === "loss" ? "L" : "D" }),
     el("span", { className: "opp" }, opp.name, el("span", { className: "rt", textContent: opp.rating ? String(opp.rating) : "" })),
     el("span", { className: "tc", textContent: tcText(g) }),
-    el("span", { className: "date", textContent: `${shortDay(g.end)} · ${it.color === "w" ? "white" : "black"}` }),
+    el("span", { className: "date", textContent: `${shortDay(g.end)}, ${it.color === "w" ? "white" : "black"}` }),
     itemTag(it));
   btn.dataset.i = String(i);
   btn.setAttribute("aria-current", i === state.gi ? "true" : "false");
@@ -668,7 +668,7 @@ function renderPooled() {
     el("span", { textContent: `Across ${p.games} ${tc} game${p.games === 1 ? "" : "s"}` }),
     levelTag(p.level, p.z));
   const summary = el("div", { className: "prow" }, ...(p.notJudged ? ["not judged"] : [
-    judged ? `z ${zText(p.z)} · ${rarityText(p.rarity)}` : "",
+    judged ? `z ${zText(p.z)}, ${rarityText(p.rarity)}` : "",
     p.skipped ? `+${p.skipped} too short` : "",
   ].filter(Boolean).concat(judged || p.skipped ? [] : [`${p.moves} moves`])).map((t) => el("span", { textContent: t })));
   if (judged) summary.firstChild.title = `All the signals over these games together: ${zText(p.z)} standard deviations from typical for the rating. About ${rarityText(p.rarity)} ordinary players of this rating score this high or higher over this many games.`;
@@ -773,7 +773,7 @@ async function analyseItem(it, user, titles, signal, label, depth = undefined) {
     it.done = done;
     it.total = total;
     renderItem(it);
-    status(`${label} · position ${Math.min(done + 1, total)}/${total}`);
+    status(`${label}: position ${Math.min(done + 1, total)}/${total}`);
   };
   let cached = null;
   try {

@@ -183,7 +183,7 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   // ---- popup ------------------------------------------------------------------------------------
   const popup = await context.newPage();
   await popup.goto(ext("popup/popup.html"));
-  check("popup says locked during a live game", await until(async () => (await popup.textContent("#status")) === "Locked · live game" &&
+  check("popup says locked during a live game", await until(async () => (await popup.textContent("#status")) === "Locked: live game" &&
     /^Locked: a game clock is running/.test(await popup.textContent("#lockText")), 3000), `${await popup.textContent("#status")} | ${await popup.textContent("#lockText")}`);
   check("popup remembers the username", (await popup.inputValue("#user")) === "tester");
   await live.close();

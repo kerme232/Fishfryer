@@ -23,7 +23,7 @@ html[data-expired] body > :not(#ffExpired) { display: none !important; }
   border-left: 4px solid var(--text, #f7f3ee); border-radius: 8px;
   font: 13px/1.55 var(--sans, system-ui, sans-serif); color: var(--dim, #cfc8c0);
 }
-#ffExpired .tag { font: 600 12px/1 var(--sans, system-ui, sans-serif); letter-spacing: .08em; color: var(--text, #f7f3ee); }
+#ffExpired .tag { font: 600 12px/1 var(--sans, system-ui, sans-serif); color: var(--text, #f7f3ee); }
 #ffExpired h1 { margin: 10px 0 8px; font-size: 15px; font-weight: 600; color: var(--text, #f7f3ee); letter-spacing: -.01em; }
 #ffExpired p { margin: 0 0 8px; }
 #ffExpired ol { margin: 0 0 8px; padding-left: 20px; }
@@ -59,7 +59,7 @@ function showExpired(st) {
   if (document.getElementById("ffExpired")) return;
   addStyle();
   const box = el("section", "", { id: "ffExpired", role: "alert" });
-  box.append(el("div", `OUT OF DATE · VERSION ${version}`.trim(), { class: "tag" }));
+  box.append(el("div", `Out of date: version ${version}`.trim(), { class: "tag" }));
   box.append(el("h1", `This version of FishFryer stopped working on ${longDate(st.end)}.`));
   box.append(el("p", "Versions downloaded from GitHub can't update themselves, so each one works for about two months. To update:"));
   const steps = el("ol");

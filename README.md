@@ -69,8 +69,8 @@ never count, and only moves aren't looked for in moves 1–12:
   time.
 - **SHIFT**: the moves after a sudden, lasting drop in centipawn loss, when the game has one
   (the change point from [How the comparison works](#how-the-comparison-works)) that wasn't
-  set aside by a veto. The headline then reads, for example, `Moves 31–42 · TOP-1 92% (typ 37%)`;
-  otherwise it describes the whole game (`… · shift set aside` when a veto applied).
+  set aside by a veto. The headline then reads, for example, `Moves 31–42: TOP-1 92% (typ 37%)`;
+  otherwise it describes the whole game (`…, shift set aside` when a veto applied).
 
 The tags read `Typical`, `Unusual`, `Very unusual`, `Few moves`, `No rating`, `Rated 2100+`
 or `Titled`. They describe numbers, not people: there is no `Engine`, `Clean` or
@@ -102,7 +102,7 @@ while it loads (the safe choice), so a finished game can show the grey icon unti
 and result have appeared.
 
 **Toolbar popup.** 320 pixels wide, in the Replay Theater's style. The tag at the top right
-reads `Ready`, or `Locked · live game` while a live game is on screen in any tab; then
+reads `Ready`, or `Locked: live game` while a live game is on screen in any tab; then
 nothing in the popup can be started. When the active tab is a chess.com game page, the popup
 shows its players (read from the tab's title) and *Open in Replay Theater* opens that
 game: at once if it was analysed before at depth 18 or more, otherwise after finding it among

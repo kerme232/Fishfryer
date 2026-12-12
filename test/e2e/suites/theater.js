@@ -170,7 +170,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
     labels: [...document.querySelectorAll("#metrics dt")].map((d) => d.textContent),
     values: [...document.querySelectorAll("#metrics dd")].map((d) => d.textContent),
   }));
-  check("verdict strip: level and headline", /Mover/.test(v.subject) && v.tag === "Very unusual" && v.text === "Whole game · 18 telling moves", JSON.stringify(v));
+  check("verdict strip: level and headline", /Mover/.test(v.subject) && v.tag === "Very unusual" && v.text === "Whole game, 18 telling moves", JSON.stringify(v));
   check("…eight metrics, the advanced ones included", v.labels.join() === "CPL,TOP-1,TOP-3,Only moves,Z-score,Turning,Clock entropy,IPR" && v.values[3] === "1/2" && /^[+\u2212]?\d+\.\d$/.test(v.values[4]), JSON.stringify(v));
   const words = await page.$eval("#app", (e) => e.textContent);
   check("no verdict words: nothing says cheat, engine use or clean", !/cheat|toggl|clean|engine user|engine correlation/i.test(words));
@@ -256,7 +256,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
     list: document.querySelector("#games .g .tag").textContent,
     pooled: document.getElementById("pooled").textContent,
   }));
-  check("a titled player isn't judged: no level", na.tag === "Titled" && na.text === "Titled (FM) · not judged" && na.list === "Titled" && /not judged/.test(na.pooled), JSON.stringify(na));
+  check("a titled player isn't judged: no level", na.tag === "Titled" && na.text === "Titled (FM), not judged" && na.list === "Titled" && /not judged/.test(na.pooled), JSON.stringify(na));
   await setTitle(null);
   await reloadMover();
   check("…and a level again without the title", (await page.textContent("#vTag")) === "Very unusual");

@@ -63,7 +63,7 @@ export const REASON_TEXT = {
 
 // The short words for a lock, the same on every page: the status tag, the heading of the lock
 // box, and when things carry on. If the background isn't answering there may be no game at all.
-export const lockTag = (lock) => (lock && lock.error ? "Locked · can't check" : "Locked · live game");
+export const lockTag = (lock) => (lock && lock.error ? "Locked: can't check" : "Locked: live game");
 export const lockHeading = (lock) => (lock && lock.error ? "Locked: FishFryer can't check for a live game" : "Locked: a live game is on screen");
 export const lockUntil = (lock) => (lock && lock.error ? "once FishFryer can confirm that no live game is on screen" : "once the game is over");
 

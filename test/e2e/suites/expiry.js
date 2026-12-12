@@ -38,7 +38,7 @@ export default async function expiry({ context, ext, check, until, shots, path }
     const s = await read(page);
     check(
       `${file}, out of date: shows where to get the newest version, and nothing else`,
-      s.box && s.rest && /OUT OF DATE · VERSION \d+\.\d+\.\d+/.test(s.text) && s.text.includes("github.com/kerme232/Fishfryer/releases") && /chrome:\/\/extensions/.test(s.text),
+      s.box && s.rest && /Out of date: version \d+\.\d+\.\d+/.test(s.text) && s.text.includes("github.com/kerme232/Fishfryer/releases") && /chrome:\/\/extensions/.test(s.text),
       s.text.slice(0, 90)
     );
     check(`${file}, out of date: no page errors`, errors.length === 0, errors[0]);
