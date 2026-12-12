@@ -11,13 +11,13 @@
 .plist li { border-bottom: 1px solid var(--rule); }
 .plist a {
   display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 30px; padding: 6px var(--gut-side) 6px 8px;
-  border-left: 2px solid transparent; color: var(--text); text-decoration: none; font-size: 12px;
+  border-left: 2px solid transparent; color: var(--text); text-decoration: none; font-size: 13px;
 }
 .plist a:hover { background: var(--row); }
 .plist a[aria-current="page"] { background: var(--row); border-left-color: var(--text); font-weight: 600; }
 .plist .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .plist .count { flex: none; font: 400 11px var(--mono); color: var(--faint); font-variant-numeric: tabular-nums; }
-.plist li.none { padding: 8px var(--gut-side); font-size: 12px; color: var(--dim); }
+.plist li.none { padding: 8px var(--gut-side); font-size: 13px; color: var(--dim); }
 
 /* ---- main column -------------------------------------------------------------------------- */
 
@@ -32,7 +32,7 @@
 #name { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 .who-row .subject { min-width: 0; }
 .who-row a.button { flex: none; }
-.acct { margin-top: 6px; font-size: 12px; color: var(--dim); }
+.acct { margin-top: 6px; font-size: 13px; color: var(--dim); }
 .acct .k { font: 400 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); margin-right: 6px; }
 #account.bad { color: var(--text); padding-left: 6px; border-left: 2px solid var(--crit); }
 
@@ -52,7 +52,7 @@
 #summary .rates { margin-top: 6px; max-width: 92ch; }
 #summary .notes { max-width: 92ch; }
 #summary .foot { margin-top: 8px; max-width: 92ch; }
-.key { margin-top: 5px; font-size: 11px; line-height: 1.45; color: var(--dim); }
+.key { margin-top: 5px; font-size: 12px; line-height: 1.45; color: var(--dim); }
 
 /* ---- the games table ---------------------------------------------------------------------- */
 
@@ -84,7 +84,7 @@
 #detailLevel { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 #detailMeta { display: grid; gap: 4px; }
 #detailMeta .subject { color: var(--dim); white-space: normal; }
-#detailMeta .opening { font-size: 12px; color: var(--dim); }
+#detailMeta .opening { font-size: 13px; color: var(--dim); }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 #detailStats { padding-top: 0; }
 #detailStats .vsum { margin-top: 0; }
@@ -93,7 +93,7 @@
 .chartblock { border-top: 1px solid var(--rule); }
 .chartblock h3 { font: 400 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
 .chartblock .note { margin-top: 4px; }
-.chartkey { list-style: none; margin: 8px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11px; color: var(--dim); }
+.chartkey { list-style: none; margin: 8px 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--dim); }
 .chartkey li { display: inline-flex; align-items: center; gap: 6px; }
 .chartkey .sq { display: inline-block; width: 8px; height: 8px; flex: none; }
 .chartkey .sq.hollow { background: none !important; border: 1px solid var(--only); }
@@ -118,7 +118,7 @@ details.tableview .tablebox { max-height: 420px; border-top: 1px solid var(--rul
 .dt.moves td { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dt.moves td.n { color: var(--faint); }
 .dt.moves td.mv { font-weight: 600; }
-.dt.moves td.why { font-family: var(--sans); font-size: 11px; color: var(--dim); }
+.dt.moves td.why { font-family: var(--sans); font-size: 12px; color: var(--dim); }
 .dt.moves td.why.yes { color: var(--text); }
 .dt.moves td.t.first { color: var(--faint); }
 .dt.moves tr.off td.lost { color: var(--dim); }
@@ -155,7 +155,7 @@ details.tableview .tablebox { max-height: 420px; border-top: 1px solid var(--rul
 
 #next .inset > p + p, #next .inset > p + ol, #next .inset > ol + p { margin-top: 8px; }
 #next p { font-size: 13px; line-height: 1.5; max-width: 80ch; }
-#next p.dim { font-size: 12px; }
+#next p.dim { font-size: 13px; }
 .steps { list-style: none; margin: 0; padding: 0; counter-reset: step; max-width: 80ch; }
 .steps li { counter-increment: step; display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: baseline; gap: 4px 6px; padding: 4px 0; font-size: 13px; line-height: 1.5; }
 .steps li::before { content: counter(step); font: 11px var(--mono); color: var(--faint); }
@@ -163,7 +163,7 @@ details.tableview .tablebox { max-height: 420px; border-top: 1px solid var(--rul
 .defs { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 14px; margin: 0; max-width: 980px; }
 .defs dt { font: 600 10px/18px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
 .defs dt .tag { display: inline-block; margin: 0 4px 3px 0; }
-.defs dd { margin: 0; font-size: 12px; line-height: 1.5; color: var(--dim); max-width: 92ch; }
+.defs dd { margin: 0; font-size: 13px; line-height: 1.5; color: var(--dim); max-width: 92ch; }
 .pagefoot a { color: var(--dim); }
 
 @media (max-width: 760px) {
