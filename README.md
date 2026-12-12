@@ -309,14 +309,16 @@ On a separate sample of 26 players with 30 games each (never used for fitting):
 | 2 engine moves a game | 10% / 0% | 0% / 0% | 12% / 0% |
 
 (Unusual or more / very unusual. Each player is almost 4% here, and games too short to count
-are skipped, so read it as a rough guide.) The overview also lists each game's own level: an engine used in a few games is
-diluted in the pooled numbers but can stand out game by game.
+are skipped, so read it as a rough guide.) The overview also lists each game's own level: an
+engine used in a few games is diluted in the pooled numbers but can stand out game by game.
 
 ## Install (unpacked)
 
-1. Download or clone this repository.
+1. Download the newest `fishfryer-<version>.zip` from
+   [Releases](https://github.com/kerme232/Fishfryer/releases) and unzip it (or download or clone
+   this repository).
 2. Open `chrome://extensions`, turn on **Developer mode**.
-3. Click **Load unpacked** and choose the repository folder.
+3. Click **Load unpacked** and choose the unzipped `fishfryer` folder (or the repository folder).
 4. Click the FishFryer icon. On a finished chess.com game, *Inspect Game in Replay Theater*
    opens it; or type a username and press *Scan*. The ban tracker is in the bottom row.
 
