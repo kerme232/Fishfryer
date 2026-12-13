@@ -40,8 +40,6 @@
 .card .key { margin-top: 5px; font-size: 12px; line-height: 1.45; color: var(--dim); }
 .card .kv { margin-top: 8px; }
 .card > .foot { margin-top: 8px; }
-/* How many of each grade, under the level. */
-.card .grades { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; }
 .links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 13px; }
 
 /* Cards side by side once each can be about 420px wide. */
@@ -61,7 +59,6 @@
 .movesec .sechead { flex-wrap: wrap; }
 .legend { flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; text-transform: none; }
 .legend > span { display: inline-flex; align-items: center; gap: 5px; }
-.legend .gw { color: var(--dim); font-weight: 400; }
 .movesec .key { padding: 0 var(--gut) 8px; font-size: 12px; }
 
 .moves td { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -71,20 +68,12 @@
 .moves td.n { width: 4.2em; color: var(--faint); }
 .moves th:first-child { text-align: right; }
 .moves td.mv { font-weight: 600; color: var(--text); }
-.moves td.mv .tag, .moves td.mv .gl { margin-left: 6px; }
-.moves td.mv .gl + .tag { margin-left: 8px; }
-.moves tr.off td.mv .gl { font-weight: 400; }
+.moves td.mv .tag { margin-left: 6px; }
 .moves td.mv .tag + .tag { margin-left: 4px; }
 .moves td.t.first { color: var(--faint); }
 .moves td.t.long { color: var(--text); font-weight: 600; }
-.moves td.best.match { color: var(--dim); }
 .moves td.r1 { color: var(--text); font-weight: 600; }
-.moves td:nth-child(6):not(.r1), .moves td.gap { color: var(--dim); }
-.moves td:nth-child(7) { color: var(--dim); }
-/* The loss in its grade's colour (forensics/quality.js); a blunder's also in bold. */
-.moves td.lost.gr-inaccuracy { color: var(--inacc); }
-.moves td.lost.gr-mistake { color: var(--mistake); }
-.moves td.lost.gr-blunder { color: var(--mistake); font-weight: 700; }
+.moves td.rank:not(.r1), .moves td.loss, .moves td.gap { color: var(--dim); }
 .moves td.why { font-size: 12px; color: var(--dim); }
 .moves td.why.yes { color: var(--text); }
 

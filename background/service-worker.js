@@ -8,6 +8,7 @@
 
 import { computeLock, prune, nextExpiry, markNavigating, sameLock, CHECK_MS } from "../shared/lock-core.js";
 import { iconFor, toolbarSwitcher } from "./toolbar-icon.js";
+import { AVAILABLE } from "../shared/available.js";
 
 const CHESS_URL = /^https:\/\/(?:www\.)?chess\.com\//;
 const CHESS_TABS = ["https://www.chess.com/*", "https://chess.com/*"];
@@ -124,6 +125,7 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
 // every such tab for CHECK_MS and inject the guard. It reports within a second and
 // replaces the "checking" entry with its own answer.
 async function sweepOpenTabs() {
+  if (!AVAILABLE) return; // switched off: no access to chess.com tabs, and nothing to guard
   const found = await serial(async () => {
     const { swept } = await chrome.storage.session.get("swept");
     if (swept) return [];

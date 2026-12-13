@@ -16,8 +16,6 @@ import { telling } from "../forensics/moves.js";
 import { assessAcross, performanceRating, MIN_MOVES, STRONG_RATING } from "../forensics/score.js";
 import { timeGroups } from "../forensics/timing.js";
 import { anomalies, FREEZE_SECONDS } from "../forensics/moments.js";
-import { gradeOf, gradeWhy, gradeCounts, GRADE } from "../forensics/quality.js";
-import { gradeLabel, gradeCountItems } from "./grades.js";
 import { CALIBRATION } from "../forensics/calibration.js";
 import { loadPlayerGames, outcome, OUTCOME_TEXT } from "./player-data.js";
 import { SCAN_GAMES } from "./scan.js";
@@ -402,9 +400,6 @@ function movesOf(row) {
   if (!row.anom) row.anom = anomalies(stats, row.assess);
   const counted = new Set(telling(stats, color));
   return stats.filter((s) => s.color === color).map((s) => ({
-    grade: gradeOf(s),
-    gradeWhy: gradeWhy(s),
-    gradeRow: gradeOf(s) ? [gradeText(gradeOf(s)), gradeOf(s) === "best" ? "the engine's first choice" : `${Math.round(s.winLoss)} points of winning chance lost`] : null,
     ply: s.ply,
     moveNumber: s.moveNumber,
     label: color === "w" ? `${s.moveNumber}.` : `${s.moveNumber}…`,
@@ -412,7 +407,6 @@ function movesOf(row) {
     loss: s.pending ? null : s.loss,
     counted: counted.has(s),
     why: notCountedWhy(s) || "no score",
-    best: s.bestSan,
     spent: s.spent,
     first: !!s.first,
     kinds: row.anom.byPly.get(s.ply) || [],
@@ -433,9 +427,6 @@ function kindTags(m) {
   return tags;
 }
 
-const gradeText = (g) => (GRADE[g].mark ? `${GRADE[g].mark} ${GRADE[g].word}` : GRADE[g].word);
-const gradeTag = (m) => (m.grade ? gradeLabel(m.grade, m.gradeWhy) : "");
-
 const keyItem = (mark, text) => el("li", {}, mark, text);
 const sq = (cls) => el("span", { className: `sq ${cls}`, "aria-hidden": "true" });
 const dot = (kind) => el("span", { className: `dot ${kind}`, "aria-hidden": "true", textContent: "●" }); // the chart's round marks, as a glyph
@@ -449,15 +440,11 @@ function lossPart(row, moves) {
   const shift = win ? { from: moves.findIndex((m) => m.ply === win.fromPly), to: moves.findIndex((m) => m.ply === win.toPly), moveNumber: win.fromMove } : null;
   const only = moves.filter((m) => m.kinds.includes("only"));
 
-  $("lossHelp").textContent = `One column per move by ${me.name}. Only the telling moves count toward the numbers above: the brighter grey columns, and any red or yellow ones the table view lists as counted.`
+  $("lossHelp").textContent = `One column per move by ${me.name}. Only the brighter grey columns, the telling moves, count toward the numbers above.`
     + (refs.length ? ` Dashed lines: ${me.name}'s average over telling moves in this game, and what's typical at ${me.rating}.` : "");
-  const counts = gradeCounts(row.stats, color);
-  $("lossGrades").replaceChildren(...gradeCountItems(counts));
   $("lossLegend").replaceChildren(
     keyItem(sq("c-counted"), "Counted (telling move)"),
     keyItem(sq("c-context"), "Not counted: moves 1–12, book, forced, or already decided"),
-    ...(counts.blunder + counts.mistake ? [keyItem(sq("c-mistake"), "Mistake or blunder")] : []),
-    ...(counts.inaccuracy ? [keyItem(sq("c-inacc"), "Inaccuracy")] : []),
     ...(only.length ? [keyItem(sq("c-only"), `Only move (${only.length}): square filled if found`)] : []),
     ...(shift ? [keyItem(el("span", { className: "band", "aria-hidden": "true" }), "SHIFT: sudden lasting improvement")] : []),
     ...(refs.length ? [keyItem(el("span", { className: "dash", "aria-hidden": "true" }), "Typical / this game")] : []));
@@ -473,13 +460,12 @@ function lossPart(row, moves) {
 
   $("lossCount").textContent = plural(moves.length, "move");
   $("lossTable").replaceChildren(
-    el("thead", {}, el("tr", {}, ...[["Move"], ["Played"], ["Engine's best"], ["Lost (cp)", "num"], ["Counted"], ["Time", "num"], ["Note"]]
+    el("thead", {}, el("tr", {}, ...[["Move"], ["Played"], ["Lost (cp)", "num"], ["Counted"], ["Time", "num"], ["Note"]]
       .map(([h, c]) => el("th", { className: c || "", textContent: h })))),
     el("tbody", {}, ...moves.map((m) => el("tr", { className: [m.counted ? "" : "off", m.kinds[0] ? `k-${m.kinds[0]}` : ""].filter(Boolean).join(" ") },
       el("td", { className: "n", textContent: m.label }),
-      el("td", { className: "mv" }, m.san, gradeTag(m)),
-      el("td", { textContent: m.best || "" }),
-      el("td", { className: `num lost${m.grade && m.grade !== "best" ? ` gr-${m.grade}` : ""}`, textContent: m.loss === null || m.loss === undefined ? "" : String(Math.round(m.loss)) }),
+      el("td", { className: "mv", textContent: m.san }),
+      el("td", { className: "num lost", textContent: m.loss === null || m.loss === undefined ? "" : String(Math.round(m.loss)) }),
       el("td", { className: `why${m.counted ? " yes" : ""}`, textContent: m.counted ? "yes" : `no: ${m.why}` }),
       el("td", { className: `num t${m.first ? " first" : ""}`, textContent: m.spent === null || m.spent === undefined ? "" : fmtSecs(m.spent),
         title: m.first ? "The first move: left out of every time measure" : "" }),

@@ -1,5 +1,5 @@
 // Checks a page against the house style (ui/house.css), as the Theater and popup suites do:
-// corners of 8px at most (the round move-grade badges aside), no shadows or gradients, no monospaced font, numbers with tabular figures, no
+// corners of 8px at most, no shadows or gradients, no monospaced font, numbers with tabular figures, no
 // grey too faint to read, only the house sheets, the 250px side pane if there is one, nothing
 // wider than the window, and no export or share controls. Used by the analysis page, player
 // overview and ban tracker suites.
@@ -14,7 +14,7 @@ export async function houseStyle(page, check, { name, sheets, mono, side = null,
       const cs = getComputedStyle(e);
       const name = `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${e.className && typeof e.className === "string" ? `.${e.className.split(" ")[0]}` : ""}`;
       const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius].map(parseFloat);
-      if (radii.some((r) => r > 8) && !e.classList.contains("gb")) bad.push(`${name} radius ${radii.join("/")}`); // the move-grade discs are round
+      if (radii.some((r) => r > 8)) bad.push(`${name} radius ${radii.join("/")}`);
       if (cs.boxShadow !== "none") bad.push(`${name} shadow`);
       if (/gradient/.test(cs.backgroundImage)) bad.push(`${name} gradient`);
       if (/mono/i.test(cs.fontFamily) && e.tagName !== "CODE") typewriter.push(name);

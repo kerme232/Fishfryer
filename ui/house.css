@@ -5,7 +5,7 @@
    key-value lists, data tables, a progress meter, and empty, error and locked states.
 
    Rules: space between regions instead of lines or boxes, rounded corners (4px tags, 6px controls, 8px panels),
-   no shadows, gradients or pills; the only circles are the move-grade badges, the status dot and the headline's "!". Numbers have even-width digits (tabular figures). A tag always has a word, on a
+   no shadows, gradients or pills. Numbers have even-width digits (tabular figures). A tag always has a word, on a
    filled background with no outline. Each hue means one thing: amber and red are the
    levels (amber is also the live-game lock), orange, violet and teal are the ONLY, FREEZE and
    SHIFT marks, green is the Ready status and red the main button. Sentences use --text or
@@ -187,22 +187,6 @@ select option { background: var(--side); color: var(--text); }
 .tag.k-only.missed { color: var(--dim); background: var(--only-tint); }
 .tag.k-freeze { color: var(--text); background: var(--freeze-fill); }
 .tag.k-shift { color: var(--text); background: var(--shift-fill); }
-
-/* Move grades (ui/grades.js): round badges. A disc
-   with the grade's mark in it (?! yellow, ? red, ?? deep red); a best move is a small plain
-   green disc. .gl is a badge with its word, .gcount a badge with a count ("1 blunder"); a
-   count of 0 gets a grey disc and dimmer words. */
-.gb {
-  display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; border-radius: 50%;
-  font: 800 10px/1 var(--sans); letter-spacing: -.04em;
-}
-.gb.gr-best { width: 10px; height: 10px; margin: 0 4px; background: var(--best); }
-.gb.gr-inaccuracy { color: var(--on-grade); background: var(--inacc-fill); }
-.gb.gr-mistake { color: var(--on-grade); background: var(--mistake-fill); }
-.gb.gr-blunder { color: #fff; background: var(--blunder); }
-.gl, .gcount { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; font: 600 12px/18px var(--sans); color: var(--text); white-space: nowrap; }
-.gcount.zero { color: var(--dim); font-weight: 400; }
-.gcount.zero .gb { color: var(--faint); background: var(--row); }
 
 /* The system's state (popup.css .stag): a dot and a word. The lock is also boxed in amber. */
 .stag {

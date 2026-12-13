@@ -13,12 +13,9 @@ import { lookUp, knownTitles } from "../api/profiles.js";
 import { LockClient } from "../shared/lock-client.js";
 import { describeLock, lockHeading, lockUntil } from "../shared/lock-core.js";
 import { analysedPlayers } from "../api/cache.js";
-import { telling, valueOf } from "../forensics/moves.js";
-import { winPercent, formatEval } from "../forensics/evals.js";
+import { telling } from "../forensics/moves.js";
 import { assessAcross, performanceRating, MIN_MOVES, STRONG_RATING, TURNING_MIN } from "../forensics/score.js";
 import { anomalies, stopBefore, stopAfter, KINDS, FREEZE_SECONDS } from "../forensics/moments.js";
-import { gradeOf, gradeWhy, gradeCounts, GRADE } from "../forensics/quality.js";
-import { gradeBadge, gradeLabel, gradeCountItems, boardBadge } from "./grades.js";
 import { Engine } from "../engine/uci.js";
 import { buildRow, loadPlayerGames, outcome } from "./player-data.js";
 import { latestGames, mostPlayed, findGame, analyseOne, SCAN_GAMES, INSPECT_MONTHS, INSPECT_DEPTH } from "./scan.js";
@@ -300,28 +297,18 @@ function select(i, ply = 0, record = true) {
   renderPgn();
   state.telemetry.set({
     n: r.game.plies.length,
-    evals: r.positions.map(evalOf),
     moves: r.stats.map((s) => ({
       ply: s.ply,
       loss: s.pending ? null : s.loss,
       spent: s.first ? null : s.spent,
       counted: state.counted.has(s.ply),
       kinds: r.anom.byPly.get(s.ply) || [],
-      grade: gradeOf(s),
     })),
     windows: r.anom.windows,
     plateaus: r.anom.plateaus,
     freezeAt: r.game.timeControl && r.game.timeControl.kind === "live" ? FREEZE_SECONDS : null,
   });
   setPly(ply);
-}
-
-// White's winning chance after a position, 0–100.
-function evalOf(pos) {
-  if (!pos) return null;
-  if (pos.terminal === "checkmate") return pos.sideToMove === "w" ? 0 : 100;
-  if (pos.terminal === "draw") return 50;
-  return pos.lines.length ? winPercent(valueOf(pos)) : null;
 }
 
 // How a game ended, as marks on the kings at the final position.
@@ -350,21 +337,19 @@ function setPly(ply, { animate = false, sound = false } = {}) {
   const undone = d === -1 ? plies[was - 1] : null;
   const move = d === 1 ? span(played) : undone ? { from: span(undone).to, to: span(undone).from } : null;
   const check = played && /#$/.test(played.san) ? "mate" : played && /\+$/.test(played.san) ? "check" : null;
-  const grade = played ? gradeOf(r.stats[state.ply - 1]) : null;
   state.board.show(played ? played.fenAfter : r.game.startFen, played ? span(played) : null, {
     animate: animate && d !== 0,
     move,
     duration: Math.abs(d) === 1 ? SLIDE_MS : JUMP_MS,
     check,
     result: state.ply === n ? resultMarks(r.game) : null,
-    badge: grade ? boardBadge(grade) : null,
   });
   if (sound && d !== 0) {
     if (d > 0 && played) sounds.play(soundOf(played.san));
     else sounds.play("move", { volume: 0.7 });
     if (d > 0 && state.ply === n) setTimeout(() => row() === r && state.ply === n && sounds.play("end"), 280);
   }
-  $("board").setAttribute("aria-label", played ? `Position after ${moveLabel(played)}${grade ? `, ${GRADE[grade].word.toLowerCase()}` : ""}` : "Starting position");
+  $("board").setAttribute("aria-label", played ? `Position after ${moveLabel(played)}` : "Starting position");
   $("plyText").textContent = `Ply ${state.ply}/${n}`;
   $("first").disabled = $("prev").disabled = state.ply === 0;
   $("next").disabled = $("last").disabled = state.ply === n;
@@ -422,15 +407,10 @@ function renderReadout(ply, hovering) {
     return;
   }
   const s = r.stats[ply - 1];
-  const pos = r.positions[ply];
-  const evalText = !pos ? "–" : pos.terminal === "checkmate" ? "#" : pos.terminal === "draw" ? "½" : pos.lines.length ? formatEval(pos.lines[0].score) : "–";
-  const parts = [el("b", { textContent: moveLabel(s) }), k("Eval", evalText)];
+  const parts = [el("b", { textContent: moveLabel(s) })];
   if (!s.pending) {
-    parts.push(k("Best", s.bestSan || "–"));
     parts.push(k("Rank", s.rank ? `#${s.rank}` : ">3"));
     parts.push(k("CPL", cp(s.loss)));
-    const g = gradeOf(s);
-    if (g) parts.push(Object.assign(gradeLabel(g, gradeWhy(s, g)), { className: `k gl gr-${g}` }));
     if (s.gap !== null) parts.push(k("Δ1→2", cp(s.gap)));
     const chance = chanceAt(r, s);
     if (chance !== null) {
@@ -466,7 +446,6 @@ function renderVerdict() {
     $("vText").textContent = "Scan a player to begin";
     $("vText").className = "vtext num";
     metrics.replaceChildren(...METRIC_LABELS.map((l) => metric(l, "–", "")));
-    $("vGrades").replaceChildren();
     $("reportGuide").disabled = true;
     return;
   }
@@ -498,8 +477,6 @@ function renderVerdict() {
     text.title = a.notes.filter((n) => /set aside/.test(n)).join(" ");
   }
   else text.textContent = `Whole game, ${a.moves} telling moves`;
-  const counts = gradeCounts(r.stats, r.color);
-  $("vGrades").replaceChildren(...gradeCountItems(counts, { short: true }));
 
   const t = a.totals;
   const judged = a.z !== null && a.z !== undefined;
@@ -589,16 +566,11 @@ function moveButton(s) {
   const b = el("button", { type: "button", className: `mv${kinds.length ? ` k-${kinds[0]}` : ""}`, tabIndex: -1 });
   b.dataset.ply = String(s.ply);
   const cpl = s.pending || s.loss === null ? "" : cp(s.loss);
-  const g = gradeOf(s);
-  const bad = g && g !== "best";
-  const san = el("span", { className: "san", textContent: s.san });
-  if (g) san.append(gradeBadge(g));
   b.append(
-    san,
-    el("span", { className: `cpl${counted ? "" : " off"}${bad ? ` gr-${g}` : ""}`, textContent: cpl }),
+    el("span", { className: "san", textContent: s.san }),
+    el("span", { className: `cpl${counted ? "" : " off"}${counted && s.loss >= 100 ? " big" : ""}`, textContent: cpl }),
     el("span", { className: "t", textContent: s.first ? "" : spentText(s.spent) }));
-  const notes = g ? [gradeWhy(s, g)] : [];
-  notes.push(...kinds.map((k) => (k === "only" ? `ONLY move ${s.rank === 1 ? "found" : "missed"} (Δ1→2 ${cp(s.gap)} cp)` : k === "freeze" ? `FREEZE: ${spentText(s.spent)}` : "SHIFT window")));
+  const notes = kinds.map((k) => (k === "only" ? `ONLY move ${s.rank === 1 ? "found" : "missed"} (Δ1→2 ${cp(s.gap)} cp)` : k === "freeze" ? `FREEZE: ${spentText(s.spent)}` : "SHIFT window"));
   if (!counted && !s.pending) notes.push(s.book ? "book move: not counted" : s.opening ? "moves 1–12: not counted" : s.forced ? "forced: not counted" : "decided position: not counted");
   b.title = notes.join("\n");
   return b;

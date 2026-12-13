@@ -8,9 +8,11 @@
 //   - on a 429 or a temporary 5xx, waits twice as long each time, and never retries sooner
 //     than chess.com's Retry-After header says.
 // A page must pass its LockClient to useLock() before its first request, or every request
-// is refused. An out-of-date copy (shared/release.js) refuses every request too.
+// is refused. An out-of-date copy (shared/release.js) refuses every request too, and so does
+// a switched-off one (shared/available.js).
 
 import { isExpired, EXPIRED_MESSAGE } from "../shared/release.js";
+import { AVAILABLE, COMING_SOON_MESSAGE } from "../shared/available.js";
 
 export const API_BASE = "https://api.chess.com/pub";
 const USERNAME = /^[A-Za-z0-9_-]{2,30}$/;
@@ -83,6 +85,7 @@ export const stats = { requests: 0, retries: 0, cancelledByLock: 0 };
 
 // Sends one HTTP request while watching the lock. Returns { status, retryAfter, body }.
 async function attempt(url, signal) {
+  if (!AVAILABLE) throw new ApiError(COMING_SOON_MESSAGE, 0);
   if (isExpired()) throw new ApiError(EXPIRED_MESSAGE, 0);
   if (!gate) throw new ApiError("FishFryer refuses to call chess.com before the live-game lock is connected.", 0);
   for (;;) {
