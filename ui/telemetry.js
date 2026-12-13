@@ -1,6 +1,4 @@
-// Three tracks under the board, sharing one x axis (ply 0 to n):
-//   EVAL   the engine's evaluation after each move as White's winning chance, shaded above
-//          the midline when White is better, below when Black is
+// Two tracks under the board, sharing one x axis (ply 0 to n):
 //   CPL    centipawns lost on each move (capped at 300), ONLY moves marked, shift windows shaded
 //   CLOCK  seconds spent on each move, freezes marked, 3 to 8 s plateaus bracketed
 // Click or drag on any track to scrub. Hovering reports the ply under the pointer.
@@ -15,9 +13,6 @@ export const COLORS = {
   bar: "#8a827a",
   barDim: "#4f4a45",
   plateau: "#cfc8c0",
-  evalUp: "#e2dcd4",
-  evalDown: "#6b645e",
-  evalLine: "#cfc8c0",
   axis: "#4f4a45",
   text: "#aea59c", // --faint (ui/tokens.css): track names, keys and scales must stay readable
   cursor: "#f7f3ee",
@@ -26,9 +21,8 @@ export const COLORS = {
 
 // Each track's key sits in the left margin, under its name, next to the marks it explains.
 const TRACKS = [
-  { id: "eval", label: "Eval", h: 66, key: [] },
-  { id: "cpl", label: "CPL", h: 52, key: [["only", "Only"], ["shift", "Shift"]] },
-  { id: "clock", label: "Clock", h: 52, key: [["freeze", "Freeze"], ["plateau", "3–8 s run"]] },
+  { id: "cpl", label: "CPL", h: 85, key: [["only", "Only"], ["shift", "Shift"]] },
+  { id: "clock", label: "Clock", h: 85, key: [["freeze", "Freeze"], ["plateau", "3–8 s run"]] },
 ];
 const GUTTER_L = 68;
 const GUTTER_R = 34;
@@ -65,7 +59,6 @@ export class Telemetry {
 
   // data: {
   //   n: plies,
-  //   evals: White's win chance (0 to 100) after each ply (index 0 = start), null when unknown,
   //   moves: [{ ply, loss, spent, counted, kinds: [] }] for plies 1 to n,
   //   windows: [{ fromPly, toPly, plies }], plateaus: [{ fromPly, toPly, plies }],
   //   freezeAt: seconds or null (null: no clocks)
@@ -96,7 +89,7 @@ export class Telemetry {
     this.width = this.container.clientWidth || 600;
     const W = this.width;
     const H = this.height;
-    const svg = node("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Evaluation, centipawn loss and time for every move. The move table has the same numbers." });
+    const svg = node("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Centipawn loss and time for every move. The move table has the same numbers." });
     this.svg = svg;
     const d = this.data;
     let top = 0;
@@ -116,7 +109,6 @@ export class Telemetry {
       top += t.h;
     }
     if (d && d.n) {
-      this.drawEval(tracks.eval);
       this.drawCpl(tracks.cpl);
       this.drawClock(tracks.clock);
     }
@@ -127,33 +119,6 @@ export class Telemetry {
     this.container.replaceChildren(svg);
     this.cursor(this.ply);
     this.hover(this.hoverPly);
-  }
-
-  drawEval({ g, h }) {
-    const d = this.data;
-    const mid = h / 2;
-    const y = (w) => mid - ((w - 50) / 50) * (mid - 4);
-    node("line", { x1: GUTTER_L, x2: this.width - GUTTER_R, y1: mid + 0.5, y2: mid + 0.5, stroke: COLORS.axis, "stroke-dasharray": "3 3" }, g);
-    const pts = [];
-    d.evals.forEach((w, p) => {
-      if (w !== null && w !== undefined) pts.push([this.x(p), y(w)]);
-    });
-    if (pts.length > 1) {
-      const line = pts.map(([px, py], i) => `${i ? "L" : "M"}${px.toFixed(1)} ${py.toFixed(1)}`).join("");
-      const area = `${line}L${pts[pts.length - 1][0].toFixed(1)} ${mid}L${pts[0][0].toFixed(1)} ${mid}Z`;
-      const defs = node("defs", {}, g);
-      const up = node("clipPath", { id: `${this.id}-up` }, defs);
-      node("rect", { x: 0, y: 0, width: this.width, height: mid }, up);
-      const down = node("clipPath", { id: `${this.id}-down` }, defs);
-      node("rect", { x: 0, y: mid, width: this.width, height: h - mid }, down);
-      node("path", { d: area, fill: COLORS.evalUp, "fill-opacity": 0.85, "clip-path": `url(#${this.id}-up)` }, g);
-      node("path", { d: area, fill: COLORS.evalDown, "clip-path": `url(#${this.id}-down)` }, g);
-      node("path", { d: line, fill: "none", stroke: COLORS.evalLine, "stroke-width": 1 }, g);
-    }
-    for (const [text, yy] of [["W", 13], ["B", h - 5]]) {
-      const t = node("text", { x: this.width - GUTTER_R + 8, y: yy, fill: COLORS.text, class: "tscale" }, g);
-      t.textContent = text;
-    }
   }
 
   barWidth() {

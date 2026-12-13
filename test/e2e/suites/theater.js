@@ -71,7 +71,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
   const bar = await page.textContent("#barBottom");
   check("player bar: name, rating and clock", /Mover/.test(bar) && /1300/.test(bar) && /5:00/.test(bar), bar);
 
-  // ---- the three tracks ----
+  // ---- the two tracks ----
   const tracks = await page.evaluate(() => {
     const svg = document.querySelector("#tracks svg");
     const g = (id) => svg.querySelector(`g.track.${id}`);
@@ -80,14 +80,13 @@ export default async function theater({ context, ext, check, until, sleep, shots
     const freezeBars = [...g("clock").querySelectorAll("rect:not(.key)")].filter((r) => r.getAttribute("fill") === "#9d7cf0").map(center);
     return {
       tracks: [...svg.querySelectorAll("g.track")].map((t) => t.getAttribute("class").replace("track ", "")),
-      evalArea: g("eval").querySelectorAll("path").length,
       onlyMarks,
       freezeBars,
       plateaus: g("clock").querySelectorAll("path:not(.key)").length,
       keys: [...svg.querySelectorAll("text.tkey")].map((t) => t.textContent),
     };
   });
-  check("three tracks: eval, CPL, clock", tracks.tracks.join() === "eval,cpl,clock" && tracks.evalArea >= 2, JSON.stringify(tracks));
+  check("two tracks: CPL and clock, no evaluation graph", tracks.tracks.join() === "cpl,clock", JSON.stringify(tracks));
   check("each track's key sits beside it", tracks.keys.join() === "Only,Shift,Freeze,3–8 s run", tracks.keys.join());
   check("CPL track marks the two only moves", tracks.onlyMarks.length === 2, JSON.stringify(tracks.onlyMarks));
   check("clock track marks the freeze and the 3–8 s runs (the freeze splits White's)", tracks.freezeBars.length === 1 && tracks.plateaus === 3, JSON.stringify(tracks));
@@ -99,7 +98,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
   await page.click("#next");
   check("next move: 1. f4", (await ply()) === 1 && /1\. f4/.test(await readout()), await readout());
   check("…its squares marked", (await page.$$eval("#board .sq.last", (els) => els.map((e) => e.dataset.sq).sort().join())) === "f2,f4");
-  check("…and the engine's view as text", /Eval/.test(await readout()) && /Best/.test(await readout()));
+  check("…its numbers as text, without the engine's move or evaluation", /Rank/.test(await readout()) && !/Eval|Best/.test(await readout()), await readout());
   await page.keyboard.press("ArrowRight");
   check("→ steps forward", (await ply()) === 2);
   await page.keyboard.press("ArrowLeft");

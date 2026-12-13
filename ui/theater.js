@@ -13,8 +13,7 @@ import { lookUp, knownTitles } from "../api/profiles.js";
 import { LockClient } from "../shared/lock-client.js";
 import { describeLock, lockHeading, lockUntil } from "../shared/lock-core.js";
 import { analysedPlayers } from "../api/cache.js";
-import { telling, valueOf } from "../forensics/moves.js";
-import { winPercent, formatEval } from "../forensics/evals.js";
+import { telling } from "../forensics/moves.js";
 import { assessAcross, performanceRating, MIN_MOVES, STRONG_RATING, TURNING_MIN } from "../forensics/score.js";
 import { anomalies, stopBefore, stopAfter, KINDS, FREEZE_SECONDS } from "../forensics/moments.js";
 import { Engine } from "../engine/uci.js";
@@ -298,7 +297,6 @@ function select(i, ply = 0, record = true) {
   renderPgn();
   state.telemetry.set({
     n: r.game.plies.length,
-    evals: r.positions.map(evalOf),
     moves: r.stats.map((s) => ({
       ply: s.ply,
       loss: s.pending ? null : s.loss,
@@ -311,14 +309,6 @@ function select(i, ply = 0, record = true) {
     freezeAt: r.game.timeControl && r.game.timeControl.kind === "live" ? FREEZE_SECONDS : null,
   });
   setPly(ply);
-}
-
-// White's winning chance after a position, 0–100.
-function evalOf(pos) {
-  if (!pos) return null;
-  if (pos.terminal === "checkmate") return pos.sideToMove === "w" ? 0 : 100;
-  if (pos.terminal === "draw") return 50;
-  return pos.lines.length ? winPercent(valueOf(pos)) : null;
 }
 
 // How a game ended, as marks on the kings at the final position.
@@ -417,11 +407,8 @@ function renderReadout(ply, hovering) {
     return;
   }
   const s = r.stats[ply - 1];
-  const pos = r.positions[ply];
-  const evalText = !pos ? "–" : pos.terminal === "checkmate" ? "#" : pos.terminal === "draw" ? "½" : pos.lines.length ? formatEval(pos.lines[0].score) : "–";
-  const parts = [el("b", { textContent: moveLabel(s) }), k("Eval", evalText)];
+  const parts = [el("b", { textContent: moveLabel(s) })];
   if (!s.pending) {
-    parts.push(k("Best", s.bestSan || "–"));
     parts.push(k("Rank", s.rank ? `#${s.rank}` : ">3"));
     parts.push(k("CPL", cp(s.loss)));
     if (s.gap !== null) parts.push(k("Δ1→2", cp(s.gap)));
