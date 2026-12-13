@@ -42,7 +42,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
       const cs = getComputedStyle(e);
       const name = `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}`;
       const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius].map(parseFloat);
-      if (radii.some((r) => r > 8) && !e.classList.contains("gb")) bad.push(`${name} radius ${radii.join("/")}`); // the move-grade discs are round
+      if (radii.some((r) => r > 8)) bad.push(`${name} radius ${radii.join("/")}`);
       if (cs.boxShadow !== "none") bad.push(`${name} shadow`);
       if (/gradient/.test(cs.backgroundImage)) bad.push(`${name} gradient`);
     }
@@ -88,7 +88,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
     };
   });
   check("three tracks: eval, CPL, clock", tracks.tracks.join() === "eval,cpl,clock" && tracks.evalArea >= 2, JSON.stringify(tracks));
-  check("each track's key sits beside it", tracks.keys.join() === "Mistake,Inaccuracy,Only,Shift,Freeze,3–8 s run", tracks.keys.join());
+  check("each track's key sits beside it", tracks.keys.join() === "Only,Shift,Freeze,3–8 s run", tracks.keys.join());
   check("CPL track marks the two only moves", tracks.onlyMarks.length === 2, JSON.stringify(tracks.onlyMarks));
   check("clock track marks the freeze and the 3–8 s runs (the freeze splits White's)", tracks.freezeBars.length === 1 && tracks.plateaus === 3, JSON.stringify(tracks));
   const [x13, x17] = tracks.onlyMarks;
@@ -113,10 +113,6 @@ export default async function theater({ context, ext, check, until, sleep, shots
   check("…then the only move missed", (await ply()) === ANOMALY_PLIES.onlyMissed && /Only move missed/.test(await readout()));
   await page.keyboard.press("Shift+ArrowRight");
   check("…and stays at the last one", (await ply()) === ANOMALY_PLIES.onlyMissed);
-  if (shots) { // the missed only move, with its grade on the board once the piece has landed
-    await sleep(700);
-    await page.screenshot({ path: path.join(shots, "theater-missed.png") });
-  }
   await page.keyboard.press("Shift+ArrowLeft");
   check("⇧← jumps back", (await ply()) === ANOMALY_PLIES.onlyFound);
 
@@ -134,17 +130,6 @@ export default async function theater({ context, ext, check, until, sleep, shots
     return { bg: cs.backgroundColor, outline: `${cs.outlineStyle} ${cs.outlineWidth}`, san: getComputedStyle(b.querySelector(".san")).color };
   });
   check("…strongly: brighter fill and white text, no outline", curStyle.bg === "rgb(74, 69, 65)" && /^none/.test(curStyle.outline) && curStyle.san === "rgb(255, 255, 255)", JSON.stringify(curStyle));
-  const onBoard = await page.evaluate(() => {
-    const badges = [...document.querySelectorAll("#board .gb")];
-    const cur = document.querySelector("#pgn .mv.cur .gb");
-    return {
-      n: badges.length,
-      onLast: badges.every((b) => b.closest(".sq").classList.contains("last")),
-      same: !!(badges[0] && cur && badges[0].className === cur.className),
-      label: document.getElementById("board").getAttribute("aria-label"),
-    };
-  });
-  check("the board shows the move's grade on the square it went to, and says it", onBoard.n === 1 && onBoard.onLast && onBoard.same && /, best$/.test(onBoard.label), JSON.stringify(onBoard));
   await page.click('#pgn .mv[data-ply="5"]');
   check("clicking a move goes there", (await ply()) === 5);
 
