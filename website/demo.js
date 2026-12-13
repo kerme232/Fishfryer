@@ -15,9 +15,6 @@
     if (parent) parent.appendChild(e);
     return e;
   };
-  const MINUS = "−";
-  const signed = (v, digits = 2) => `${v > 0 ? "+" : v < 0 ? MINUS : ""}${Math.abs(v).toFixed(digits)}`;
-  const evalText = (ev) => (ev === null || ev === undefined ? "–" : Math.abs(ev) >= 10000 ? (ev > 0 ? "+M" : `${MINUS}M`) : signed(ev / 100));
   const secs = (s) => (s === null || s === undefined ? "–" : `${s.toFixed(1)}s`);
   const clockText = (s) => {
     if (s === null || s === undefined) return "–";
@@ -137,8 +134,6 @@
     }
     const p = P[ply - 1];
     add("", `${p.n}${p.c === "w" ? "." : "…"} ${p.san}`);
-    add("EVAL", evalText(p.ev));
-    add("BEST", p.best || "–");
     add("RANK", p.rank ? `#${p.rank}` : "–");
     add("CPL", p.loss === null ? "–" : String(p.loss));
     add("Δ1→2", p.gap === null ? "–" : String(p.gap));
@@ -220,7 +215,7 @@
         const b = document.createElement("button");
         b.type = "button";
         const inWin = win && p.c === "w" && j + 1 >= win.fromPly && j + 1 <= win.toPly;
-        b.className = [inWin ? "inwin" : "", p.marks.includes("freeze") ? "m-freeze" : p.marks.includes("only") ? "m-only" : "", p.loss >= 100 ? "bad" : ""].filter(Boolean).join(" ");
+        b.className = [inWin ? "inwin" : "", p.marks.includes("freeze") ? "m-freeze" : p.marks.includes("only") ? "m-only" : ""].filter(Boolean).join(" ");
         b.innerHTML = `<span class="s"></span><span class="t"></span>`;
         b.firstChild.textContent = p.san;
         b.lastChild.textContent = secs(p.spent);
