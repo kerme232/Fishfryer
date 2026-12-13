@@ -51,7 +51,7 @@ export default async function player({ context, ext, check, until, sleep, shots,
   const refs = () => page.$$eval("#lossChart text.ref", (els) => els.map((e) => e.textContent).join(" | "));
   check("one column per move by BotF (25)", await until(async () => (await lossMarks()) === 25, 3000) && (await tableRows()) === 25, `${await lossMarks()} / ${await tableRows()}`);
   check("a game without a level draws no reference lines", (await refs()) === "", await refs());
-  const why = await page.$$eval("#lossTable tbody tr td:nth-child(5)", (tds) => tds.map((t) => t.textContent));
+  const why = await page.$$eval("#lossTable tbody tr td:nth-child(4)", (tds) => tds.map((t) => t.textContent));
   check("moves 1–12 are listed as not counted", why.slice(0, 12).every((t) => t === "no: opening (moves 1–12)" || t === "no: book move"), JSON.stringify(why.slice(0, 13)));
 
   const before = await page.textContent("#detailTitle");

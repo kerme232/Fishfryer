@@ -120,7 +120,7 @@ function kindWords(mv) {
 
 // ---- centipawns lost, move by move ----------------------------------------------------------
 
-// moves: [{ moveNumber, label, san, loss (null = not analysed), counted, why, best, spent,
+// moves: [{ moveNumber, label, san, loss (null = not analysed), counted, why, spent,
 //          kinds: ["only" | "freeze" | "shift"], found }]
 // refs: [{ name, value }], drawn as dashed lines. shift: { from, to, moveNumber } for a sudden
 // lasting improvement (from and to index its first and last move), or null.
@@ -183,7 +183,6 @@ export function lossChart(container, { moves, refs = [], shift = null, cap = 300
         y: mv.loss === null ? y(0) : y(mv.loss),
         node,
         rows: [[`${mv.label} ${mv.san}`, kindWords(mv)], [loss, mv.counted ? "counted" : `not counted: ${mv.why}`],
-          ...(mv.best && mv.best !== mv.san ? [[mv.best, "engine's best"]] : []),
           ...(mv.spent !== null && mv.spent !== undefined ? [[`${mv.spent.toFixed(1)} s`, "time"]] : [])],
       });
     });

@@ -407,7 +407,6 @@ function movesOf(row) {
     loss: s.pending ? null : s.loss,
     counted: counted.has(s),
     why: notCountedWhy(s) || "no score",
-    best: s.bestSan,
     spent: s.spent,
     first: !!s.first,
     kinds: row.anom.byPly.get(s.ply) || [],
@@ -461,12 +460,11 @@ function lossPart(row, moves) {
 
   $("lossCount").textContent = plural(moves.length, "move");
   $("lossTable").replaceChildren(
-    el("thead", {}, el("tr", {}, ...[["Move"], ["Played"], ["Engine's best"], ["Lost (cp)", "num"], ["Counted"], ["Time", "num"], ["Note"]]
+    el("thead", {}, el("tr", {}, ...[["Move"], ["Played"], ["Lost (cp)", "num"], ["Counted"], ["Time", "num"], ["Note"]]
       .map(([h, c]) => el("th", { className: c || "", textContent: h })))),
     el("tbody", {}, ...moves.map((m) => el("tr", { className: [m.counted ? "" : "off", m.kinds[0] ? `k-${m.kinds[0]}` : ""].filter(Boolean).join(" ") },
       el("td", { className: "n", textContent: m.label }),
       el("td", { className: "mv", textContent: m.san }),
-      el("td", { textContent: m.best || "" }),
       el("td", { className: "num lost", textContent: m.loss === null || m.loss === undefined ? "" : String(Math.round(m.loss)) }),
       el("td", { className: `why${m.counted ? " yes" : ""}`, textContent: m.counted ? "yes" : `no: ${m.why}` }),
       el("td", { className: `num t${m.first ? " first" : ""}`, textContent: m.spent === null || m.spent === undefined ? "" : fmtSecs(m.spent),
