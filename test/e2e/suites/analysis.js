@@ -42,8 +42,8 @@ export default async function analysis({ context, ext, check, until, sleep, shot
     `${await page.textContent("#whiteName")} / ${await page.textContent("#blackName")}`);
   check("four moves waiting", await until(async () => (await rows()).length === 4, 3000) && (await done()) === 0);
   check("the opening is named", await until(async () => /Barnes Opening: Fool's Mate/.test(await page.textContent("#opening")), 3000), await page.textContent("#opening"));
-  check("all four moves are book: not counted, and why", (await rows()).every((r) => r[8] === "no: book") && (await tags()).every((t) => t === "") &&
-    (await page.$$("#moves tbody tr.book")).length === 4, JSON.stringify((await rows()).map((r) => r[8])));
+  check("all four moves are book: not counted, and why", (await rows()).every((r) => r[6] === "no: book") && (await tags()).every((t) => t === "") &&
+    (await page.$$("#moves tbody tr.book")).length === 4, JSON.stringify((await rows()).map((r) => r[6])));
   check("before analysis: pending, not a level", /^Pending\s*not analysed yet$/.test(await level("verdictW")) &&
     /Compared with the rating once all 5 positions are analysed/.test(await page.textContent("#verdictB")), await level("verdictW"));
   await gameStyle(page, check, "before analysis");
@@ -51,10 +51,11 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   check("analysis finishes", await until(async () => /^Analysed all 5 positions/.test(await progress()), 30000), await progress());
   const fool = await rows();
   check("time per move from the clocks", fool.map((r) => r[2]).join(",") === "0.0 s,0.0 s,9.0 s,5.5 s", JSON.stringify(fool.map((r) => r[2])));
-  check("2. g4 walks into mate: big loss, marked", fool[2][1] === "g4" && Number(fool[2][6]) >= 500 &&
-    (await page.$eval("#moves tbody tr:nth-child(3) td:nth-child(7)", (td) => td.classList.contains("bad"))), JSON.stringify(fool[2]));
-  check("2… Qh4# is the engine's move, rank 1, no loss", fool[3][4] === "Qh4#" && fool[3][5] === "1" && fool[3][6] === "0", JSON.stringify(fool[3]));
-  check("the final position reads Checkmate", fool[3][3] === "Checkmate");
+  check("2. g4 walks into mate: big loss", fool[2][1] === "g4" && Number(fool[2][4]) >= 500, JSON.stringify(fool[2]));
+  check("2… Qh4# matches the engine's first choice: rank 1, no loss", fool[3][3] === "1" && fool[3][4] === "0", JSON.stringify(fool[3]));
+  const heads = (await page.$$eval("#moves thead th", (ths) => ths.map((th) => th.textContent))).join();
+  check("no column shows the engine's move or evaluation", heads === "#,Move,Time,Rank,Loss,Gap,Counted" &&
+    fool.every((r) => !r.some((c) => /Qh4#|Checkmate/.test(c)) || r[1] === "Qh4#"), heads);
   check("the engine is switched off when done", await until(async () => !(await engineOn()), 2000));
   check("all book: too few telling moves for either player",
     (await level("verdictW")) === "Too few telling moves" && (await level("verdictB")) === "Too few telling moves" &&
@@ -89,7 +90,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   // ---- the analysis at another depth shows at once; a deeper run takes a click ------------
   await page.selectOption("#depth", "standard");
   check("another depth: the depth-16 analysis stays on screen, with a note", await until(async () => /^Analysed all 5 positions at depth 16\. Standard \(18\): not analysed yet/.test(await progress()), 3000) &&
-    (await rows()).every((r) => r[6] !== "") && /^Too few/.test(await level("verdictW")) && (await page.textContent("#go")) === "Analyse" && (await page.isVisible("#go")), await progress());
+    (await rows()).every((r) => r[4] !== "") && /^Too few/.test(await level("verdictW")) && (await page.textContent("#go")) === "Analyse" && (await page.isVisible("#go")), await progress());
   await sleep(600);
   check("…and no engine starts by itself", !(await engineOn()));
 
@@ -129,7 +130,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   await page.click("#go");
   check("analysis completes", await until(async () => /^Analysed all 21 positions/.test(await progress()), 300000, 500), await progress());
   const italian = await rows();
-  check("every move has a loss figure", italian.every((r) => r[6] !== ""), JSON.stringify(italian.filter((r) => r[6] === "")));
+  check("every move has a loss figure", italian.every((r) => r[4] !== ""), JSON.stringify(italian.filter((r) => r[4] === "")));
   check("times read from a 10-minute clock", italian.slice(2).every((r) => r[2] === "5.0 s"));
   check("the Italian's book ends after 17 half-moves", (await page.$$("#moves tbody tr.book")).length === 17 && /Giuoco Pianissimo/.test(await page.textContent("#opening")));
 
@@ -193,7 +194,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   const botRows = await rows();
   const botTags = await tags();
   const recapture = botRows.findIndex((r) => r[0] === "14." && r[1] === "fxe3");
-  check("an obvious recapture isn't tagged as an only move", recapture >= 0 && Number(botRows[recapture][7]) >= 200 && botTags[recapture] === "",
+  check("an obvious recapture isn't tagged as an only move", recapture >= 0 && Number(botRows[recapture][5]) >= 200 && botTags[recapture] === "",
     JSON.stringify([botRows[recapture], botTags[recapture]]));
   const stored = await page.evaluate(async () => Object.keys(await chrome.storage.local.get(null)).join());
   check("nothing is stored to adjust the typical values", !/baseline/.test(stored), stored);

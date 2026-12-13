@@ -72,18 +72,14 @@
 .moves td.mv .tag + .tag { margin-left: 4px; }
 .moves td.t.first { color: var(--faint); }
 .moves td.t.long { color: var(--text); font-weight: 600; }
-.moves td.best.match { color: var(--dim); }
 .moves td.r1 { color: var(--text); font-weight: 600; }
-.moves td:nth-child(6):not(.r1), .moves td.gap { color: var(--dim); }
-.moves td:nth-child(7) { color: var(--dim); }
-.moves td.meh { color: var(--text); }          /* 100 or more lost */
-.moves td.bad { color: var(--text); font-weight: 600; } /* 300 or more: bold instead of a colour */
+.moves td.rank:not(.r1), .moves td.loss, .moves td.gap { color: var(--dim); }
 .moves td.why { font-size: 12px; color: var(--dim); }
 .moves td.why.yes { color: var(--text); }
 
 /* Moves that don't count are dimmed; COUNTED says why. */
 .moves tr.off td { color: var(--dim); }
-.moves tr.off td.mv, .moves tr.off td.r1, .moves tr.off td.bad, .moves tr.off td.t.long { font-weight: 400; }
+.moves tr.off td.mv, .moves tr.off td.r1, .moves tr.off td.t.long { font-weight: 400; }
 .moves tr.off td.n, .moves tr.off td.t.first { color: var(--faint); }
 
 /* Keep the numbers together on the left and give COUNTED the rest of the width. */

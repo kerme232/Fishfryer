@@ -11,7 +11,6 @@ import { lockTag, lockHeading, lockUntil } from "../shared/lock-core.js";
 import { pickArchives, monthOf } from "../shared/bans-core.js";
 import { parseGame, positionsOf } from "../forensics/pgn.js";
 import { moveStats, sideTotals } from "../forensics/moves.js";
-import { formatEval } from "../forensics/evals.js";
 import { bookInfo, load as loadBook } from "../forensics/book.js";
 import { assessPlayer, MIN_MOVES } from "../forensics/score.js";
 import { timing } from "../forensics/timing.js";
@@ -547,13 +546,6 @@ function pendingCard(target, color, player, stats, done, total) {
 
 // ---- the moves ------------------------------------------------------------------------
 
-function evalText(s) {
-  if (!s.evalAfter) return "";
-  if (s.evalAfter.terminal === "checkmate") return "Checkmate";
-  if (s.evalAfter.terminal === "draw") return "Draw";
-  return formatEval(s.evalAfter);
-}
-
 const WHY_SHORT = { "book move": "book", "opening (moves 1–12)": "moves 1–12", "only legal move": "one legal move", "position already decided": "decided", "no score": "no score" };
 
 function countedCell(s, why) {
@@ -585,7 +577,6 @@ function moveRow(s, anom) {
   const win = kinds.includes("shift") ? anom.windows.find((w) => w.color === s.color && w.plies.includes(s.ply)) : null;
   const why = notCountedWhy(s);
   const cls = [s.color, s.pending && "pending", s.book && "book", why && "off", kinds[0] && `k-${kinds[0]}`].filter(Boolean).join(" ");
-  const lossClass = s.loss == null ? "" : s.loss >= 300 ? "bad" : s.loss >= 100 ? "meh" : "";
   const rank = s.pending ? "" : s.rank ? String(s.rank) : s.bestSan ? ">3" : "–";
   return el("tr", { className: cls, dataset: { ply: String(s.ply) }, title: win && win.fromPly !== s.ply ? `In the shift window, moves ${win.fromMove}–${win.toMove}` : "" },
     el("td", { className: "n num", textContent: s.color === "w" ? `${s.moveNumber}.` : `${s.moveNumber}…` }),
@@ -595,10 +586,8 @@ function moveRow(s, anom) {
       textContent: s.spent == null ? "" : fmtTime(s.spent),
       title: s.first && s.spent != null ? "Each side's first move: the clock hardly runs for it, so this time means little" : "",
     }),
-    el("td", { className: "num", textContent: s.pending ? "" : evalText(s) }),
-    el("td", { className: `best${s.rank === 1 ? " match" : ""}`, textContent: s.pending ? "" : s.bestSan || "" }),
-    el("td", { className: `num${s.rank === 1 ? " r1" : ""}`, textContent: rank }),
-    el("td", { className: `num ${lossClass}`, textContent: s.pending || s.loss == null ? "" : String(Math.round(s.loss)) }),
+    el("td", { className: `num rank${s.rank === 1 ? " r1" : ""}`, textContent: rank }),
+    el("td", { className: "num loss", textContent: s.pending || s.loss == null ? "" : String(Math.round(s.loss)) }),
     el("td", { className: "num gap", textContent: s.pending || s.forced || s.gap == null ? "" : String(Math.round(s.gap)) }),
     countedCell(s, why));
 }
@@ -641,8 +630,9 @@ function howto() {
 }
 
 $("movesKey").textContent = "One row per move. Counted: whether the move is a telling move, and if not, why not (those rows are dimmed). "
-  + "Eval is from White's side. Loss and gap are in centipawns, 100 being about a pawn: loss is how much worse the move was than the engine's best, "
-  + "gap how far the best was ahead of the second best. Rank 1 is the engine's first choice; >3 means not one of its top 3.";
+  + "Loss and gap are in centipawns, 100 being about a pawn: loss is how much worse the move was than the engine's first choice, "
+  + "gap how far that choice was ahead of the second. Rank 1 means the engine's first choice was played; >3 means none of its top 3. "
+  + "The page doesn't show which move the engine preferred: it only measures how often the player's moves matched it.";
 
 // ---- start --------------------------------------------------------------------------
 
