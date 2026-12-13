@@ -2,11 +2,11 @@
   "name": "fishfryer",
   "version": "1.0.0",
   "private": true,
-  "description": "Post-game fair-play checks for finished chess.com games (Chrome extension).",
+  "description": "FishFryer: coming soon.",
   "license": "GPL-3.0-only",
   "type": "module",
   "scripts": {
-    "test": "node --test \"test/unit/*.test.js\"",
+    "test": "node --import ./test/switch-on.mjs --test \"test/unit/*.test.js\"",
     "e2e": "node test/e2e/run.js",
     "vendor": "node scripts/vendor.js"
   },

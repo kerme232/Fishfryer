@@ -3,9 +3,11 @@
 // Only FishFryer's own extension pages create an Engine, and only for positions from
 // finished games. kill() ends the worker at once. The killswitch calls it as soon as a live
 // game appears, and any search in progress rejects with EngineKilled.
-// An out-of-date copy (shared/release.js) won't start the engine.
+// An out-of-date copy (shared/release.js) won't start the engine, and nor will a switched-off
+// one (shared/available.js).
 
 import { isExpired, EXPIRED_MESSAGE } from "../shared/release.js";
+import { AVAILABLE, COMING_SOON_MESSAGE } from "../shared/available.js";
 
 export const ENGINE_NAME = "Stockfish 19";
 export const ENGINE_ID = "sf19"; // part of cache keys: change it when the engine changes
@@ -79,6 +81,7 @@ export class Engine {
 
   start() {
     if (this.worker) return this.ready;
+    if (!AVAILABLE) return Promise.reject(new Error(COMING_SOON_MESSAGE));
     if (isExpired()) return Promise.reject(new Error(EXPIRED_MESSAGE));
     const worker = new Worker(this.url);
     this.worker = worker;

@@ -1,8 +1,11 @@
-// Loaded first by every FishFryer page. Once this copy's date has passed (see release.js), we
-// replace the page with a box saying where to get the newest version. In the last two weeks
-// the popup shows the date. This all runs on this computer; nothing is sent anywhere.
+// Loaded first by every FishFryer page. While FishFryer is switched off (see available.js), we
+// replace the page with "Coming Soon" and a link to the source. Otherwise, once this copy's
+// date has passed (see release.js), we replace the page with a box saying where to get the
+// newest version, and in the last two weeks the popup shows the date. This all runs on this
+// computer; nothing is sent anywhere.
 
 import { releaseStatus, RELEASES_URL } from "./release.js";
+import { AVAILABLE, SOURCE_URL } from "./available.js";
 
 const isPopup = location.pathname.includes("/popup/");
 const version = (() => {
@@ -15,6 +18,20 @@ const version = (() => {
 const longDate = (d) => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
 const STYLE = `
+html[data-off] { overflow: auto !important; scrollbar-gutter: auto !important; }
+html[data-off] body { display: block !important; overflow: auto !important; height: auto !important; min-height: 0 !important; min-width: 0 !important; }
+html[data-off] body > :not(#ffComingSoon) { display: none !important; }
+#ffComingSoon {
+  box-sizing: border-box; max-width: 520px; margin: ${isPopup ? "32px 28px" : "24vh auto 0"}; text-align: center;
+  font: 14px/1.5 var(--sans, system-ui, sans-serif); color: var(--text, #f7f3ee);
+}
+#ffComingSoon h1 { margin: 0 0 20px; font-size: ${isPopup ? 24 : 36}px; font-weight: 700; letter-spacing: -.02em; }
+#ffComingSoon a {
+  display: inline-block; padding: 10px 18px; border-radius: 6px; white-space: nowrap;
+  background: var(--accent, #c8312e); color: #fff; font-weight: 600; text-decoration: none;
+}
+#ffComingSoon a:hover { background: var(--accent-hover, #d0342f); }
+#ffComingSoon a:focus-visible { outline: 2px solid var(--text, #f7f3ee); outline-offset: 2px; }
 html[data-expired] body { display: block !important; overflow: auto !important; height: auto !important; }
 html[data-expired] body > :not(#ffExpired) { display: none !important; }
 #ffExpired {
@@ -76,6 +93,16 @@ function showExpired(st) {
   document.documentElement.dataset.expired = "1";
 }
 
+function showComingSoon() {
+  if (document.getElementById("ffComingSoon")) return;
+  addStyle();
+  const box = el("main", "", { id: "ffComingSoon" });
+  box.append(el("h1", "Coming Soon"));
+  box.append(el("a", "Inspect GitHub Source", { href: SOURCE_URL, target: "_blank", rel: "noopener" }));
+  document.body.prepend(box);
+  document.documentElement.dataset.off = "1";
+}
+
 function showExpiring(st) {
   if (!isPopup || document.getElementById("ffExpiring")) return;
   addStyle();
@@ -91,6 +118,7 @@ function showExpiring(st) {
 }
 
 function check() {
+  if (!AVAILABLE) return showComingSoon();
   const st = releaseStatus();
   if (st.state === "expired") showExpired(st);
   else if (st.state === "warn") showExpiring(st);

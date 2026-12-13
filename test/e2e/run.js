@@ -1,6 +1,9 @@
 // End-to-end tests: load the unpacked extension in Chromium, serve fake chess.com pages and
 // a fake chess.com API, and run the suites in ./suites.
 //
+// FishFryer ships switched off (shared/available.js). The suites check a switched-on copy in a
+// temporary folder; last, the comingSoon suite loads this folder as shipped.
+//
 //   xvfb-run -a npm run e2e      (extensions need a browser with a window; xvfb gives it a screen)
 
 import { createRequire } from "node:module";
@@ -18,6 +21,7 @@ import board from "./suites/board.js";
 import popup from "./suites/popup.js";
 import existingTabs from "./suites/existing-tabs.js";
 import expiry from "./suites/expiry.js";
+import comingSoon from "./suites/coming-soon.js";
 import { releaseStatus, EXPIRES } from "../../shared/release.js";
 
 const suites = [killswitchAndBans, analysis, player, theater, board, popup, expiry, existingTabs]; // existingTabs reloads the extension, so it goes last
@@ -30,6 +34,27 @@ if (releaseStatus().state === "expired") {
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+// A copy of the extension with the switch on and chess.com access in its manifest.
+function switchedOnCopy() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fishfryer-on-"));
+  const skip = new Set([".git", "node_modules", "dist"]);
+  fs.cpSync(root, dir, { recursive: true, filter: (src) => !skip.has(path.relative(root, src).split(path.sep)[0]) });
+  const switchFile = path.join(dir, "shared/available.js");
+  const off = fs.readFileSync(switchFile, "utf8");
+  const on = off.replace("export const AVAILABLE = false;", "export const AVAILABLE = true;");
+  if (on === off) throw new Error("No `export const AVAILABLE = false;` line in shared/available.js");
+  fs.writeFileSync(switchFile, on);
+  const manifestFile = path.join(dir, "manifest.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestFile, "utf8"));
+  const chess = ["https://www.chess.com/*", "https://chess.com/*"];
+  manifest.permissions = [...manifest.permissions, "scripting"];
+  manifest.host_permissions = ["https://api.chess.com/*", ...chess];
+  manifest.content_scripts = [{ matches: chess, js: ["content/live-guard.js"], run_at: "document_start" }];
+  fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2));
+  return dir;
+}
+const extDir = switchedOnCopy();
 const results = [];
 const check = (name, ok, detail = "") => {
   results.push({ name, ok: !!ok });
@@ -50,7 +75,7 @@ const shots = process.env.E2E_SHOTS; // a folder to save page screenshots in
 const context = await chromium.launchPersistentContext(profile, {
   headless: false,
   ...(shots ? { deviceScaleFactor: 2, viewport: { width: 980, height: 900 } } : {}),
-  args: [`--disable-extensions-except=${root}`, `--load-extension=${root}`],
+  args: [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`],
 });
 
 const api = new MockApi();
@@ -77,6 +102,16 @@ try {
 } finally {
   await context.close();
   fs.rmSync(profile, { recursive: true, force: true });
+  fs.rmSync(extDir, { recursive: true, force: true });
+}
+
+if (!process.env.E2E_ONLY || process.env.E2E_ONLY.split(",").includes(comingSoon.name)) {
+  try {
+    await comingSoon({ chromium, root, check, until, shots, path, fs, os });
+  } catch (err) {
+    console.error(err);
+    check("no crash (comingSoon)", false, err.message);
+  }
 }
 
 const failed = results.filter((r) => !r.ok).length;
