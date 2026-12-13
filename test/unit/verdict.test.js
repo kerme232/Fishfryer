@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LEVELS } from "../../forensics/score.js";
-import { LEVEL_WORDS, describeTc, tcLabel, tcShort, notCountedWhy, statRows, noteText, lockReason } from "../../ui/verdict.js";
+import { LEVEL_WORDS, FRYER, fryerAt, describeTc, tcLabel, tcShort, notCountedWhy, statRows, noteText, lockReason } from "../../ui/verdict.js";
 import { levelRatesText } from "../../ui/calibration-notes.js";
 import { bits, bitsWords, BITS_TITLE, EVEN_BITS } from "../../ui/forensic-text.js";
 
@@ -101,4 +101,15 @@ test("the lock in words, for a heading that already says locked", () => {
   assert.equal(lockReason({ locked: true, tabs: [{ reason: "clock-ticking" }] }), "A game clock is running in a chess.com tab.");
   assert.equal(lockReason({ locked: true, tabs: [], error: true }), "FishFryer's background isn't answering, so it can't confirm that no live game is on screen.");
   assert.equal(lockReason({ locked: false, tabs: [] }), "No live game on screen.");
+});
+
+test("the fryer thermometer: -2 to +5, the zones where the levels start", () => {
+  assert.equal(fryerAt(FRYER.min), 0);
+  assert.equal(fryerAt(FRYER.max), 1);
+  assert.equal(fryerAt(-9), 0, "below the scale: pinned to the left end");
+  assert.equal(fryerAt(12), 1, "above the scale: pinned to the right end");
+  assert.equal(fryerAt(2), 4 / 7, "unusual starts at +2, as in the levels");
+  assert.equal(fryerAt(3), 5 / 7, "very unusual starts at +3");
+  assert.equal(FRYER.unusual, 2);
+  assert.equal(FRYER.very, 3);
 });

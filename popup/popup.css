@@ -1,128 +1,133 @@
-/* Toolbar popup, in the Replay Theater's terminal style: 320px wide, thin dividers instead
-   of boxes, corners of 2px at most, and no shadows, gradients or pills. Status, ratings and
-   game numbers use a monospaced font with even-width digits. */
+/* Toolbar popup, in the Replay Theater's style: 320px wide, space instead of lines or boxes,
+   rounded corners (tokens.css), and no shadows or gradients. Status, ratings and
+   game numbers have even-width digits. */
 
 /* Colours and fonts: ui/tokens.css, shared with the Replay Theater and the analysis pages. */
-:root { font: 12px/1.35 var(--sans); }
+:root { font: 13px/1.35 var(--sans); }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--canvas); color: var(--text); }
 body { width: 320px; }
 [hidden] { display: none !important; }
-button, input { font: inherit; color: inherit; margin: 0; }
+:where(button, input) { font: inherit; color: inherit; margin: 0; } /* in :where() so the button rules below win */
 :focus-visible { outline: 1px solid var(--text); outline-offset: -1px; }
 
-.num, .meta, .stag, .tag, .rt { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.num, .meta, .stag, .tag, .rt { font-variant-numeric: tabular-nums; }
 
-button {
-  background: transparent; border: 1px solid var(--edge); border-radius: 2px; cursor: pointer;
-  padding: 0 10px; height: 26px; font-size: 12px; color: var(--text);
+/* Buttons: filled grey with a darker edge along the bottom, as in house.css (see there for :where). */
+:where(button) {
+  background: var(--btn); border: 0; border-bottom: 2px solid var(--btn-edge); border-radius: var(--r); cursor: pointer;
+  padding: 0 10px; height: 28px; font-size: 13px; font-weight: 600; color: var(--text);
 }
-button:hover { background: var(--row); }
-button:disabled { color: var(--faint); border-color: var(--rule); background: transparent; cursor: default; }
+:where(button:hover) { background: var(--btn-hover); }
+:where(button:active) { transform: translateY(1px); }
+:where(button:disabled) { color: var(--faint); background: var(--side); border-bottom-color: transparent; cursor: default; transform: none; }
 
 /* ---- top bar ------------------------------------------------------------------------------ */
 
 .top {
-  display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px 0 12px;
-  border-bottom: 1px solid var(--rule);
+  display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px;
+  background: var(--top);
 }
-.top img { display: block; border-radius: 2px; }
-.brand { font-weight: 600; font-size: 13px; letter-spacing: .01em; margin-right: auto; }
+.top img { display: block; border-radius: var(--r-tag); }
+.brand { font-weight: 700; font-size: 16px; margin-right: auto; }
+.brand .fryer { color: var(--accent-ink); } /* the name in two colours */
 
+/* The system's state, as in house.css: a dot and a word. The lock is also boxed in amber. */
 .stag {
-  font-size: 10px; font-weight: 600; letter-spacing: .04em; line-height: 16px; white-space: nowrap;
-  padding: 0 6px; border: 1px solid var(--rule); border-radius: 2px; color: var(--faint);
+  display: inline-flex; align-items: center; gap: 6px; font: 600 12px/18px var(--sans); white-space: nowrap; font-variant-numeric: tabular-nums;
+  padding: 0 6px; border: 1px solid transparent; border-radius: var(--r-tag); color: var(--faint);
 }
-.stag.ready { color: var(--ok); border-color: rgba(79, 184, 138, .45); background: rgba(79, 184, 138, .08); }
-.stag.locked { color: var(--warn); border-color: rgba(251, 179, 21, .6); background: rgba(251, 179, 21, .1); }
+.stag::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.stag.ready { color: var(--ok); }
+.stag.locked { color: var(--warn); border-color: var(--warn-edge); background: var(--warn-tint); }
 
 .lockline {
-  margin: 0; padding: 8px 12px; font-size: 11px; color: var(--text);
-  background: rgba(251, 179, 21, .06); border-bottom: 1px solid var(--rule); border-left: 2px solid var(--warn);
+  margin: 12px 12px 0; padding: 8px 12px; font-size: 12px; color: var(--text);
+  background: var(--warn-wash); border: 1px solid var(--warn-edge); border-left: 4px solid var(--warn); border-radius: var(--r-card);
 }
 
 /* ---- section heads ---------------------------------------------------------------------------- */
 
 .sec {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  font-size: 10px; letter-spacing: .06em; color: var(--faint);
+  font-size: 12px; font-weight: 600; color: var(--faint);
 }
-.sec .meta { font-size: 10px; display: flex; align-items: center; gap: 6px; min-height: 16px; }
+.sec .meta { font-size: 12px; font-weight: 400; display: flex; align-items: center; gap: 6px; min-height: 16px; }
 
 /* ---- the game in the active tab ------------------------------------------------------------- */
 
-.tabbox { background: var(--side); border-bottom: 1px solid var(--rule); padding: 8px 12px 10px; display: grid; gap: 7px; }
-.match { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; }
-.match .vs { color: var(--faint); font-size: 11px; flex: none; }
+.tabbox { padding: 12px 12px 0; display: grid; gap: 8px; }
+.match { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; }
+.match .vs { color: var(--faint); font-size: 12px; flex: none; }
 .pl {
   display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 45%;
-  height: 24px; padding: 0 6px; border: 1px solid transparent; color: var(--dim);
+  height: 24px; padding: 0 7px; border: 0; border-radius: var(--r); background: transparent; color: var(--dim); font-size: 14px; font-weight: 400;
 }
-.pl[aria-pressed="true"] { border-color: var(--edge); background: var(--row); color: var(--text); font-weight: 600; }
+.pl:hover { background: var(--row); }
+.pl[aria-pressed="true"] { background: var(--cur); color: var(--text); font-weight: 600; }
 .pl .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pl .ttl { font-family: var(--mono); font-size: 10px; color: var(--faint); font-weight: 400; }
-.sw { flex: none; width: 8px; height: 8px; border: 1px solid var(--faint); }
+.pl .ttl { font-size: 10px; color: var(--faint); font-weight: 400; font-variant-numeric: tabular-nums; }
+.sw { flex: none; width: 12px; height: 12px; border: 1px solid var(--faint); border-radius: 2px; }
 .sw.w { background: var(--text); }
 .sw.b { background: var(--canvas); }
-.solo { color: var(--dim); font-size: 12px; }
+.solo { color: var(--dim); font-size: 13px; }
 .solo b { color: var(--text); }
 
+/* The main action: red, with a darker red edge. */
 button.primary {
-  width: 100%; height: 30px; border: 1px solid var(--text); background: var(--text); color: var(--canvas);
-  font-weight: 600; letter-spacing: .01em;
+  width: 100%; height: 36px; border-bottom: 3px solid var(--accent-edge);
+  background: var(--accent); color: var(--on-accent); font-size: 14px;
 }
-button.primary:hover { background: #fafafa; border-color: #fafafa; }
-button.primary:disabled { background: transparent; border-color: var(--rule); color: var(--faint); }
+button.primary:hover { background: var(--accent-hover); }
+button.primary:disabled { background: var(--side); border-bottom-color: transparent; color: var(--faint); }
 
 /* ---- archive lookup --------------------------------------------------------------------------- */
 
-.lookup { display: flex; border-bottom: 1px solid var(--rule); }
+/* A rounded field and the Scan button beside it. */
+.lookup { display: flex; gap: 8px; padding: 12px; }
 .lookup input {
-  flex: 1; min-width: 0; height: 34px; padding: 0 12px; border: 0; border-right: 1px solid var(--rule); border-radius: 0;
-  background: var(--canvas); font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums;
+  flex: 1; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--edge); border-radius: var(--r);
+  background: var(--top); font-size: 13px; font-variant-numeric: tabular-nums;
 }
 .lookup input::placeholder { color: var(--faint); }
-.lookup input[aria-invalid="true"] { box-shadow: none; outline: 1px solid var(--crit); outline-offset: -1px; }
-.lookup button { height: 34px; border: 0; border-radius: 0; padding: 0 16px; font-weight: 600; }
-.err { margin: 0; padding: 6px 12px; font-size: 11px; color: var(--text); border-bottom: 1px solid var(--rule); border-left: 2px solid var(--crit); }
+.lookup input:focus-visible { outline: 0; border-color: var(--accent-ink); }
+.lookup input[aria-invalid="true"] { border-color: var(--crit); }
+.lookup button { height: 34px; padding: 0 16px; }
+.err { margin: -4px 12px 10px; padding: 6px 10px; font-size: 12px; color: var(--text); background: var(--crit-tint); border-radius: var(--r); }
 
 /* ---- recent games ----------------------------------------------------------------------------- */
 
-.recent .sec { padding: 8px 12px 4px; }
+.recent .sec { padding: 4px 12px 6px; }
 .recent ol { list-style: none; margin: 0; padding: 0; }
-.recent li { border-top: 1px solid var(--rule); }
-.recent li:last-child { border-bottom: 1px solid var(--rule); }
+/* No lines between games: every other one is a shade lighter. */
+.recent li:where(:nth-child(even)) .r { background: var(--stripe); }
 .r {
-  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto 74px; align-items: center; gap: 8px;
-  height: 30px; padding: 0 12px; border: 0; border-left: 2px solid transparent; border-radius: 0; text-align: left;
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto 84px; align-items: center; gap: 8px;
+  height: 34px; padding: 0 12px; border: 0; border-radius: 0; text-align: left;
+  background: transparent; font-weight: 400;
 }
-.r:hover { background: var(--row); border-left-color: var(--text); }
+.r:hover { background: var(--row); }
 .r .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .r .sub { color: var(--text); font-weight: 600; }
-.r .ttl { font-family: var(--mono); font-size: 10px; color: var(--faint); margin-right: 4px; }
+.r .ttl { font-size: 10px; color: var(--faint); margin-right: 4px; font-variant-numeric: tabular-nums; }
 .r .vs { color: var(--faint); }
-.r .rt { font-size: 11px; color: var(--dim); text-align: right; }
+.r .rt { font-size: 12px; color: var(--dim); text-align: right; }
 .r .tag { justify-self: end; }
 .r:disabled .sub, .r:disabled .rt { color: var(--faint); }
-.r:disabled:hover { background: transparent; border-left-color: transparent; }
-.empty { margin: 0; padding: 4px 12px 10px; color: var(--dim); font-size: 11px; border-bottom: 1px solid var(--rule); }
+.r:disabled:hover { background: transparent; }
+.empty { margin: 0; padding: 4px 12px 10px; color: var(--dim); font-size: 12px; }
 
-/* Square level tags, as in the Theater: always a label, and colour only on the edge. */
+/* Level tags, as in the Theater: always a word on a filled background, no outline. */
 .tag {
-  display: inline-block; font-size: 10px; font-weight: 600; letter-spacing: .03em; line-height: 14px; white-space: nowrap;
-  padding: 0 4px; border: 1px solid var(--edge); border-radius: 2px; color: var(--dim);
+  display: inline-block; font-size: 11px; font-weight: 600; line-height: 17px; white-space: nowrap;
+  padding: 0 6px; border-radius: var(--r-tag); color: var(--dim); background: var(--row);
 }
-.tag.lvl-unusual { border-color: var(--warn); color: var(--text); background: rgba(251, 179, 21, .12); }
-.tag.lvl-very-unusual { border-color: var(--crit); color: var(--text); background: rgba(220, 60, 61, .16); }
-.tag.lvl-none { border-color: var(--rule); color: var(--faint); }
+.tag.lvl-unusual { color: var(--text); background: var(--zone-unusual); }
+.tag.lvl-very-unusual { color: var(--text); background: var(--zone-very); }
+.tag.lvl-none { color: var(--faint); }
 
 /* ---- other pages ------------------------------------------------------------------------------ */
 
-.tools { display: grid; grid-template-columns: repeat(3, 1fr); }
-.tools button {
-  height: 30px; border: 0; border-radius: 0; border-right: 1px solid var(--rule);
-  color: var(--dim); font-size: 11px; padding: 0 6px;
-}
-.tools button:last-child { border-right: 0; }
-.tools button:hover { color: var(--text); }
+.tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 12px 12px; }
+.tools button { height: 32px; font-size: 12px; padding: 0 6px; }

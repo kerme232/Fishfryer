@@ -10,6 +10,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   // Each cell's text; for the move cell, only the move (not its tags).
   const rows = () => page.$$eval("#moves tbody tr", (trs) => trs.map((tr) => [...tr.cells].map((c, i) => (i === 1 ? c.firstChild.textContent : c.textContent).trim())));
   const tags = () => page.$$eval("#moves tbody tr", (trs) => trs.map((tr) => [...tr.querySelectorAll(".tag")].map((t) => t.textContent).join(",")));
+  const grades = () => page.$$eval("#moves tbody tr", (trs) => trs.map((tr) => [...tr.querySelectorAll(".gl")].map((t) => t.className.replace("gl gr-", "")).join(",")));
   const level = (id) => page.textContent(`#${id} .level`);
   const engineOn = () => page.evaluate(() => document.body.dataset.engine === "on");
   const done = () => page.$$eval("#moves tbody tr:not(.pending)", (trs) => trs.length);
@@ -42,7 +43,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
     `${await page.textContent("#whiteName")} / ${await page.textContent("#blackName")}`);
   check("four moves waiting", await until(async () => (await rows()).length === 4, 3000) && (await done()) === 0);
   check("the opening is named", await until(async () => /Barnes Opening: Fool's Mate/.test(await page.textContent("#opening")), 3000), await page.textContent("#opening"));
-  check("all four moves are book: not counted, and why", (await rows()).every((r) => r[8] === "no: book") && (await tags()).every((t) => t === "") &&
+  check("all four moves are book: not counted, and why", (await rows()).every((r) => r[8] === "no: book") && (await tags()).every((t) => t === "") && (await grades()).every((t) => t === "") &&
     (await page.$$("#moves tbody tr.book")).length === 4, JSON.stringify((await rows()).map((r) => r[8])));
   check("before analysis: pending, not a level", /^Pending\s*not analysed yet$/.test(await level("verdictW")) &&
     /Compared with the rating once all 5 positions are analysed/.test(await page.textContent("#verdictB")), await level("verdictW"));
@@ -51,8 +52,9 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   check("analysis finishes", await until(async () => /^Analysed all 5 positions/.test(await progress()), 30000), await progress());
   const fool = await rows();
   check("time per move from the clocks", fool.map((r) => r[2]).join(",") === "0.0 s,0.0 s,9.0 s,5.5 s", JSON.stringify(fool.map((r) => r[2])));
-  check("2. g4 walks into mate: big loss, marked", fool[2][1] === "g4" && Number(fool[2][6]) >= 500 &&
-    (await page.$eval("#moves tbody tr:nth-child(3) td:nth-child(7)", (td) => td.classList.contains("bad"))), JSON.stringify(fool[2]));
+  check("2. g4 walks into mate: big loss, in a blunder's red", fool[2][1] === "g4" && Number(fool[2][6]) >= 500 &&
+    (await page.$eval("#moves tbody tr:nth-child(3) td:nth-child(7)", (td) => td.classList.contains("gr-blunder") && getComputedStyle(td).fontWeight === "700")) &&
+    (await grades())[2] === "blunder" && (await page.$eval("#moves tbody tr:nth-child(3) .gb", (b) => b.textContent === "??" && b.getAttribute("aria-label") === "Blunder")), JSON.stringify(fool[2]));
   check("2… Qh4# is the engine's move, rank 1, no loss", fool[3][4] === "Qh4#" && fool[3][5] === "1" && fool[3][6] === "0", JSON.stringify(fool[3]));
   check("the final position reads Checkmate", fool[3][3] === "Checkmate");
   check("the engine is switched off when done", await until(async () => !(await engineOn()), 2000));
@@ -147,17 +149,31 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   check("the bot's numbers stand out for 1180", /unusual/i.test(black), black);
   check("the level is the Theater's tag plus plain words", /^(Very u|U)nusual for this rating$/.test(black) &&
     /^(Very u|U)nusual$/.test(await page.textContent("#verdictB .level .tag")), black);
-  const signalRows = await page.$$eval("#verdictB .signals tbody tr", (trs) => trs.map((tr) => tr.cells[0].querySelector(".lbl").textContent));
+  const signalRows = await page.$$eval("#verdictB .signals tbody tr", (trs) => trs.map((tr) => tr.cells[0].textContent));
   check("the bot's card compares loss and top moves", signalRows[0] === "Average loss" && signalRows[1] === "Engine's top move", JSON.stringify(signalRows));
-  const codes = await page.$$eval("#verdictB .signals tbody tr", (trs) => trs.map((tr) => [tr.cells[0].querySelector(".code").textContent, tr.cells[0].title]));
-  check("…each code next to plain words, explained in a tooltip", codes[0][0] === "CPL" && codes[1][0] === "TOP-1" && codes.every(([c, t]) => c && t.length > 40), JSON.stringify(codes.map((c) => c[0])));
+  const codes = await page.$$eval("#verdictW .code, #verdictB .code", (cs) => cs.map((c) => c.textContent));
+  const tips = await page.$$eval("#verdictB .signals tbody tr", (trs) => trs.map((tr) => tr.cells[0].title));
+  check("…in plain words, without the Theater's codes, each explained in a tooltip", codes.length === 0 && tips.every((t) => t.length > 40), JSON.stringify(codes));
   check("the comparison is against the 1180 rating", /Typical at 1180/.test(await page.textContent("#verdictB .signals thead")));
   const typ = await page.$$eval("#verdictB .signals tbody tr:not(.extra) td.typ", (tds) => tds.map((td) => td.textContent));
   check("typical values read “81 ± 17”, the unit on the value, without “typ” under the Typical head", typ.length >= 2 && /^\d+ ± \d+$/.test(typ[0]) && /^\d+% ± \d+$/.test(typ[1]), JSON.stringify(typ));
   // The newer numbers, as in the Theater: combined z and how rare it is, top-3, turning points
   // and move-time variety. Own values always; a typical value only where one was measured.
   const sum = await page.textContent("#verdictB .vsum");
-  check("the combined score, and how many ordinary players score that high", /^Combined score [+−]\d+\.\d SD: (about |under )?(1 in [\d,]+|more than half)/.test(sum), sum);
+  check("how many ordinary players play this close to the engine, then the combined score", /^(About 1 in [\d,]+|Under 1 in a million|More than half of) ordinary rapid players rated 1180 play this close to the engine, or closer, in a game\. Combined score [+−]\d+\.\d SD; unusual starts at \+2/.test(sum), sum);
+  // The fryer thermometer draws the same combined score: a pin at it on a -2..+5 scale, with
+  // the levels' thresholds (+2, +3) as the zone edges.
+  const therm = await page.$eval("#verdictB .fryer", (f) => {
+    const track = f.querySelector(".track").getBoundingClientRect();
+    const pin = f.querySelector(".pin").getBoundingClientRect();
+    const zones = [...f.querySelectorAll(".zone")].map((z) => z.getBoundingClientRect());
+    return { label: f.querySelector(".pin b").textContent, at: (pin.left + pin.width / 2 - track.left) / track.width,
+      edges: [zones[1].left - track.left, zones[2].left - track.left].map((x) => x / track.width), aria: f.getAttribute("aria-label") };
+  }).catch((e) => ({ error: e.message }));
+  const zShown = (sum.match(/Combined score ([+−-]\d+\.\d) SD/) || [])[1];
+  const zNum = zShown ? Number(zShown.replace("−", "-")) : NaN;
+  check("the fryer thermometer pins the same combined score", therm.label === zShown && Math.abs(therm.at - (Math.min(5, Math.max(-2, zNum)) + 2) / 7) < 0.01 &&
+    Math.abs(therm.edges[0] - 4 / 7) < 0.01 && Math.abs(therm.edges[1] - 5 / 7) < 0.01 && therm.aria.includes(`${zShown} SD`), JSON.stringify({ therm, zShown }));
   // .v has just the value. Words that go with it ("very even move times") sit below it in .vnote.
   const extras = await page.$$eval("#verdictB .signals tbody tr", (trs) => trs.map((tr) => [tr.className, tr.cells[1].querySelector(".v").textContent, tr.cells[2].textContent,
     tr.cells[1].querySelector(".vnote") ? tr.cells[1].querySelector(".vnote").textContent : "", tr.cells[1].title]));

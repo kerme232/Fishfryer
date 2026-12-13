@@ -16,11 +16,13 @@ import { telling } from "../forensics/moves.js";
 import { assessAcross, performanceRating, MIN_MOVES, STRONG_RATING } from "../forensics/score.js";
 import { timeGroups } from "../forensics/timing.js";
 import { anomalies, FREEZE_SECONDS } from "../forensics/moments.js";
+import { gradeOf, gradeWhy, gradeCounts, GRADE } from "../forensics/quality.js";
+import { gradeLabel, gradeCountItems } from "./grades.js";
 import { CALIBRATION } from "../forensics/calibration.js";
 import { loadPlayerGames, outcome, OUTCOME_TEXT } from "./player-data.js";
 import { SCAN_GAMES } from "./scan.js";
 import { lossChart, timeChart } from "./charts.js";
-import { el, tcShort, tcLabel, dayOf, fmtSecs, kvList, levelPhrase, lockReason, noteText, notCountedWhy, patternText, statRows, statsTable, zSentence } from "./verdict.js";
+import { el, tcShort, tcLabel, dayOf, fmtSecs, fryer, kvList, levelPhrase, lockReason, noteText, notCountedWhy, patternText, statRows, statsTable, zSentence } from "./verdict.js";
 import { iprText } from "./forensic-text.js";
 import { basisText, honestRatesText, engineShareText, levelRatesText } from "./calibration-notes.js";
 
@@ -52,7 +54,7 @@ lock.onChange((l) => {
     ? "Nothing is shown, and nothing is running. The overview comes back once FishFryer can confirm that no live game is on screen."
     : "Nothing is shown while a game is being played, and nothing is running. The overview comes back once the game is over.";
   const tag = $("lockTag");
-  tag.textContent = pending ? "CHECKING…" : l.locked ? lockTag(l) : "IDLE • READY";
+  tag.textContent = pending ? "Checking…" : l.locked ? lockTag(l) : "Ready";
   tag.className = `stag${pending ? "" : l.locked ? " locked" : " ready"}`;
   tag.title = pending ? "Checking whether a live game is on screen" : describeLock(l);
 });
@@ -92,7 +94,7 @@ async function showPlayers(current) {
   if (!players) {
     $("playerCount").textContent = "";
     $("playerList").replaceChildren(el("li", { className: "none", textContent: "Couldn't read the games saved here." }));
-    if (!current) emptyState("COULDN'T READ", READ_ERROR, [], { error: true });
+    if (!current) emptyState("Couldn't read", READ_ERROR, [], { error: true });
     return;
   }
   $("playerCount").textContent = String(players.length);
@@ -102,9 +104,9 @@ async function showPlayers(current) {
       el("span", { className: "pname", textContent: p.name, title: p.name }),
       el("span", { className: "count", textContent: plural(p.games, "game") })))) : [el("li", { className: "none", textContent: "None yet." })]));
   if (current) return;
-  if (players.length) emptyState("NO PLAYER CHOSEN", "Pick a player on the left, or type any chess.com username.");
+  if (players.length) emptyState("No player chosen", "Pick a player on the left, or type any chess.com username.");
   else {
-    emptyState("NOTHING ANALYSED YET", "No games have been analysed on this computer yet. Analyse a finished game, or scan a player's games in the Replay Theater.", [
+    emptyState("Nothing analysed yet", "No games have been analysed on this computer yet. Analyse a finished game, or scan a player's games in the Replay Theater.", [
       el("a", { className: "button", href: "game.html", textContent: "Analyse a finished game" }),
       el("a", { className: "button", href: "theater.html", textContent: "Open the Replay Theater" })]);
   }
@@ -118,11 +120,11 @@ async function showPlayer(user, focusId) {
   try {
     rows = await loadPlayerGames(user);
   } catch {
-    emptyState("COULDN'T READ", READ_ERROR, [], { error: true });
+    emptyState("Couldn't read", READ_ERROR, [], { error: true });
     return;
   }
   if (!rows.length) {
-    emptyState("NO ANALYSED GAMES", `No fully analysed games for “${user}” on this computer yet.`, [
+    emptyState("No analysed games", `No fully analysed games for “${user}” on this computer yet.`, [
       el("a", { className: "button", href: `game.html?${new URLSearchParams({ user })}`, textContent: "Analyse one of their games" }),
       el("a", { className: "button", href: `theater.html?${new URLSearchParams({ user })}`, textContent: "Open them in the Replay Theater" })]);
     return;
@@ -134,7 +136,7 @@ async function showPlayer(user, focusId) {
   $("overview").hidden = false;
   $("name").textContent = name;
   const days = [dayOf(rows[rows.length - 1].game.end), dayOf(rows[0].game.end)].filter(Boolean);
-  $("playerSpan").textContent = [plural(rows.length, "analysed game"), days.length ? [...new Set(days)].join(" – ") : ""].filter(Boolean).join(" · ");
+  $("playerSpan").textContent = [plural(rows.length, "analysed game"), days.length ? `from ${[...new Set(days)].join(" to ")}` : ""].filter(Boolean).join(" ");
   $("profile").href = profileUrl(name);
   $("profile").hidden = false;
   $("replayAll").href = `theater.html?${new URLSearchParams({ user: name })}`;
@@ -195,13 +197,13 @@ function summary(rows, all, tc) {
   const judged = across.z !== null && across.z !== undefined;
   const head = el("div", { className: "sechead" },
     el("h2", { textContent: `Across ${k} analysed ${tc} game${k === 1 ? "" : "s"}` }),
-    el("span", { className: "meta", textContent: all.length > k ? `the latest ${k} of ${all.length}` : "" }));
+    el("span", { className: "meta", textContent: all.length > k ? `The latest ${k} of ${all.length}` : "" }));
   const body = el("div", { className: "body" });
 
   body.append(el("div", { className: "headline" }, levelPhrase(across.level, across.z),
     el("span", { className: "vtext", textContent: across.notJudged ? plural(k, "game")
-      : across.games ? `${across.games} of ${plural(k, "game")} compared · ${plural(across.moves, "telling move")}` : `none of ${plural(k, "game")} compared` })));
-  if (judged) body.append(zSentence(across.z, across.rarity, `ordinary ${tc} players of the same rating`, "over this many games"));
+      : across.games ? `${across.games} of ${plural(k, "game")} compared, ${plural(across.moves, "telling move")}` : `none of ${plural(k, "game")} compared` })));
+  if (judged) body.append(fryer(across.z), zSentence(across.z, across.rarity, `ordinary ${tc} players of the same rating`, "over this many games"));
 
   if (across.notJudged) {
     body.append(el("p", { className: "vsum", textContent: across.level === "titled"
@@ -212,7 +214,7 @@ function summary(rows, all, tc) {
     if (rows2.length) {
       body.append(statsTable(rows2, [across.games === 1 ? "This game" : "These games", "Typical", across.expected && across.expected.positions
         ? "What a typical player of the same rating would score on these same moves, in these positions, ± one standard deviation"
-        : "Each game's typical value for the player's rating at the time, weighted by its moves, ± one standard deviation"], { codes: true }));
+        : "Each game's typical value for the player's rating at the time, weighted by its moves, ± one standard deviation"]));
       body.append(el("p", { className: "key", textContent: `+ means more engine-like than typical: less loss, more of the engine's moves.${rows2.some((r) => !r.typical) ? " A blank typical value: nothing to compare with (none measured yet, or nothing faced)." : ""}` }));
     }
   }
@@ -230,7 +232,7 @@ function summary(rows, all, tc) {
     if (ipr) {
       const t = iprText(ipr);
       counts.push(["Performance rating", t.narrow ? `${t.value} (${t.range})` : "needs more games",
-        `The rating at which the moves of these ${plural(ipr.games, "game")} would be exactly typical (range ${t.range}). Shown once the range is narrow enough to mean something; one game, even a few, fit almost any rating.`, "IPR"]);
+        `The rating at which the moves of these ${plural(ipr.games, "game")} would be exactly typical (range ${t.range}). Shown once the range is narrow enough to mean something; one game, even a few, fit almost any rating.`]);
     }
   }
   body.append(kvList(counts));
@@ -288,7 +290,7 @@ function gamesTable(all, pooled, tc) {
   $("games").tBodies[0].replaceChildren(...trs);
   $("gamesBox").classList.toggle("long", all.length > 12);
   $("gamesHead").textContent = `${tc.charAt(0).toUpperCase() + tc.slice(1)} games`;
-  $("gamesMeta").textContent = `${plural(all.length, "game")} · newest first${all.length > 12 ? " · scroll for more" : ""}`;
+  $("gamesMeta").textContent = `${plural(all.length, "game")}, newest first${all.length > 12 ? ", scroll for more" : ""}`;
 }
 
 function gameRow(r, older) {
@@ -333,15 +335,15 @@ function showDetail(row, { keyboard = false, reveal = false } = {}) {
   const opp = oppOf(row);
   const day = dayOf(game.end);
   $("detail").hidden = false;
-  $("detailTitle").replaceChildren(`vs ${opp.name}`, ...(opp.rating ? [" ", el("span", { className: "rt", textContent: String(opp.rating) })] : []), day ? ` · ${day}` : "");
+  $("detailTitle").replaceChildren(`vs ${opp.name}`, ...(opp.rating ? [" ", el("span", { className: "rt", textContent: String(opp.rating) })] : []), day ? `, ${day}` : "");
   $("detailLevel").replaceChildren(levelPhrase(a.level, a.z), el("span", { className: "vtext", textContent: a.level === "not-enough"
     ? `${a.moves} of ${MIN_MOVES} telling moves needed` : plural(a.moves, "telling move") }));
 
   const res = outcome(game, color);
   const q = new URLSearchParams({ user: me.name, game: game.id });
   $("detailMeta").replaceChildren(
-    el("p", { className: "subject", textContent: [`${me.name} played ${colourWord(color)}`, me.rating ? String(me.rating) : "", OUTCOME_TEXT[res],
-      `${tcShort(json)} ${game.timeClass || ""}`.trim(), `analysed at depth ${row.depth}`].filter(Boolean).join(" · ") }),
+    el("p", { className: "subject", textContent: [`${me.name}${me.rating ? ` (${me.rating})` : ""} played ${colourWord(color)}`, OUTCOME_TEXT[res],
+      `${tcShort(json)} ${game.timeClass || ""}`.trim(), `analysed at depth ${row.depth}`].filter(Boolean).join(", ") }),
     el("p", { className: "opening", textContent: book.opening || "No known opening" }),
     el("div", { className: "actions" },
       el("a", { className: "button replay", href: `theater.html?${q}`, textContent: "Replay this game", title: "This game move by move in the Replay Theater" }),
@@ -376,12 +378,12 @@ function detailStats(row) {
   const parts = [];
   const rows = statRows(a);
   if (a.z !== null && a.z !== undefined) {
-    parts.push(zSentence(a.z, a.rarity, `ordinary ${game.timeClass ? `${game.timeClass} ` : ""}players rated ${me.rating}`));
+    parts.push(fryer(a.z), zSentence(a.z, a.rarity, `ordinary ${game.timeClass ? `${game.timeClass} ` : ""}players rated ${me.rating}`));
     parts.push(statsTable(rows, ["This game", `Typical at ${me.rating}`, a.expected && a.expected.positions
       ? `What a typical ${game.timeClass || ""} player rated ${me.rating} would score on these same moves, in these positions, ± one standard deviation`
-      : `For ${game.timeClass || "this time control"} games at this rating, ± one standard deviation`], { codes: true }));
+      : `For ${game.timeClass || "this time control"} games at this rating, ± one standard deviation`]));
   } else if (a.totals && a.totals.n && rows.length) {
-    parts.push(statsTable(rows, ["This game"], { codes: true, compare: false }));
+    parts.push(statsTable(rows, ["This game"], { compare: false }));
   }
   const notes = [
     ...a.patterns.map((p) => el("li", { className: "pattern" },
@@ -400,6 +402,9 @@ function movesOf(row) {
   if (!row.anom) row.anom = anomalies(stats, row.assess);
   const counted = new Set(telling(stats, color));
   return stats.filter((s) => s.color === color).map((s) => ({
+    grade: gradeOf(s),
+    gradeWhy: gradeWhy(s),
+    gradeRow: gradeOf(s) ? [gradeText(gradeOf(s)), gradeOf(s) === "best" ? "the engine's first choice" : `${Math.round(s.winLoss)} points of winning chance lost`] : null,
     ply: s.ply,
     moveNumber: s.moveNumber,
     label: color === "w" ? `${s.moveNumber}.` : `${s.moveNumber}…`,
@@ -428,6 +433,9 @@ function kindTags(m) {
   return tags;
 }
 
+const gradeText = (g) => (GRADE[g].mark ? `${GRADE[g].mark} ${GRADE[g].word}` : GRADE[g].word);
+const gradeTag = (m) => (m.grade ? gradeLabel(m.grade, m.gradeWhy) : "");
+
 const keyItem = (mark, text) => el("li", {}, mark, text);
 const sq = (cls) => el("span", { className: `sq ${cls}`, "aria-hidden": "true" });
 const dot = (kind) => el("span", { className: `dot ${kind}`, "aria-hidden": "true", textContent: "●" }); // the chart's round marks, as a glyph
@@ -441,11 +449,15 @@ function lossPart(row, moves) {
   const shift = win ? { from: moves.findIndex((m) => m.ply === win.fromPly), to: moves.findIndex((m) => m.ply === win.toPly), moveNumber: win.fromMove } : null;
   const only = moves.filter((m) => m.kinds.includes("only"));
 
-  $("lossHelp").textContent = `One column per move by ${me.name}. Only the brighter grey columns, the telling moves, count toward the numbers above.`
+  $("lossHelp").textContent = `One column per move by ${me.name}. Only the telling moves count toward the numbers above: the brighter grey columns, and any red or yellow ones the table view lists as counted.`
     + (refs.length ? ` Dashed lines: ${me.name}'s average over telling moves in this game, and what's typical at ${me.rating}.` : "");
+  const counts = gradeCounts(row.stats, color);
+  $("lossGrades").replaceChildren(...gradeCountItems(counts));
   $("lossLegend").replaceChildren(
     keyItem(sq("c-counted"), "Counted (telling move)"),
     keyItem(sq("c-context"), "Not counted: moves 1–12, book, forced, or already decided"),
+    ...(counts.blunder + counts.mistake ? [keyItem(sq("c-mistake"), "Mistake or blunder")] : []),
+    ...(counts.inaccuracy ? [keyItem(sq("c-inacc"), "Inaccuracy")] : []),
     ...(only.length ? [keyItem(sq("c-only"), `Only move (${only.length}): square filled if found`)] : []),
     ...(shift ? [keyItem(el("span", { className: "band", "aria-hidden": "true" }), "SHIFT: sudden lasting improvement")] : []),
     ...(refs.length ? [keyItem(el("span", { className: "dash", "aria-hidden": "true" }), "Typical / this game")] : []));
@@ -465,9 +477,9 @@ function lossPart(row, moves) {
       .map(([h, c]) => el("th", { className: c || "", textContent: h })))),
     el("tbody", {}, ...moves.map((m) => el("tr", { className: [m.counted ? "" : "off", m.kinds[0] ? `k-${m.kinds[0]}` : ""].filter(Boolean).join(" ") },
       el("td", { className: "n", textContent: m.label }),
-      el("td", { className: "mv", textContent: m.san }),
+      el("td", { className: "mv" }, m.san, gradeTag(m)),
       el("td", { textContent: m.best || "" }),
-      el("td", { className: "num lost", textContent: m.loss === null || m.loss === undefined ? "" : String(Math.round(m.loss)) }),
+      el("td", { className: `num lost${m.grade && m.grade !== "best" ? ` gr-${m.grade}` : ""}`, textContent: m.loss === null || m.loss === undefined ? "" : String(Math.round(m.loss)) }),
       el("td", { className: `why${m.counted ? " yes" : ""}`, textContent: m.counted ? "yes" : `no: ${m.why}` }),
       el("td", { className: `num t${m.first ? " first" : ""}`, textContent: m.spent === null || m.spent === undefined ? "" : fmtSecs(m.spent),
         title: m.first ? "The first move: left out of every time measure" : "" }),

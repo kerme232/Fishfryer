@@ -71,12 +71,11 @@ export function chance(p) {
   return p <= 0.001 ? "under 1 in 1,000" : `about 1 in ${Math.round(1 / p)}`;
 }
 
-// A key-value list. Each row is [label, value, title, code]. title is the hover text; the
-// optional code is the Replay Theater's name for the number, shown after the plain words.
+// A key-value list. Each row is [label, value, title]; title is the hover text.
 export function kvList(rows, className = "kv") {
   const dl = el("dl", { className });
-  for (const [label, value, title = "", code = ""] of rows) {
-    dl.append(el("dt", { title }, label, code ? el("span", { className: "code", textContent: code }) : ""), el("dd", { textContent: value, title }));
+  for (const [label, value, title = ""] of rows) {
+    dl.append(el("dt", { title, textContent: label }), el("dd", { textContent: value, title }));
   }
   return dl;
 }
@@ -93,19 +92,37 @@ export function lockReason(l) {
 // moves" becomes "No telling moves".
 export const noteText = (note) => String(note).replace(/^Only 0 telling moves\b/, "No telling moves");
 
-// "Combined score +2.4 SD: about 1 in 120 ordinary rapid players rated 1180 score this high or
-// higher in a game." who: "ordinary rapid players rated 1180"; over: "in a game" or "over this
-// many games".
+// The plain sentence first, then the number behind it: "About 1 in 120 ordinary rapid players
+// rated 1180 play this close to the engine, or closer, in a game. Combined score +2.4 SD;
+// unusual starts at +2, very unusual at +3." who: "ordinary rapid players rated 1180"; over:
+// "in a game" or "over this many games".
 export function zSentence(z, rarity, who, over = "in a game") {
   const r = rarityText(rarity);
-  const how = r === "common" ? `more than half of ${who} score this high or higher ${over}`
-    : `${/^under/.test(r) ? r : `about ${r}`} ${who} score this high or higher ${over}`;
+  const many = r === "common" ? "More than half of" : /^under/.test(r) ? `Under${r.slice(5)}` : `About ${r}`;
   return el("p", { className: "vsum" },
-    "Combined score ", el("b", { className: "num", textContent: `${zText(z)} SD` }), `: ${how}. Unusual starts at +2, very unusual at +3.`);
+    `${many} ${who} play this close to the engine, or closer, ${over}. Combined score `,
+    el("b", { className: "num", textContent: `${zText(z)} SD` }), "; unusual starts at +2, very unusual at +3.");
 }
 
-// Levels in words for the house pages: the Replay Theater's square tag, then the rest of the
-// phrase, e.g. [UNUSUAL] for this rating, [TOO FEW] telling moves, [NOT JUDGED] titled player.
+// The fryer thermometer: the combined score on a scale from -2 to +5 SD, in three zones
+// (typical below +2, unusual from +2, very unusual from +3), with a pin at the score. It
+// draws the number zSentence gives in words; it says nothing the sentence doesn't.
+export const FRYER = { min: -2, max: 5, unusual: 2, very: 3 };
+export const fryerAt = (z) => (Math.min(FRYER.max, Math.max(FRYER.min, z)) - FRYER.min) / (FRYER.max - FRYER.min);
+export function fryer(z) {
+  const pct = (v) => `${(fryerAt(v) * 100).toFixed(2)}%`;
+  const pin = el("span", { className: "pin", style: `left: ${pct(z)}` }, el("b", { className: "num", textContent: zText(z) }));
+  return el("div", { className: "fryer", role: "img", "aria-label": `Combined score ${zText(z)} SD, on a scale where typical is below +2, unusual from +2 and very unusual from +3` },
+    el("div", { className: "track", style: `grid-template-columns: ${FRYER.unusual - FRYER.min}fr ${FRYER.very - FRYER.unusual}fr ${FRYER.max - FRYER.very}fr` },
+      el("span", { className: "zone typical" }), el("span", { className: "zone unusual" }), el("span", { className: "zone very" }), pin),
+    el("div", { className: "ticks", "aria-hidden": "true" },
+      el("span", { style: `left: ${pct((FRYER.min + FRYER.unusual) / 2)}`, textContent: "typical" }),
+      el("span", { style: `left: ${pct(FRYER.unusual)}`, textContent: "+2 unusual" }),
+      el("span", { style: `left: ${pct(FRYER.very)}`, textContent: "+3 very unusual" })));
+}
+
+// Levels in words for the house pages: the Replay Theater's tag, then the rest of the
+// phrase, e.g. [Unusual] for this rating, [Too few] telling moves, [Not judged] titled player.
 // Each entry is [tag word, the rest]. Joined, they read exactly like LEVELS (forensics/score.js),
 // and that's also the element's textContent. The colon after NOT JUDGED is for screen readers.
 export const LEVEL_WORDS = {
@@ -151,10 +168,11 @@ export function notCountedWhy(s) {
   return "";
 }
 
-// The comparison with the rating, one row per signal (forensics/score.js signalsOf), each with
-// its Replay Theater code next to the plain words. Every page writes typical values the same
-// way: "81 ± 17", "35% ± 17", with the unit on the value and ± one standard deviation in the
-// same unit. The column head says "Typical", so the values don't repeat it.
+// The comparison with the rating, one row per signal (forensics/score.js signalsOf), in plain
+// words; code is the Replay Theater's name for it, which the tooltip gives. Every page writes
+// typical values the same way: "81 ± 17", "35% ± 17", with the unit on the value and ± one
+// standard deviation in the same unit. The column head says "Typical", so the values don't
+// repeat it.
 const pm = (sd, scale = 1) => (sd === null || sd === undefined ? "" : ` ± ${Math.round(sd * scale)}`);
 export const SIGNALS = {
   loss: {
@@ -182,7 +200,7 @@ export const SIGNALS = {
     label: "Only moves found",
     code: "ONLY-MOVES",
     title: "Positions where only one move kept the balance, and it wasn't an obvious one (out of check, or a recapture): how many the player found. ONLY-MOVES in the Replay Theater.",
-    value: (s) => `${s.found} of ${s.faced} · ${fmtPct(s.value)}`,
+    value: (s) => `${s.found} of ${s.faced} (${fmtPct(s.value)})`,
     typical: (s) => `${fmtPct(s.expected)}${pm(s.sd, 100)}`,
   },
   clock: {
@@ -239,9 +257,8 @@ export function statRows(a) {
 
 // rows: from statRows (or signals, read the way statRows reads them).
 // heads: [this column, typical column, its title].
-// codes: show each row's Replay Theater code after its plain words.
 // compare: false for a player who isn't compared with the rating (own numbers only).
-export function statsTable(rows, [thisHead, typicalHead, typicalTitle], { codes = false, compare = true } = {}) {
+export function statsTable(rows, [thisHead, typicalHead, typicalTitle], { compare = true } = {}) {
   const heads = [el("th", {}), el("th", { textContent: thisHead })];
   if (compare) {
     heads.push(el("th", { textContent: typicalHead, title: typicalTitle }),
@@ -251,9 +268,7 @@ export function statsTable(rows, [thisHead, typicalHead, typicalTitle], { codes 
     el("thead", {}, el("tr", {}, ...heads)),
     el("tbody", {}, ...rows.map((r) => {
       const hi = compare && r.z !== null && r.z !== undefined && r.z >= 2;
-      const label = codes
-        ? el("td", { title: r.title }, el("span", { className: "lbl", textContent: r.label }), el("span", { className: "code", textContent: r.code }))
-        : el("td", { textContent: r.label, title: r.title });
+      const label = el("td", { textContent: r.label, title: r.title });
       // The value sits alone in .v so it reads on its own, with any words below it.
       const value = r.note
         ? el("td", { className: hi ? "hi" : "", title: r.noteTitle || "" }, el("span", { className: "v", textContent: r.value }), el("span", { className: "vnote", textContent: r.note }))

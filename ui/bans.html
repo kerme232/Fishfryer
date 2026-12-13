@@ -15,10 +15,10 @@
   <header class="topbar">
     <img src="../icons/icon32.png" alt="" width="18" height="18">
     <div class="title">
-      <span class="brand">FishFryer</span><span class="slash">/</span><h1>Ban tracker</h1>
+      <span class="brand">Fish<span class="fryer">Fryer</span></span><span class="slash">/</span><h1>Ban tracker</h1>
       <span class="sub">Which opponents chess.com has since closed for fair-play violations.</span>
     </div>
-    <span id="state" class="stag" title="Whether a live game is on screen, and what the page is doing">CHECKING…</span>
+    <span id="state" class="stag" title="Whether a live game is on screen, and what the page is doing">Checking…</span>
   </header>
 
   <main class="page">
@@ -39,7 +39,7 @@
         </select>
       </label>
       <label class="check cell"><input type="checkbox" id="rated" checked> Rated games only</label>
-      <button id="scan" type="submit" title="Read this player's finished games in the period, then look up each opponent's account on chess.com">Check opponents</button>
+      <button id="scan" class="primary" type="submit" title="Read this player's finished games in the period, then look up each opponent's account on chess.com">Check opponents</button>
       <button id="stop" type="button" hidden>Stop</button>
     </form>
 
@@ -55,7 +55,7 @@
     <p id="announce" class="sr" aria-live="polite"></p>
 
     <section id="intro" class="empty">
-      <span class="what">NO CHECK YET</span>
+      <span class="what">No check yet</span>
       <span class="say">Type a chess.com username and press Check opponents. FishFryer reads that player's finished games in the period,
       then looks up each opponent's account on chess.com, one request at a time. Later checks reuse what was read.</span>
     </section>
@@ -108,6 +108,7 @@
       Account statuses are read again after 12 hours (open accounts) or 7 days (closed ones).
       FishFryer shows what chess.com publishes; it doesn't judge anyone.
       Finished games only: FishFryer locks itself while a live game is on screen.
+      FishFryer is not made by chess.com and isn't connected with it.
     </footer>
   </main>
 </body>

@@ -6,15 +6,17 @@
 const NS = "http://www.w3.org/2000/svg";
 // SVG attributes can't read CSS variables, so we copy the colours from ui/tokens.css here.
 const COLOR = {
-  counted: "#a1a1aa", // --dim: telling moves, the main view, so a step brighter than in the Theater's track
-  context: "#52525b", // --off: moves that don't count; the table view and the tooltip say why
+  counted: "#cfc8c0", // --dim: telling moves, the main view, so a step brighter than in the Theater's track
+  context: "#6b645e", // --off: moves that don't count; the table view and the tooltip say why
   only: "#e76624", // --only: only one move kept the balance
   shift: "#00a888", // --shift: a sudden lasting improvement
-  freeze: "#338ced", // --freeze: a long think
-  grid: "#27272a", // --rule
-  axis: "#3f3f46", // --edge
-  ink: "#e4e4e7", // --text
-  halo: "#121214", // --canvas: under a line so it reads over the columns
+  freeze: "#9d7cf0", // --freeze: a long think
+  mistake: "#f45a4f", // --mistake-fill: mistakes and blunders
+  inacc: "#fbb315", // --inacc-fill: inaccuracies
+  grid: "#3d3936", // --rule
+  axis: "#4f4a45", // --edge
+  ink: "#f7f3ee", // --text
+  halo: "#282624", // --canvas: under a line so it reads over the columns
 };
 
 function svgEl(tag, attrs = {}, text = "") {
@@ -109,13 +111,13 @@ function responsive(container, draw) {
   redraw();
 }
 
-// Describes a move for the tooltip, such as "only move, found" or "SHIFT".
+// Describes a move for the tooltip, such as "only move, found" or "shift".
 function kindWords(mv) {
   const words = [];
   if ((mv.kinds || []).includes("only")) words.push(mv.found ? "only move, found" : "only move, missed");
-  if ((mv.kinds || []).includes("freeze")) words.push("FREEZE");
-  if ((mv.kinds || []).includes("shift")) words.push("SHIFT");
-  return words.join(" · ");
+  if ((mv.kinds || []).includes("freeze")) words.push("freeze");
+  if ((mv.kinds || []).includes("shift")) words.push("shift");
+  return words.join(", ");
 }
 
 // ---- centipawns lost, move by move ----------------------------------------------------------
@@ -157,16 +159,17 @@ export function lossChart(container, { moves, refs = [], shift = null, cap = 300
       const x1 = m.left + band * (shift.to + 1);
       svg.append(svgEl("rect", { class: "band", x: x0, y: m.top, width: x1 - x0, height: ph, fill: COLOR.shift, "fill-opacity": 0.12 }));
       svg.append(svgEl("line", { x1: crisp(x0), x2: crisp(x0), y1: m.top - 4, y2: y(0), stroke: COLOR.shift, "stroke-width": 1, "stroke-dasharray": "3 3" }));
-      svg.append(svgEl("text", { x: x0 + 4, y: m.top + 9, class: "axis-note", fill: COLOR.shift }, `SHIFT from move ${shift.moveNumber}`));
+      svg.append(svgEl("text", { x: x0 + 4, y: m.top + 9, class: "axis-note", fill: COLOR.shift }, `Shift from move ${shift.moveNumber}`));
     }
 
-    // One square-cornered column per move, coloured as in the Theater's track. Priority: only,
-    // shift, counted, not counted.
+    // One square-cornered column per move, coloured as in the Theater's track. Priority: a
+    // mistake or blunder (red), an inaccuracy (yellow), only, shift, counted, not counted.
     const marks = [];
     moves.forEach((mv, i) => {
       const x = m.left + band * i + (band - barW) / 2;
       const kinds = mv.kinds || [];
-      const fill = kinds.includes("only") ? COLOR.only : kinds.includes("shift") ? COLOR.shift : mv.counted ? COLOR.counted : COLOR.context;
+      const fill = mv.grade === "mistake" || mv.grade === "blunder" ? COLOR.mistake : mv.grade === "inaccuracy" ? COLOR.inacc
+        : kinds.includes("only") ? COLOR.only : kinds.includes("shift") ? COLOR.shift : mv.counted ? COLOR.counted : COLOR.context;
       let node;
       if (mv.loss === null) node = svgEl("g");
       else if (mv.loss <= 0.5) node = svgEl("rect", { x, y: y(0) - 2, width: barW, height: 2 });
@@ -183,6 +186,7 @@ export function lossChart(container, { moves, refs = [], shift = null, cap = 300
         y: mv.loss === null ? y(0) : y(mv.loss),
         node,
         rows: [[`${mv.label} ${mv.san}`, kindWords(mv)], [loss, mv.counted ? "counted" : `not counted: ${mv.why}`],
+          ...(mv.gradeRow ? [mv.gradeRow] : []),
           ...(mv.best && mv.best !== mv.san ? [[mv.best, "engine's best"]] : []),
           ...(mv.spent !== null && mv.spent !== undefined ? [[`${mv.spent.toFixed(1)} s`, "time"]] : [])],
       });
@@ -236,7 +240,7 @@ export function timeChart(container, { rows, title, freezeAt = null, empty = "No
       svg.append(svgEl("line", { x1: crisp(x(t)), x2: crisp(x(t)), y1: m.top, y2: height - m.bottom, stroke: COLOR.grid, "stroke-width": 1 }));
       svg.append(svgEl("text", { x: x(t), y: height - m.bottom + 14, "text-anchor": "middle", class: "tick" }, t >= 60 ? `${t / 60} min` : `${t} s`));
     }
-    svg.append(svgEl("text", { x: m.left + pw, y: height - 2, "text-anchor": "end", class: "axis" }, "seconds per move · log scale"));
+    svg.append(svgEl("text", { x: m.left + pw, y: height - 2, "text-anchor": "end", class: "axis" }, "seconds per move (log scale)"));
     const freezes = rows.some((r) => r.moves.some((mv) => mv.freeze));
     if (freezes && freezeAt) {
       svg.append(svgEl("line", { x1: crisp(x(freezeAt)), x2: crisp(x(freezeAt)), y1: m.top, y2: height - m.bottom, stroke: COLOR.freeze, "stroke-opacity": 0.6, "stroke-width": 1, "stroke-dasharray": "3 3" }));
@@ -251,7 +255,7 @@ export function timeChart(container, { rows, title, freezeAt = null, empty = "No
       const med = times.length ? (times.length % 2 ? times[times.length >> 1] : (times[times.length / 2 - 1] + times[times.length / 2]) / 2) : null;
       svg.append(svgEl("text", { x: 0, y: cy - 3, class: "row-label" }, row.label));
       svg.append(svgEl("text", { x: 0, y: cy + 12, class: "tick" },
-        times.length ? `${times.length} move${times.length === 1 ? "" : "s"} · median ${med >= 10 ? Math.round(med) : med.toFixed(1)} s` : "no moves of this kind"));
+        times.length ? `${times.length} move${times.length === 1 ? "" : "s"}, median ${med >= 10 ? Math.round(med) : med.toFixed(1)} s` : "no moves of this kind"));
       row.moves.forEach((mv, i) => {
         const cx = x(mv.spent);
         const cyj = cy + JITTER[i % JITTER.length];

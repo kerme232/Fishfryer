@@ -15,16 +15,16 @@
   <header class="topbar">
     <img src="../icons/icon32.png" alt="" width="18" height="18">
     <div class="title">
-      <span class="brand">FishFryer</span><span class="slash">/</span><h1>Player overview</h1>
+      <span class="brand">Fish<span class="fryer">Fryer</span></span><span class="slash">/</span><h1>Player overview</h1>
       <span class="sub">Every game analysed on this computer for one player, compared with their rating.</span>
     </div>
-    <span id="lockTag" class="stag" role="status" title="Whether a live game is on screen">CHECKING…</span>
+    <span id="lockTag" class="stag" role="status" title="Whether a live game is on screen">Checking…</span>
   </header>
 
   <!-- While a live game is on screen, this box hides the overview until the game is over. -->
   <div id="lock" class="lock" role="alert" hidden>
     <div class="lockbox">
-      <div id="lockHead" class="lockhead">LOCKED • LIVE GAME ON SCREEN</div>
+      <div id="lockHead" class="lockhead">Locked: a live game is on screen</div>
       <p id="lockText"></p>
       <p id="lockMore">Nothing is shown while a game is being played, and nothing is running. The overview comes back once the game is over.</p>
     </div>
@@ -99,6 +99,7 @@
             <div class="inset chartblock">
               <h3>Centipawns lost, move by move</h3>
               <p id="lossHelp" class="note"></p>
+              <p id="lossGrades" class="grades" title="This player's moves in this game, graded by how much winning chance each gave away: 5 points out of 100 or more is an inaccuracy, 10 a mistake, 15 a blunder. Forced moves aren't graded. The grades don't change the level."></p>
               <ul id="lossLegend" class="chartkey"></ul>
               <div id="lossChart"></div>
             </div>
@@ -132,7 +133,7 @@
 
         <footer class="pagefoot">
           Reads only analyses saved on this computer, plus the player's account status from chess.com's public API.
-          Hidden whenever a live game is on screen.
+          Hidden whenever a live game is on screen. FishFryer is not made by chess.com and isn't connected with it.
         </footer>
       </main>
     </div>

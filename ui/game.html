@@ -15,7 +15,7 @@
   <!-- Shown when a live game is on screen: the engine is killed and this box covers the page. -->
   <div id="lock" class="lock" role="alert" hidden>
     <div class="lockbox">
-      <div id="lockHead" class="lockhead">LOCKED • LIVE GAME ON SCREEN</div>
+      <div id="lockHead" class="lockhead">Locked: a live game is on screen</div>
       <p id="lockText"></p>
       <p id="lockMore">Nothing is running: the engine is off. This page comes back as you left it once the game is over.</p>
     </div>
@@ -25,10 +25,10 @@
     <header class="topbar">
       <img src="../icons/icon32.png" alt="" width="18" height="18">
       <div class="title">
-        <span class="brand">FishFryer</span><span class="slash">/</span><h1>Game analysis</h1>
+        <span class="brand">Fish<span class="fryer">Fryer</span></span><span class="slash">/</span><h1>Game analysis</h1>
         <span class="sub">Stockfish on finished chess.com games, move by move, for both players.</span>
       </div>
-      <span id="engineState" class="stag" title="Whether the engine is running in this tab">CHECKING…</span>
+      <span id="engineState" class="stag" title="Whether the engine is running in this tab">Checking…</span>
     </header>
 
     <div class="shell">
@@ -49,7 +49,7 @@
         <p id="error" class="err" role="alert" hidden></p>
 
         <div id="empty" class="empty grow">
-          <span class="what">NO GAME LOADED</span>
+          <span class="what">No game loaded</span>
           <span id="emptyText">Type a chess.com username and press Show games, then pick one of their finished games.</span>
           FishFryer runs Stockfish on it, move by move, for both players, in this tab.
         </div>
@@ -105,6 +105,10 @@
             <div class="sechead">
               <h2 id="movesHead">Moves</h2>
               <span class="meta legend">
+                <span class="gl gr-best" title="The engine's first choice"><span class="gb gr-best" aria-hidden="true"></span><span class="gw">Best</span></span>
+                <span class="gl gr-inaccuracy" title="Gave away 5 points or more of winning chance out of 100"><span class="gb gr-inaccuracy" aria-hidden="true">?!</span><span class="gw">Inaccuracy</span></span>
+                <span class="gl gr-mistake" title="Gave away 10 points or more of winning chance out of 100"><span class="gb gr-mistake" aria-hidden="true">?</span><span class="gw">Mistake</span></span>
+                <span class="gl gr-blunder" title="Gave away 15 points or more of winning chance out of 100"><span class="gb gr-blunder" aria-hidden="true">??</span><span class="gw">Blunder</span></span>
                 <span title="Only one move kept the balance, and it wasn't an obvious one (found or missed)"><span class="sw only"></span>Only move</span>
                 <span title="A think of 45 s or more that was also at least 4 times the player's usual time"><span class="sw freeze"></span>Freeze</span>
                 <span title="A sudden lasting improvement: the moves after it"><span class="sw shift"></span>Shift</span>
@@ -133,6 +137,7 @@
         <footer class="pagefoot">
           Finished games only, read from chess.com's public API. The engine runs in this tab and
           is switched off whenever a live game is on screen. Engine: Stockfish 19, full size (GPL-3.0).
+          FishFryer is not made by chess.com and isn't connected with it.
         </footer>
       </main>
     </div>

@@ -17,7 +17,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
     await putAnalysis(rec);
   }, syntheticGame());
 
-  const ply = async () => Number(((await page.textContent("#plyText")).match(/PLY (\d+)/) || [])[1]);
+  const ply = async () => Number(((await page.textContent("#plyText")).match(/Ply (\d+)/) || [])[1]);
   const readout = () => page.textContent("#readout");
   const bottomSquare = () => page.$eval("#board .sq:last-child", (e) => e.dataset.sq);
 
@@ -42,26 +42,26 @@ export default async function theater({ context, ext, check, until, sleep, shots
       const cs = getComputedStyle(e);
       const name = `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}`;
       const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius].map(parseFloat);
-      if (radii.some((r) => r > 3)) bad.push(`${name} radius ${radii.join("/")}`);
+      if (radii.some((r) => r > 8) && !e.classList.contains("gb")) bad.push(`${name} radius ${radii.join("/")}`); // the move-grade discs are round
       if (cs.boxShadow !== "none") bad.push(`${name} shadow`);
       if (/gradient/.test(cs.backgroundImage)) bad.push(`${name} gradient`);
     }
     return bad;
   });
-  check("no corner over 3px, no shadows, no gradients", offences.length === 0, offences.slice(0, 5).join("; "));
+  check("no corner over 8px, no shadows, no gradients", offences.length === 0, offences.slice(0, 5).join("; "));
   const faint = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--faint").trim());
-  check("labels in a grey that passes 4.5:1 (--faint #8a8a93, shared with every screen)", faint === "#8a8a93", faint);
+  check("labels in a grey that passes 4.5:1 (--faint #aea59c, shared with every screen)", faint === "#aea59c", faint);
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready;
-    const loaded = [...document.fonts].some((f) => f.family.replace(/"/g, "") === "JetBrains Mono" && f.status === "loaded");
+    const typewriter = [...document.querySelectorAll("*")].filter((e) => /mono/i.test(getComputedStyle(e).fontFamily)).map((e) => e.tagName + (e.id ? `#${e.id}` : ""));
     const sel = ["#plyText", ".pclock", ".mv", ".metrics dd", "#readout", ".g .tc"];
     const wrong = sel.filter((s) => {
       const cs = getComputedStyle(document.querySelector(s));
-      return !(cs.fontFamily.includes("JetBrains Mono") && cs.fontVariantNumeric.includes("tabular-nums"));
+      return !cs.fontVariantNumeric.includes("tabular-nums");
     });
-    return { loaded, wrong };
+    return { typewriter: typewriter.slice(0, 5), wrong };
   });
-  check("numbers in JetBrains Mono with tabular figures (bundled, loaded)", fonts.loaded && !fonts.wrong.length, JSON.stringify(fonts));
+  check("no monospaced font; numbers with even-width digits", !fonts.typewriter.length && !fonts.wrong.length, JSON.stringify(fonts));
 
   // ---- board and player bars ----
   check("starting position: 64 squares, 32 pieces", (await page.$$("#board .sq")).length === 64 && (await page.$$("#board img")).length === 32);
@@ -77,7 +77,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
     const g = (id) => svg.querySelector(`g.track.${id}`);
     const center = (r) => Number(r.getAttribute("x")) + Number(r.getAttribute("width")) / 2;
     const onlyMarks = [...g("cpl").querySelectorAll('rect[y="3"]:not(.key)')].filter((r) => r.getAttribute("fill") === "#e76624").map(center);
-    const freezeBars = [...g("clock").querySelectorAll("rect:not(.key)")].filter((r) => r.getAttribute("fill") === "#338ced").map(center);
+    const freezeBars = [...g("clock").querySelectorAll("rect:not(.key)")].filter((r) => r.getAttribute("fill") === "#9d7cf0").map(center);
     return {
       tracks: [...svg.querySelectorAll("g.track")].map((t) => t.getAttribute("class").replace("track ", "")),
       evalArea: g("eval").querySelectorAll("path").length,
@@ -88,7 +88,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
     };
   });
   check("three tracks: eval, CPL, clock", tracks.tracks.join() === "eval,cpl,clock" && tracks.evalArea >= 2, JSON.stringify(tracks));
-  check("each track's key sits beside it", tracks.keys.join() === "ONLY,SHIFT,FREEZE,3–8s RUN", tracks.keys.join());
+  check("each track's key sits beside it", tracks.keys.join() === "Mistake,Inaccuracy,Only,Shift,Freeze,3–8 s run", tracks.keys.join());
   check("CPL track marks the two only moves", tracks.onlyMarks.length === 2, JSON.stringify(tracks.onlyMarks));
   check("clock track marks the freeze and the 3–8 s runs (the freeze splits White's)", tracks.freezeBars.length === 1 && tracks.plateaus === 3, JSON.stringify(tracks));
   const [x13, x17] = tracks.onlyMarks;
@@ -99,38 +99,52 @@ export default async function theater({ context, ext, check, until, sleep, shots
   await page.click("#next");
   check("next move: 1. f4", (await ply()) === 1 && /1\. f4/.test(await readout()), await readout());
   check("…its squares marked", (await page.$$eval("#board .sq.last", (els) => els.map((e) => e.dataset.sq).sort().join())) === "f2,f4");
-  check("…and the engine's view as text", /EVAL/.test(await readout()) && /BEST/.test(await readout()));
+  check("…and the engine's view as text", /Eval/.test(await readout()) && /Best/.test(await readout()));
   await page.keyboard.press("ArrowRight");
   check("→ steps forward", (await ply()) === 2);
   await page.keyboard.press("ArrowLeft");
   check("← steps back", (await ply()) === 1);
   await page.keyboard.press("Shift+ArrowRight");
-  check("⇧→ jumps to the next anomaly: the freeze", (await ply()) === ANOMALY_PLIES.freeze && /FREEZE/.test(await readout()), `${await ply()} ${await readout()}`);
+  check("⇧→ jumps to the next anomaly: the freeze", (await ply()) === ANOMALY_PLIES.freeze && /Freeze/.test(await readout()), `${await ply()} ${await readout()}`);
   await page.keyboard.press("Shift+ArrowRight");
   const r13 = await readout();
-  check("…then the only move found", (await ply()) === ANOMALY_PLIES.onlyFound && /ONLY FOUND/.test(r13) && /Δ1→2 320/.test(r13) && /TIME 4\.0s/.test(r13), r13);
+  check("…then the only move found", (await ply()) === ANOMALY_PLIES.onlyFound && /Only move found/.test(r13) && /Δ1→2 320/.test(r13) && /Time 4\.0s/.test(r13), r13);
   await page.keyboard.press("Shift+ArrowRight");
-  check("…then the only move missed", (await ply()) === ANOMALY_PLIES.onlyMissed && /ONLY MISSED/.test(await readout()));
+  check("…then the only move missed", (await ply()) === ANOMALY_PLIES.onlyMissed && /Only move missed/.test(await readout()));
   await page.keyboard.press("Shift+ArrowRight");
   check("…and stays at the last one", (await ply()) === ANOMALY_PLIES.onlyMissed);
+  if (shots) { // the missed only move, with its grade on the board once the piece has landed
+    await sleep(700);
+    await page.screenshot({ path: path.join(shots, "theater-missed.png") });
+  }
   await page.keyboard.press("Shift+ArrowLeft");
   check("⇧← jumps back", (await ply()) === ANOMALY_PLIES.onlyFound);
 
   // ---- move table ----
   const marks = await page.$$eval("#pgn .mv[data-ply]", (els) => els.filter((e) => /\bk-/.test(e.className)).map((e) => `${e.dataset.ply}:${e.className.match(/\bk-(\w+)/)[1]}`));
   check("move table: anomalies marked", marks.join() === `${ANOMALY_PLIES.freeze}:freeze,${ANOMALY_PLIES.onlyFound}:only,${ANOMALY_PLIES.onlyMissed}:only`, marks.join());
-  const cell = await page.$eval(`#pgn .mv[data-ply="${ANOMALY_PLIES.onlyFound}"]`, (b) => {
-    const cs = getComputedStyle(b);
-    return { parts: [...b.children].map((c) => c.textContent), bar: `${cs.borderLeftWidth} ${cs.borderLeftColor}`, cur: b.classList.contains("cur") };
-  });
-  check("…with a 2px accent bar", cell.bar === "2px rgb(231, 102, 36)", cell.bar);
+  const cell = await page.$eval(`#pgn .mv[data-ply="${ANOMALY_PLIES.onlyFound}"]`, (b) => ({ parts: [...b.children].map((c) => c.textContent), cur: b.classList.contains("cur") }));
+  // A marked move shows its tint; the current move shows the brighter fill instead (below).
+  const tint = await page.$eval("#pgn .mv.k-only:not(.cur)", (b) => getComputedStyle(b).backgroundColor);
+  check("…in an orange tint", tint === "rgba(231, 102, 36, 0.3)", tint);
   check("each move shows SAN, CPL and time", cell.parts.length === 3 && cell.parts[1] === "0" && cell.parts[2] === "4.0s", JSON.stringify(cell.parts));
   check("the current move is highlighted", cell.cur);
   const curStyle = await page.$eval("#pgn .mv.cur", (b) => {
     const cs = getComputedStyle(b);
     return { bg: cs.backgroundColor, outline: `${cs.outlineStyle} ${cs.outlineWidth}`, san: getComputedStyle(b.querySelector(".san")).color };
   });
-  check("…strongly: brighter fill, an outline and white text", curStyle.bg === "rgb(52, 52, 59)" && curStyle.outline === "solid 1px" && curStyle.san === "rgb(255, 255, 255)", JSON.stringify(curStyle));
+  check("…strongly: brighter fill and white text, no outline", curStyle.bg === "rgb(74, 69, 65)" && /^none/.test(curStyle.outline) && curStyle.san === "rgb(255, 255, 255)", JSON.stringify(curStyle));
+  const onBoard = await page.evaluate(() => {
+    const badges = [...document.querySelectorAll("#board .gb")];
+    const cur = document.querySelector("#pgn .mv.cur .gb");
+    return {
+      n: badges.length,
+      onLast: badges.every((b) => b.closest(".sq").classList.contains("last")),
+      same: !!(badges[0] && cur && badges[0].className === cur.className),
+      label: document.getElementById("board").getAttribute("aria-label"),
+    };
+  });
+  check("the board shows the move's grade on the square it went to, and says it", onBoard.n === 1 && onBoard.onLast && onBoard.same && /, best$/.test(onBoard.label), JSON.stringify(onBoard));
   await page.click('#pgn .mv[data-ply="5"]');
   check("clicking a move goes there", (await ply()) === 5);
 
@@ -152,7 +166,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
   await page.mouse.up();
   check("dragging scrubs in real time", seen.join() === "6,8,10,12", seen.join());
   await page.mouse.move(xOf(ANOMALY_PLIES.freeze), box.y + 30);
-  check("hovering reads out the move under the pointer", /FREEZE/.test(await readout()) && (await page.$eval("#readout", (e) => e.classList.contains("hovering"))));
+  check("hovering reads out the move under the pointer", /Freeze/.test(await readout()) && (await page.$eval("#readout", (e) => e.classList.contains("hovering"))));
   await page.mouse.move(box.x + box.w / 2, box.y - 200);
   check("…and goes back when the pointer leaves", !(await page.$eval("#readout", (e) => e.classList.contains("hovering"))));
 
@@ -170,8 +184,8 @@ export default async function theater({ context, ext, check, until, sleep, shots
     labels: [...document.querySelectorAll("#metrics dt")].map((d) => d.textContent),
     values: [...document.querySelectorAll("#metrics dd")].map((d) => d.textContent),
   }));
-  check("verdict strip: level and headline", /Mover/.test(v.subject) && v.tag === "V.UNUSUAL" && v.text === "WHOLE GAME · 18 TELLING MOVES", JSON.stringify(v));
-  check("…eight metrics, the advanced ones included", v.labels.join() === "CPL,TOP-1,TOP-3,ONLY-MOVES,Z-SCORE,TURNING,CLK ENTROPY,IPR" && v.values[3] === "1/2" && /^[+\u2212]?\d+\.\d$/.test(v.values[4]), JSON.stringify(v));
+  check("verdict strip: level and headline", /Mover/.test(v.subject) && v.tag === "Very unusual" && v.text === "Whole game, 18 telling moves", JSON.stringify(v));
+  check("…eight metrics, the advanced ones included", v.labels.join() === "CPL,TOP-1,TOP-3,Only moves,Z-score,Turning,Clock entropy,IPR" && v.values[3] === "1/2" && /^[+\u2212]?\d+\.\d$/.test(v.values[4]), JSON.stringify(v));
   const words = await page.$eval("#app", (e) => e.textContent);
   check("no verdict words: nothing says cheat, engine use or clean", !/cheat|toggl|clean|engine user|engine correlation/i.test(words));
   await page.click("#reportGuide");
@@ -233,7 +247,7 @@ export default async function theater({ context, ext, check, until, sleep, shots
   await page.click("#play");
   const ended = await until(async () => {
     if (await page.$(".pclock.thinking")) thinking = true;
-    return /END OF LIST/.test(await readout());
+    return /End of the list/.test(await readout());
   }, 70000, 100);
   check("with slowing off it plays straight through to the end of the list", ended && !thinking && (await ply()) === 60 && (await page.textContent("#playText")) === "Play");
 
@@ -256,10 +270,10 @@ export default async function theater({ context, ext, check, until, sleep, shots
     list: document.querySelector("#games .g .tag").textContent,
     pooled: document.getElementById("pooled").textContent,
   }));
-  check("a titled player gets N/A, not a level", na.tag === "N/A TITLED" && na.text === "N/A · TITLED (FM) · NOT JUDGED" && na.list === "N/A TITLED" && /not judged/.test(na.pooled), JSON.stringify(na));
+  check("a titled player isn't judged: no level", na.tag === "Titled" && na.text === "Titled (FM), not judged" && na.list === "Titled" && /not judged/.test(na.pooled), JSON.stringify(na));
   await setTitle(null);
   await reloadMover();
-  check("…and a level again without the title", (await page.textContent("#vTag")) === "V.UNUSUAL");
+  check("…and a level again without the title", (await page.textContent("#vTag")) === "Very unusual");
 
   // ---- killswitch ----
   await page.keyboard.press("Home");
@@ -307,9 +321,9 @@ export default async function theater({ context, ext, check, until, sleep, shots
   const finished = await until(async () => /Latest 3 rapid games: 1 analysed now, 2 already analysed/.test(await page.textContent("#scanStatus")), 400000, 500);
   check("…and finishes once the game is over", finished, await page.textContent("#scanStatus"));
   const freshDone = await page.$eval("#games li:first-child .g", (b) => ({ disabled: b.disabled, tag: b.querySelector(".tag").textContent, opp: b.querySelector(".opp").textContent }));
-  check("the new game gets a level and can be replayed", !freshDone.disabled && /^(TYPICAL|UNUSUAL|V\.UNUSUAL|FEW MOVES)$/.test(freshDone.tag) && /Tester/.test(freshDone.opp), JSON.stringify(freshDone));
+  check("the new game gets a level and can be replayed", !freshDone.disabled && /^(Typical|Unusual|Very unusual|Few moves)$/.test(freshDone.tag) && /Tester/.test(freshDone.opp), JSON.stringify(freshDone));
   const pooled = await page.textContent("#pooled");
-  const pooledN = Number((pooled.match(/ACROSS (\d+) RAPID GAMES?/) || [])[1]);
+  const pooledN = Number((pooled.match(/Across (\d+) rapid games?/) || [])[1]);
   const pooledShort = Number((pooled.match(/\+(\d+) too short/) || [, 0])[1]);
   check("the pooled line counts one time control's games, the short ones apart", pooledN >= 1 && pooledN + pooledShort === 3, pooled);
 

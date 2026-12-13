@@ -119,9 +119,9 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   let counts = null;
   await until(async () => {
     counts = await bans.evaluate(() => [document.getElementById("progress").textContent, document.getElementById("sOpps").textContent]);
-    return /Looking up opponents' accounts · \d+ of \d+/.test(counts[0]);
+    return /Looking up opponents' accounts: \d+ of \d+/.test(counts[0]);
   }, 10000, 50);
-  const lineN = counts && /· (\d+) of (\d+)/.exec(counts[0]);
+  const lineN = counts && /: (\d+) of (\d+)/.exec(counts[0]);
   check("…the progress line and the tile agree", !!lineN && counts[1] === `${lineN[1]} / ${lineN[2]}`, JSON.stringify(counts));
   check("scan resumes and finishes", await until(async () => /^Done\./.test(await bans.textContent("#progress")), 15000), await bans.textContent("#progress"));
   const fair2 = await table("fairTable");
@@ -130,7 +130,7 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   // ---- Stop keeps what was looked up ---------------------------------------------------------
   await bans.evaluate(() => chrome.storage.local.clear());
   await bans.click("#scan");
-  await until(async () => /· [1-9]\d* of \d+ done/.test(await bans.textContent("#progress")), 10000, 50);
+  await until(async () => /: [1-9]\d* of \d+ done/.test(await bans.textContent("#progress")), 10000, 50);
   await bans.click("#stop");
   const stopped = await until(async () => /^Stopped after \d+ of \d+ opponents/.test(await bans.textContent("#progress")), 3000);
   const stopText = await bans.textContent("#progress");
@@ -183,11 +183,11 @@ export default async function killswitchAndBans({ context, api, ext, check, unti
   // ---- popup ------------------------------------------------------------------------------------
   const popup = await context.newPage();
   await popup.goto(ext("popup/popup.html"));
-  check("popup says locked during a live game", await until(async () => (await popup.textContent("#status")) === "LOCKED • LIVE GAME" &&
+  check("popup says locked during a live game", await until(async () => (await popup.textContent("#status")) === "Locked: live game" &&
     /^Locked: a game clock is running/.test(await popup.textContent("#lockText")), 3000), `${await popup.textContent("#status")} | ${await popup.textContent("#lockText")}`);
   check("popup remembers the username", (await popup.inputValue("#user")) === "tester");
   await live.close();
-  check("popup turns ready when the game tab closes", await until(async () => (await popup.textContent("#status")) === "IDLE • READY" && (await popup.isHidden("#lockText")), 4000), await popup.textContent("#status"));
+  check("popup turns ready when the game tab closes", await until(async () => (await popup.textContent("#status")) === "Ready" && (await popup.isHidden("#lockText")), 4000), await popup.textContent("#status"));
   await popup.close();
 
   // ---- unknown player ------------------------------------------------------------------------

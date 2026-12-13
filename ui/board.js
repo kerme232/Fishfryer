@@ -1,6 +1,7 @@
 // A plain board for replaying finished games: pieces, the last move, a king in check, the
-// result at the end, and coordinates. There are no arrows and no marks for moves that weren't
-// played; the engine's choice is only ever shown as text beside the board.
+// result at the end, coordinates, and the grade of the move just played as a round badge on
+// the square it went to. There are no arrows and no marks for moves that weren't played; the
+// engine's choice is only ever shown as text beside the board.
 //
 // Moves slide. show() compares the new position with the old one and pairs each piece that
 // left a square with the nearest piece of the same kind that arrived. The move played is
@@ -136,11 +137,13 @@ export class Board {
   // move: { from, to } of the move that leads here (stepping back: the undone move, reversed).
   // check: "check" or "mate" for the king of the side to move.
   // result: { w: "1", b: "0" } at the end of the game, with a title saying how it ended.
-  show(fen, last = null, { animate = false, move = null, duration = SLIDE_MS, check = null, result = null } = {}) {
+  // badge: { kind, text } for the grade of the move just played (ui/grades.js boardBadge),
+  // shown on last.to once the piece has landed.
+  show(fen, last = null, { animate = false, move = null, duration = SLIDE_MS, check = null, result = null, badge = null } = {}) {
     this.settle();
     this.fen = fen;
     this.last = last;
-    this.extras = { check, result };
+    this.extras = { check, result, badge };
     const next = squaresOf(fen);
     const moving = animate && !stillPlease();
     const { pairs, taken, added } = pairMoves(this.pieces, next, move);
@@ -200,8 +203,13 @@ export class Board {
       cell.classList.toggle("last", !!last && (sq === last.from || sq === last.to));
       cell.classList.toggle("check", !!check && sq === kings[toMove]);
       cell.classList.toggle("mate", check === "mate" && sq === kings[toMove]);
-      const mark = cell.querySelector(".mark");
-      if (mark) mark.remove();
+      for (const old of cell.querySelectorAll(".mark, .gb")) old.remove();
+    }
+    if (badge && last) {
+      const b = Object.assign(document.createElement("span"), { className: `gb gr-${badge.kind}`, textContent: badge.text || "" });
+      b.setAttribute("aria-hidden", "true"); // the board's label names the grade
+      if (moving) b.style.animationDelay = `${Math.round(duration)}ms`;
+      this.cells.get(last.to).append(b);
     }
     if (result) {
       for (const color of ["w", "b"]) {

@@ -37,7 +37,7 @@ export default async function board({ context, ext, check, until, sleep, shots, 
   const ghostSquares = () => page.$$eval("#board img.ghost", (els) => els.map((g) => g.closest(".sq").dataset.sq).sort().join());
   const pieces = () => page.$$eval("#board img:not(.ghost)", (els) => els.length);
   const marked = (cls) => page.$$eval(`#board .sq.${cls}`, (els) => els.map((e) => e.dataset.sq).sort().join());
-  const ply = async () => Number(((await page.textContent("#plyText")).match(/PLY (\d+)/) || [])[1]);
+  const ply = async () => Number(((await page.textContent("#plyText")).match(/Ply (\d+)/) || [])[1]);
   // Screenshots of a move in motion. We pause every animation the move starts right away (a
   // busy machine could otherwise finish it before the screenshot), take one at each of
   // `pictures` ([file, ms]), check the board with `during`, then let the animations go.

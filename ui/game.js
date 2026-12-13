@@ -16,9 +16,11 @@ import { bookInfo, load as loadBook } from "../forensics/book.js";
 import { assessPlayer, MIN_MOVES } from "../forensics/score.js";
 import { timing } from "../forensics/timing.js";
 import { anomalies, FREEZE_SECONDS } from "../forensics/moments.js";
+import { gradeOf, gradeWhy, gradeCounts } from "../forensics/quality.js";
+import { gradeLabel, gradeCountItems } from "./grades.js";
 import { knownTitles, lookUp } from "../api/profiles.js";
 import { baselineNote, levelRatesText, basisText } from "./calibration-notes.js";
-import { el, resultFor, tcLabel, tcShort, dayOf, fmtPct, fmtCp, fmtTime, fmtSecs, levelPhrase, pendingPhrase, notCountedWhy, patternText, statRows, statsTable, noteText, lockReason, zSentence } from "./verdict.js";
+import { el, resultFor, tcLabel, tcShort, dayOf, fmtPct, fmtCp, fmtTime, fmtSecs, fryer, levelPhrase, pendingPhrase, notCountedWhy, patternText, statRows, statsTable, noteText, lockReason, zSentence } from "./verdict.js";
 import { Engine, ENGINE_ID } from "../engine/uci.js";
 import { analyseGame, DEPTHS } from "../engine/analyse.js";
 import { analysisKey, getAnalysis, putAnalysis, analysedGame } from "../api/cache.js";
@@ -79,9 +81,9 @@ function gameItem(g, user, current) {
   const me = [g.white, g.black].find((s) => s && lower(s.username) === lower(user));
   const opp = [g.white, g.black].find((s) => s && lower(s.username) !== lower(user)) || g.black;
   const res = resultFor(g, user);
-  const date = [dayOf(g.end_time), me ? (me === g.white ? "white" : "black") : "", g.rated === false ? "unrated" : ""].filter(Boolean).join(" · ");
+  const date = [dayOf(g.end_time), me ? `as ${me === g.white ? "white" : "black"}` : "", g.rated === false ? "unrated" : ""].filter(Boolean).join(", ");
   const button = el("button", { type: "button", className: "g", "aria-current": current ? "true" : "false", title: tcLabel(g) },
-    el("span", { className: `res ${res || ""}`, textContent: res ? RES[res][0] : "·", title: res ? RES[res][1] : "" }),
+    el("span", { className: `res ${res || ""}`, textContent: res ? RES[res][0] : "–", title: res ? RES[res][1] : "" }),
     el("span", { className: "opp" }, opp.username, " ", el("span", { className: "rt", textContent: opp.rating ? String(opp.rating) : "" })),
     el("span", { className: "tc", textContent: tcShort(g) }),
     el("span", { className: "date", textContent: date }));
@@ -243,8 +245,10 @@ async function selectGame(json) {
   $("go").hidden = true;
   nameInto($("whiteName"), game.white);
   nameInto($("blackName"), game.black);
-  const meta = [game.result.replace("1/2-1/2", "½-½"), game.termination, tcLabel(json), dayOf(game.end), game.rated ? "rated" : "unrated"].filter(Boolean);
-  $("meta").textContent = meta.join(" · ");
+  // "0-1: BotF won by checkmate. Rapid 10 min, rated, Nov 14, 2023."
+  const how = [tcLabel(json), game.rated ? "rated" : "unrated", dayOf(game.end)].filter(Boolean).join(", ");
+  const result = [game.result.replace("1/2-1/2", "½-½"), game.termination].filter(Boolean).join(": ");
+  $("meta").textContent = [result, how.charAt(0).toUpperCase() + how.slice(1)].filter(Boolean).map((s) => `${s}.`).join(" ");
   $("gameLink").hidden = !game.url;
   if (game.url) $("gameLink").href = game.url;
   const book = await bookInfo(game).catch(() => NO_BOOK);
@@ -389,16 +393,16 @@ function showProgress() {
   const total = game ? game.plies.length + 1 : 0;
   const done = game ? count(state.positions) : 0;
   if (state.run && engine.running) {
-    engineTag.textContent = `ENGINE ON • ${done}/${total}`;
+    engineTag.textContent = `Analysing ${done}/${total}`;
     engineTag.className = "stag on";
   } else if (lock.lock.pending) {
-    engineTag.textContent = "CHECKING…";
+    engineTag.textContent = "Checking…";
     engineTag.className = "stag";
   } else if (lock.locked) {
     engineTag.textContent = lockTag(lock.lock);
     engineTag.className = "stag locked";
   } else {
-    engineTag.textContent = "IDLE • READY";
+    engineTag.textContent = "Ready";
     engineTag.className = "stag ready";
   }
   if (!game || state.loading) return;
@@ -439,7 +443,7 @@ function cardHead(color, player, title) {
     el("span", { className: "rt", textContent: player.rating ? String(player.rating) : "unrated" }),
     title ? el("span", { className: "tag", textContent: title, title: "chess.com title" }) : "",
     el("span", { className: "grow" }),
-    el("span", { className: "subject", textContent: `${color === "w" ? "White" : "Black"}${tc ? ` · ${tc}` : ""}` }));
+    el("span", { className: "subject", textContent: `${color === "w" ? "White" : "Black"}${tc ? `, ${tc}` : ""}` }));
 }
 
 function headline(phrase, text, { shift = false, title = "" } = {}) {
@@ -454,16 +458,17 @@ function links(player, complete) {
     el("a", { className: "ext", href: `https://www.chess.com/member/${encodeURIComponent(player.name)}`, target: "_blank", rel: "noopener noreferrer", textContent: "chess.com profile" }));
 }
 
-// Rows of [label in plain words, the Replay Theater's code, value, hover text].
+// Rows of [label in plain words, value, hover text]. The Replay Theater's codes (CPL, TOP-1)
+// stay in the Theater; here the words are enough.
 function kv(rows) {
   const dl = el("dl", { className: "kv" });
-  for (const [label, code, value, title] of rows) {
-    dl.append(el("dt", { title: title || "" }, label, code ? el("span", { className: "code", textContent: code }) : ""), el("dd", { textContent: value, title: title || "" }));
+  for (const [label, value, title] of rows) {
+    dl.append(el("dt", { title: title || "", textContent: label }), el("dd", { textContent: value, title: title || "" }));
   }
   return dl;
 }
 
-// "Combined score +2.4 SD: about 1 in 120 ordinary rapid players rated 1180 score this high or higher in a game."
+// "About 1 in 120 ordinary rapid players rated 1180 play this close to the engine, or closer, in a game. Combined score +2.4 SD; …"
 const zLine = (a) => zSentence(a.z, a.rarity, `ordinary ${state.game.timeClass ? `${state.game.timeClass} ` : ""}players rated ${a.player.rating}`);
 
 // Clock numbers: usual time on easy moves, hard only-moves found, and freezes (FREEZE in the
@@ -476,10 +481,10 @@ function clockPart(a, anom, color) {
   let freezes = 0;
   for (const s of a.stats) if (s.color === color && (anom.byPly.get(s.ply) || []).includes("freeze")) freezes++;
   return kv([
-    ["Usual time on easy moves", "", fmtSecs(t.medianEasy), "Median time on moves where several options were about equally good (after move 12, with time in hand)"],
-    ["Hard only-moves found, with time to think", "", t.hard ? `${t.found} of ${t.hard}${t.found ? ` · median ${fmtSecs(t.medianFound)}` : ""}` : "none faced",
+    ["Usual time on easy moves", fmtSecs(t.medianEasy), "Median time on moves where several options were about equally good (after move 12, with time in hand)"],
+    ["Hard only-moves found, with time to think", t.hard ? `${t.found} of ${t.hard}${t.found ? `, median ${fmtSecs(t.medianFound)}` : ""}` : "none faced",
       "Only moves (one move kept the balance, and not an obvious one) played with time in hand: how many were found, and how long they took. Most players slow down for these and miss some."],
-    [`Freezes: ${FREEZE_SECONDS} s or more, 4× the usual`, "FREEZE", String(freezes), `Thinks of ${FREEZE_SECONDS} seconds or more that were also at least 4 times this player's usual time, marked FREEZE in the moves below`],
+    [`Freezes: ${FREEZE_SECONDS} s or more, 4× the usual`, String(freezes), `Thinks of ${FREEZE_SECONDS} seconds or more that were also at least 4 times this player's usual time, marked FREEZE in the moves below`],
   ]);
 }
 
@@ -497,27 +502,28 @@ function verdictCard(target, color, a, anom) {
   const game = state.game;
   const player = a.player;
   const parts = [cardHead(color, player, a.title)];
+  const grades = gradeLine(a.stats, color);
   if (a.z !== null && a.z !== undefined) {
     const win = anom.windows.find((w) => w.color === color);
     if (win) {
       const typTop = win.expTop ?? (a.expected ? a.expected.top : null);
-      parts.push(headline(levelPhrase(a.level, a.z), `Moves ${win.fromMove}–${win.toMove} · TOP-1 ${fmtPct(win.top / win.n)}${typTop !== null ? ` (typ ${fmtPct(typTop)})` : ""}`, {
+      parts.push(headline(levelPhrase(a.level, a.z), `Moves ${win.fromMove}–${win.toMove}: TOP-1 ${fmtPct(win.top / win.n)}${typTop !== null ? ` (typ ${fmtPct(typTop)})` : ""}`, {
         shift: true,
         title: `A sudden lasting improvement from move ${win.fromMove}: ${fmtCp(win.before)} → ${fmtCp(win.after)} cp lost per telling move over ${win.n} moves. TOP-1: how often the engine's first choice was played in that stretch.`,
       }));
     } else {
-      parts.push(headline(levelPhrase(a.level, a.z), `Whole game · ${a.moves} telling moves${a.setAside.length ? " · shift set aside" : ""}`));
+      parts.push(headline(levelPhrase(a.level, a.z), `Whole game, ${a.moves} telling moves${a.setAside.length ? ", shift set aside" : ""}`));
     }
-    parts.push(zLine(a));
+    parts.push(grades, fryer(a.z), zLine(a));
     const rows = statRows(a);
     parts.push(statsTable(rows, ["This game", `Typical at ${player.rating}`, a.expected.positions
       ? `What a typical ${game.timeClass || ""} player rated ${player.rating} would score on these same moves, in these positions, ± one standard deviation`
-      : `For ${game.timeClass || "this time control"} games at this rating, ± one standard deviation`], { codes: true }));
+      : `For ${game.timeClass || "this time control"} games at this rating, ± one standard deviation`]));
     parts.push(el("p", { className: "key", textContent: `+ means more engine-like than typical: less loss, more of the engine's moves.${rows.some((r) => !r.typical) ? " A blank typical value: nothing to compare with (none measured yet, or nothing faced)." : ""}` }));
   } else {
-    parts.push(headline(levelPhrase(a.level), a.level === "not-enough" ? `${a.moves} of ${MIN_MOVES} needed` : `${a.moves} telling moves`));
+    parts.push(headline(levelPhrase(a.level), a.level === "not-enough" ? `${a.moves} of ${MIN_MOVES} needed` : `${a.moves} telling moves`), grades);
     const rows = statRows(a);
-    if (a.totals.n && rows.length) parts.push(statsTable(rows, ["This game"], { codes: true, compare: false }));
+    if (a.totals.n && rows.length) parts.push(statsTable(rows, ["This game"], { compare: false }));
   }
   parts.push(clockPart(a, anom, color), notesPart(a), links(player, true));
   target.setAttribute("aria-label", `${color === "w" ? "White" : "Black"}: ${player.name}`);
@@ -529,13 +535,14 @@ function pendingCard(target, color, player, stats, done, total) {
   const totals = sideTotals(stats, color);
   const parts = [
     cardHead(color, player, ""),
-    headline(pendingPhrase(done ? `${done} of ${total} positions analysed` : "not analysed yet"), `So far · ${totals.moves} telling moves`),
+    headline(pendingPhrase(done ? `${done} of ${total} positions analysed` : "not analysed yet"), `${totals.moves} telling moves so far`),
+    gradeLine(stats, color),
   ];
   if (!totals.moves && stats[0] && stats[0].opening) parts.push(el("p", { className: "vsum", textContent: "Book moves and moves 1–12 never count: counting starts at move 13 at the earliest." }));
   parts.push(kv([
-    ["Telling moves so far", "", String(totals.moves), "After the opening, with a real choice, before the game was decided"],
-    ["Average loss", "CPL", totals.avgLoss == null ? "–" : `${fmtCp(totals.avgLoss)} cp`, "Centipawns lost per telling move so far (100 is about a pawn)"],
-    ["Engine's top move", "TOP-1", fmtPct(totals.topMove), "Share of telling moves so far where the engine's first choice was played"],
+    ["Telling moves so far", String(totals.moves), "After the opening, with a real choice, before the game was decided"],
+    ["Average loss", totals.avgLoss == null ? "–" : `${fmtCp(totals.avgLoss)} cp`, "Centipawns lost per telling move so far (100 is about a pawn)"],
+    ["Engine's top move", fmtPct(totals.topMove), "Share of telling moves so far where the engine's first choice was played"],
   ]));
   parts.push(el("p", { className: "foot", textContent: `Compared with the rating once all ${total} positions are analysed.` }), links(player, false));
   target.setAttribute("aria-label", `${color === "w" ? "White" : "Black"}: ${player.name}`);
@@ -559,8 +566,19 @@ function countedCell(s, why) {
   return el("td", { className: "why yes", textContent: "yes", title: "A telling move: it counts" });
 }
 
+// The player's grades so far, worst first. A grade nobody earned stays grey.
+function gradeLine(stats, color) {
+  return el("p", {
+    className: "grades",
+    title: "Each move graded by how much winning chance it gave away: 5 points out of 100 or more is an inaccuracy, 10 a mistake, 15 a blunder. "
+      + "Forced moves aren't graded. The grades don't change the level.",
+  }, ...gradeCountItems(gradeCounts(stats, color)));
+}
+
 function moveCell(s, kinds, win) {
   const td = el("td", { className: "mv" }, s.san);
+  const g = gradeOf(s);
+  if (g) td.append(gradeLabel(g, gradeWhy(s, g)));
   for (const k of kinds) {
     if (k === "only") {
       td.append(el("span", {
@@ -582,7 +600,7 @@ function moveRow(s, anom) {
   const win = kinds.includes("shift") ? anom.windows.find((w) => w.color === s.color && w.plies.includes(s.ply)) : null;
   const why = notCountedWhy(s);
   const cls = [s.color, s.pending && "pending", s.book && "book", why && "off", kinds[0] && `k-${kinds[0]}`].filter(Boolean).join(" ");
-  const lossClass = s.loss == null ? "" : s.loss >= 300 ? "bad" : s.loss >= 100 ? "meh" : "";
+  const g = gradeOf(s);
   const rank = s.pending ? "" : s.rank ? String(s.rank) : s.bestSan ? ">3" : "–";
   return el("tr", { className: cls, dataset: { ply: String(s.ply) }, title: win && win.fromPly !== s.ply ? `In the shift window, moves ${win.fromMove}–${win.toMove}` : "" },
     el("td", { className: "n num", textContent: s.color === "w" ? `${s.moveNumber}.` : `${s.moveNumber}…` }),
@@ -595,7 +613,7 @@ function moveRow(s, anom) {
     el("td", { className: "num", textContent: s.pending ? "" : evalText(s) }),
     el("td", { className: `best${s.rank === 1 ? " match" : ""}`, textContent: s.pending ? "" : s.bestSan || "" }),
     el("td", { className: `num${s.rank === 1 ? " r1" : ""}`, textContent: rank }),
-    el("td", { className: `num ${lossClass}`, textContent: s.pending || s.loss == null ? "" : String(Math.round(s.loss)) }),
+    el("td", { className: `num lost${g && g !== "best" ? ` gr-${g}` : ""}`, textContent: s.pending || s.loss == null ? "" : String(Math.round(s.loss)) }),
     el("td", { className: "num gap", textContent: s.pending || s.forced || s.gap == null ? "" : String(Math.round(s.gap)) }),
     countedCell(s, why));
 }
@@ -639,7 +657,9 @@ function howto() {
 
 $("movesKey").textContent = "One row per move. Counted: whether the move is a telling move, and if not, why not (those rows are dimmed). "
   + "Eval is from White's side. Loss and gap are in centipawns, 100 being about a pawn: loss is how much worse the move was than the engine's best, "
-  + "gap how far the best was ahead of the second best. Rank 1 is the engine's first choice; >3 means not one of its top 3.";
+  + "gap how far the best was ahead of the second best. Rank 1 is the engine's first choice; >3 means not one of its top 3. "
+  + "The grades go by winning chance instead of centipawns, so a pawn lost in an even game weighs more than one lost in a won game. "
+  + "Grades don't change the level.";
 
 // ---- start --------------------------------------------------------------------------
 

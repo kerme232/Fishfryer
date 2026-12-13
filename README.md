@@ -27,6 +27,18 @@ ranked, the centipawns it lost, how far the engine's best move was ahead of its 
 and whether the move counts (and if not, why not). Results are saved after every position, so a
 game is only analysed once per depth. The ban tracker links each game straight to this page.
 
+**Move grades.** Every analysed move gets a grade by how much of the mover's chance of winning
+it gave away, on the same win-chance curve the comparison uses: 5 points out of 100 or more is an
+inaccuracy (`?!`, yellow), 10 a mistake (`?`, red), 15 a blunder (`??`, a deeper red), and the
+engine's first choice is a best move (green). Forced moves aren't graded. Because the grades go
+by winning chance, a pawn thrown away in an even game counts for more than one thrown away in a
+game that's already won. Each grade shows as a round badge: a disc with its mark in it, or a
+small plain green disc for a best move. The game page puts the badge after each move and shows
+each player's counts ("1 blunder, 0 mistakes, 2 inaccuracies, 12 best moves"); the player
+overview does the same, and colours its chart to match. In the Replay Theater the badge also
+sits on the board, on the square the piece moved to, for the move just played. Grades describe
+the moves only: they don't change the levels or any other number.
+
 **Compared with the rating.** Once every position is analysed, each player's numbers are
 compared with what's typical at their rating and time control, and the page says whether they
 are *typical*, *unusual* or *very unusual* for that rating. See [How the comparison
@@ -47,7 +59,7 @@ chess.com profile; FishFryer itself reports nothing and exports nothing.
   latest 30 finished standard games of one time control from chess.com's monthly archives
   and analyses each one that hasn't been analysed yet (Stockfish, depth 16, top 3 lines),
   one at a time. Each row shows the opponent, time control, result and the game's level as
-  a square tag (`TYPICAL`, `UNUSUAL`, `V.UNUSUAL`, or `FEW MOVES` when there's too little to
+  a tag (`Typical`, `Unusual`, `Very unusual`, or `Few moves` when there's too little to
   judge). Above the list, the same numbers pooled over those games.
 - **Center, board and telemetry.** Player bars above and below the board (name, rating, time
   left, time on the latest move), transport controls, and three tracks on one shared ply axis:
@@ -56,7 +68,8 @@ chess.com profile; FishFryer itself reports nothing and exports nothing.
 - **Right, this game.** A pinned strip with the game's level, a headline, and four raw
   numbers for the player against what's typical at their rating: average loss (CPL), engine
   top-move share (TOP-1), only moves found (ONLY-MOVES) and how much their time per move varied
-  (CLK SD). Below it, the moves in two columns, each with its centipawn loss and time.
+  (CLK SD), and the player's grade counts. Below it, the moves in two columns, each with its
+  centipawn loss, its grade and its time.
 
 *Anomalies* are moves worth a second look, for both players alike. Book and forced moves
 never count, and only moves aren't looked for in moves 1–12:
@@ -69,15 +82,15 @@ never count, and only moves aren't looked for in moves 1–12:
   time.
 - **SHIFT**: the moves after a sudden, lasting drop in centipawn loss, when the game has one
   (the change point from [How the comparison works](#how-the-comparison-works)) that wasn't
-  set aside by a veto. The headline then reads, for example, `MOVES 31–42 · TOP-1 92% (TYP 37%)`;
-  otherwise it describes the whole game (`… · SHIFT SET ASIDE` when a veto applied).
+  set aside by a veto. The headline then reads, for example, `Moves 31–42: TOP-1 92% (typ 37%)`;
+  otherwise it describes the whole game (`…, shift set aside` when a veto applied).
 
-The tags read `TYPICAL`, `UNUSUAL`, `V.UNUSUAL`, `FEW MOVES`, `NO RATING`, `N/A 2100+` or
-`N/A TITLED`. They describe numbers, not people: there is no `ENGINE`, `CLEAN` or
-`TOGGLE` tag, because a single game can't support either kind of claim (about 1 honest game
+The tags read `Typical`, `Unusual`, `Very unusual`, `Few moves`, `No rating`, `Rated 2100+`
+or `Titled`. They describe numbers, not people: there is no `Engine`, `Clean` or
+`Toggle` tag, because a single game can't support either kind of claim (about 1 honest game
 in 40 comes out unusual).
 
-The move table marks anomalies with a thin accent bar, and the tracks mark them too. Runs
+The move table tints anomalies in their colour, and the tracks mark them too. Runs
 of six or more moves at a steady 3 to 8 seconds are bracketed on the clock track, but they
 aren't anomalies: plenty of people play like that. With *Slow on anomalies* on, playback
 stops before each one and runs the mover's clock down for as long as they really thought
@@ -102,16 +115,16 @@ while it loads (the safe choice), so a finished game can show the grey icon unti
 and result have appeared.
 
 **Toolbar popup.** 320 pixels wide, in the Replay Theater's style. The tag at the top right
-reads `IDLE • READY`, or `LOCKED • LIVE GAME` while a live game is on screen in any tab; then
+reads `Ready`, or `Locked: live game` while a live game is on screen in any tab; then
 nothing in the popup can be started. When the active tab is a chess.com game page, the popup
-shows its players (read from the tab's title) and *Inspect Game in Replay Theater ↗* opens that
+shows its players (read from the tab's title) and *Open in Replay Theater* opens that
 game: at once if it was analysed before at depth 18 or more, otherwise after finding it among
 the player's finished games of the last 3 months and analysing it at depth 18. A game still being played is never in that
 archive. When one of the players is you (the username saved by the other pages), it opens your
 opponent's side; click the other name to switch. The username box opens the theater and scans
 that player's latest games. *Recent* lists the last three games opened in the theater: the
 player looked at, their opponent and rating, and the same level tag the theater shows
-(`TYPICAL`, `UNUSUAL`, `V.UNUSUAL`, `FEW MOVES`, `NO RATING`, `N/A 2100+`, `N/A TITLED`); click
+(`Typical`, `Unusual`, `Very unusual`, `Few moves`, `No rating`, `Rated 2100+`, `Titled`); click
 one to open it again. The ban tracker, the analysis page and the overview are in the bottom row.
 
 ## Ground rules
@@ -240,8 +253,8 @@ they're worth. A combined 2 or more is *unusual*, 3 or more is *very unusual*.
 **Precision over recall.** Two more rules make a false alarm less likely, at the cost of
 missing some real engine use:
 
-- *Players rated 2100 or more, and titled players, aren't judged* (`N/A 2100+`,
-  `N/A TITLED`): strong players legitimately play engine-like chess, and the typical values up
+- *Players rated 2100 or more, and titled players, aren't judged* (`Rated 2100+`,
+  `Titled`): strong players legitimately play engine-like chess, and the typical values up
   there rest on very few games. Titles (GM, IM, FM, CM, NM and the women's titles) come from
   the player's chess.com profile. The numbers are still shown; the level and the patterns
   aren't. One such game makes a player's pooled result N/A too.
@@ -319,7 +332,7 @@ engine used in a few games is diluted in the pooled numbers but can stand out ga
    this repository).
 2. Open `chrome://extensions`, turn on **Developer mode**.
 3. Click **Load unpacked** and choose the unzipped `fishfryer` folder (or the repository folder).
-4. Click the FishFryer icon. On a finished chess.com game, *Inspect Game in Replay Theater*
+4. Click the FishFryer icon. On a finished chess.com game, *Open in Replay Theater*
    opens it; or type a username and press *Scan*. The ban tracker is in the bottom row.
 
 Chrome 116 or later.
@@ -454,7 +467,6 @@ ui/scan.js                     the theater's archive scan: latest games, or one 
 ui/levels.js                   the square level tags (theater and popup)
 ui/calibration-notes.js        plain-language notes on the measured values and rates
 ui/telemetry.js                the three tracks under the board (SVG, click and drag to scrub)
-ui/fonts/                      JetBrains Mono (OFL-1.1, see ui/fonts/NOTICE.md)
 ui/board.js                    the board: pieces and last-move squares, nothing else
 ui/pieces/                     piece images (mpchess, GPL-3.0, see ui/pieces/NOTICE.md)
 ui/charts.js                   SVG charts: loss per move, time by difficulty (hover + keyboard)
@@ -479,5 +491,4 @@ Next: testing against real chess.com pages.
 
 GPL-3.0. See [LICENSE](LICENSE). Bundles Stockfish (GPL-3.0), chess.js (BSD-2-Clause),
 opening names and positions from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)
-(CC0 1.0), the mpchess chess pieces by Maxime Chupin (GPL-3.0), and the JetBrains Mono font
-(SIL Open Font License 1.1).
+(CC0 1.0), and the mpchess chess pieces by Maxime Chupin (GPL-3.0).
