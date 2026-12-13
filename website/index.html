@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FishFryer · Post-game fair-play statistics for chess.com</title>
-  <meta name="description" content="FishFryer is a free, open-source Chrome extension that runs Stockfish locally on finished chess.com games and finds mid-game shifts that full-game accuracy averages hide. Statistics, not verdicts.">
+  <meta name="description" content="FishFryer is a free, open-source tool that runs Stockfish locally on finished chess.com games and finds mid-game shifts that full-game accuracy averages hide. Statistics, not verdicts.">
   <meta name="theme-color" content="#09090b">
   <meta property="og:title" content="FishFryer · Post-game fair-play statistics">
-  <meta property="og:description" content="Stockfish in your browser, on finished games only. Finds the move where play suddenly and lastingly improves.">
+  <meta property="og:description" content="Stockfish on your computer, on finished games only. Finds the move where play suddenly and lastingly improves.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://fishfryer.org/">
   <meta property="og:image" content="https://fishfryer.org/logo.png">
@@ -135,7 +135,7 @@
   <a class="skip" href="#main">Skip to content</a>
 
   <div class="strip" role="note">
-    <div class="wrap"><span class="dot" aria-hidden="true"></span><span><b>v0.10 beta</b> · 100% client-side Stockfish 19 WASM + CUSUM forensics · finished games only</span></div>
+    <div class="wrap"><span class="dot" aria-hidden="true"></span><span><b>Coming soon</b> · 100% client-side Stockfish 19 WASM + CUSUM forensics · finished games only</span></div>
   </div>
 
   <header class="nav">
@@ -145,7 +145,6 @@
         <ul>
           <li class="opt"><a class="link" href="#how">How it works</a></li>
           <li><a class="link" href="#safeguards">Safeguards</a></li>
-          <li><a class="link" href="privacy.html">Privacy</a></li>
           <li><a class="link" href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub ↗</a></li>
         </ul>
       </nav>
@@ -157,12 +156,12 @@
       <section class="hero">
         <p class="eyebrow">Post-game fair-play statistics for chess.com</p>
         <h1>Smells like Stockfish? <em>Fry it.</em></h1>
-        <p class="lede">Full-game accuracy hides the mid-game engine toggle: twenty careless moves and fifteen perfect ones average out to a normal-looking game. FishFryer runs Stockfish inside Chrome on finished chess.com games, finds the move where a player's play suddenly and lastingly improves, and shows the clock freeze that so often comes right before it. Everything runs on your computer.</p>
+        <p class="lede">Full-game accuracy hides the mid-game engine toggle: twenty careless moves and fifteen perfect ones average out to a normal-looking game. FishFryer runs Stockfish on finished chess.com games, finds the move where a player's play suddenly and lastingly improves, and shows the clock freeze that so often comes right before it. Everything runs on your computer.</p>
         <div class="cta">
-          <a class="btn primary" href="https://github.com/kerme232/Fishfryer#install-unpacked" rel="noopener">Install Chrome Extension (Free) <span class="arr">↗</span></a>
+          <span class="btn glass">Coming Soon</span>
           <a class="btn" href="https://github.com/kerme232/Fishfryer" rel="noopener">Inspect GitHub Source</a>
         </div>
-        <p class="fine">Free and open source · GPL-3.0 · Chrome 116+ · not affiliated with Chess.com</p>
+        <p class="fine">Free and open source · GPL-3.0 · not affiliated with Chess.com</p>
 
         <div class="frame" id="demo" aria-label="Interactive sample: FishFryer's Replay Theater on a made-up game">
           <div class="bar">
@@ -206,7 +205,7 @@
       </section>
 
       <div class="specs" role="list">
-        <div class="spec" role="listitem"><b>100% local WASM</b><span>Stockfish 19 runs inside the extension. Positions never leave your computer.</span></div>
+        <div class="spec" role="listitem"><b>100% local WASM</b><span>Stockfish 19 runs on your computer. Positions never leave it.</span></div>
         <div class="spec" role="listitem"><b>Multi-PV 3 sharpness</b><span>Three engine lines per position. The gap between them marks only-moves and turning points.</span></div>
         <div class="spec" role="listitem"><b>$0 backend servers</b><span>No accounts, no analytics. The only requests go to chess.com's public data API.</span></div>
         <div class="spec" role="listitem"><b>GPL-3.0 open source</b><span>Every statistic is in the repository, with the calibration method written down.</span></div>
@@ -299,7 +298,7 @@
   <footer class="foot">
     <div class="wrap">
       <span>© 2026 FishFryer contributors · <a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">GPL-3.0</a></span>
-      <nav aria-label="Footer"><a href="privacy.html">Privacy Policy</a><a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub ↗</a></nav>
+      <nav aria-label="Footer"><a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub ↗</a></nav>
       <p class="credits">Not affiliated with or endorsed by Chess.com. Stockfish (GPL-3.0) by the Stockfish developers · mpchess pieces by Maxime Chupin (GPL-3.0) · Inter and JetBrains Mono (SIL Open Font License).</p>
     </div>
   </footer>
