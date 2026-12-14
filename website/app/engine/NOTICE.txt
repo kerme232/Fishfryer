@@ -1,0 +1,14 @@
+FishFryer's engine
+
+stockfish-19-single.js and the four parts stockfish-19.1 to stockfish-19.4 are Stockfish.js
+19.0.2, the full-size single-threaded build, unchanged. The parts are one file split in four,
+because this host serves files of up to 25 MiB; worker.js joins them back together, in order.
+
+Stockfish: (c) the Stockfish developers, https://github.com/official-stockfish/Stockfish
+Stockfish.js: Nathan Rugg, https://github.com/nmrugg/stockfish.js
+License: GNU General Public License v3, the same as FishFryer:
+https://github.com/kerme232/Fishfryer/blob/main/LICENSE
+Source for this exact build: https://github.com/nmrugg/stockfish.js/tree/v19.0.2
+
+SHA-256 of the joined file:
+991bede2f253ebb08ff01fcc48270f4b9c8e66b12d5bd5f8d6f52eb3e3b3a740
