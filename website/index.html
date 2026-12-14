@@ -19,19 +19,19 @@
   <link rel="canonical" href="https://fishfryer.org/">
   <link rel="icon" href="favicon.png" type="image/png">
   <link rel="preload" href="fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="site.css?v=20261214b">
+  <link rel="stylesheet" href="site.css?v=20261214c">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="./" data-to="main">Skip to content</a>
 
   <header class="top">
     <div class="wrap">
       <a class="brand" href="./" aria-label="FishFryer home"><img src="logo.png" alt="" width="28" height="28"><span>FishFryer</span></a>
       <nav aria-label="Main">
-        <a href="#game">Sample game</a>
-        <a href="#method">Method</a>
-        <a href="#limits">What it won't do</a>
-        <a href="#questions">Questions</a>
+        <a href="./" data-to="game">Sample game</a>
+        <a href="./" data-to="method">Method</a>
+        <a href="./" data-to="limits">What it won't do</a>
+        <a href="./" data-to="questions">Questions</a>
         <a href="docs/">Docs</a>
       </nav>
       <span class="sep" aria-hidden="true"></span>
@@ -114,7 +114,7 @@
           <h3>Moves 1 to 12 <span>Not counted</span></h3>
           <p>Openings are learned by heart, so the first twelve moves don't count. Neither do book moves after them, forced moves, or positions where the game is already decided. The moves that are left are the telling moves.</p>
           <p class="rule"><span>telling if</span> move ≥ 13 · not in the book · legal moves &gt; 1 · 10% &lt; W &lt; 90%</p>
-          <p class="aside">W is the side to move's win chance, worked out from Stockfish's score (formula under <a href="#method">Method</a>).</p>
+          <p class="aside">W is the side to move's win chance, worked out from Stockfish's score (formula under <a href="./" data-to="method">Method</a>).</p>
         </article>
 
         <article class="note step" data-ply="49">
@@ -334,16 +334,17 @@
           <p>Post-game fair-play statistics for finished chess.com games. Free and open source.</p>
         </div>
         <nav class="foot-cols" aria-label="Footer">
-          <div><p>Site</p><ul><li><a href="#game">The sample game</a></li><li><a href="#method">Method</a></li><li><a href="#limits">What it won't do</a></li><li><a href="#questions">Questions</a></li></ul></div>
+          <div><p>Site</p><ul><li><a href="./" data-to="game">The sample game</a></li><li><a href="./" data-to="method">Method</a></li><li><a href="./" data-to="limits">What it won't do</a></li><li><a href="./" data-to="questions">Questions</a></li></ul></div>
           <div><p>Docs</p><ul><li><a href="docs/">Documentation</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/docs/calibration.md" rel="noopener">Calibration notes</a></li><li><a href="https://github.com/kerme232/Fishfryer" rel="noopener">Source code</a></li><li><a href="https://github.com/kerme232/Fishfryer/issues" rel="noopener">Report a problem</a></li></ul></div>
-          <div><p>Legal</p><ul><li><a href="terms.html">Terms of Service</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">License: GPL-3.0</a></li></ul></div>
+          <div><p>Legal</p><ul><li><a href="terms">Terms of Service</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">License: GPL-3.0</a></li></ul></div>
         </nav>
       </div>
       <p class="credits">Not affiliated with or endorsed by Chess.com. Stockfish (GPL-3.0) by the Stockfish developers. Chess pieces: mpchess by Maxime Chupin (GPL-3.0). Fonts: Geist and Geist Mono by Vercel (SIL Open Font License).</p>
     </div>
   </footer>
 
-  <script src="demo-data.js?v=20261214b"></script>
-  <script src="demo.js?v=20261214b"></script>
+  <script src="demo-data.js?v=20261214c"></script>
+  <script src="demo.js?v=20261214c"></script>
+  <script src="nav.js?v=20261214c"></script>
 </body>
 </html>
