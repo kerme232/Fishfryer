@@ -129,8 +129,8 @@
     if (win) {
       const a = (win.from - 1) * bw, b = win.to * bw;
       svg("rect", { x: a, y: CPL_T - 6, width: b - a, height: T_B - CPL_T + 6, fill: "rgba(52,211,153,0.1)" }, chart);
-      svg("line", { x1: a + 0.5, x2: a + 0.5, y1: CPL_T - 6, y2: T_B, stroke: "#34d399", "stroke-width": 1 }, chart);
-      svg("text", { x: a + 7, y: CPL_T + 8, style: "fill:#34d399" }, chart).textContent = `Shift, moves ${win.from}–${win.to}`;
+      svg("line", { x1: a + 0.5, x2: a + 0.5, y1: CPL_T - 6, y2: T_B, stroke: "#3dd68c", "stroke-width": 1 }, chart);
+      svg("text", { x: a + 7, y: CPL_T + 8, style: "fill:#3dd68c" }, chart).textContent = `Shift, moves ${win.from}–${win.to}`;
     }
     svg("text", { x: 0, y: 13 }, chart).textContent = "Centipawns lost";
     svg("text", { x: 0, y: T_T - 10 }, chart).textContent = "Seconds spent";
@@ -140,13 +140,13 @@
       const off = !p.telling;
       if (p.loss !== null && p.loss > 0) {
         const h = Math.max(2, (Math.min(300, p.loss) / 300) * (CPL_B - CPL_T));
-        svg("rect", { x, y: CPL_B - h, width: barW, height: h, rx: 1, fill: off ? "#3a3a3a" : "#d4d4d4" }, chart);
+        svg("rect", { x, y: CPL_B - h, width: barW, height: h, rx: 1, fill: off ? "#3c3c43" : "#cfcfc9" }, chart);
         if (p.marks.includes("only")) svg("circle", { cx: xMid(k), cy: CPL_B - h - 7, r: 3.5, fill: "#e76624" }, chart);
       } else if (p.marks.includes("only")) svg("circle", { cx: xMid(k), cy: CPL_B - 7, r: 3.5, fill: "#e76624" }, chart);
       if (p.spent !== null) {
         const h = Math.max(2, (Math.log10(1 + p.spent) / tMax) * (T_B - T_T));
         const fz = p.marks.includes("freeze");
-        svg("rect", { x, y: T_B - h, width: barW, height: h, rx: 1, fill: fz ? "#4c9cf0" : off ? "#3a3a3a" : "#8a8a8a" }, chart);
+        svg("rect", { x, y: T_B - h, width: barW, height: h, rx: 1, fill: fz ? "#4c9cf0" : off ? "#3c3c43" : "#8a8a8a" }, chart);
         if (fz) svg("text", { x: xMid(k) + barW / 2 + 5, y: T_B - h + 10, style: "fill:#9cc8f7" }, chart).textContent = `${secs(p.spent)} s`;
       }
     });
@@ -154,7 +154,7 @@
       if (n > whites.length) continue;
       svg("text", { x: xMid(n - 1), y: H - 4, "text-anchor": n === 1 ? "start" : "middle" }, chart).textContent = n === 1 ? "Move 1" : n;
     }
-    cursor = svg("line", { y1: CPL_T - 8, y2: T_B + 2, stroke: "#fafafa", "stroke-width": 1.5, opacity: 0.9 }, chart);
+    cursor = svg("line", { y1: CPL_T - 8, y2: T_B + 2, stroke: "#dfdfd6", "stroke-width": 1.5, opacity: 0.9 }, chart);
     drawCursor();
   }
   function drawCursor() {

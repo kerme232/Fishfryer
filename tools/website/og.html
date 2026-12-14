@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- The picture shown when fishfryer.org is shared (website/og.jpg, 1200×630). It copies the
-     top of the site: the title over green smoke with grain, on black. Render it with:
+     top of the site: the title over green smoke with grain, on charcoal. Render it with:
      node tools/website/make-og.cjs -->
 <html lang="en">
 <head>
@@ -8,8 +8,8 @@
 <style>
   @font-face { font-family: "Geist"; src: url("../../website/fonts/Geist.woff2") format("woff2"); font-weight: 100 900; }
   html, body { margin: 0; }
-  body { width: 1200px; height: 630px; overflow: hidden; position: relative; background: #000; color: #fafafa; font-family: "Geist", sans-serif; }
-  .sky { position: absolute; inset: 0; z-index: 0; background: #000; }
+  body { width: 1200px; height: 630px; overflow: hidden; position: relative; background: #111113; color: #dfdfd6; font-family: "Geist", sans-serif; }
+  .sky { position: absolute; inset: 0; z-index: 0; background: #111113; }
   .sky i { position: absolute; display: block; border-radius: 50%; filter: blur(30px);
     -webkit-mask-image: repeating-linear-gradient(90deg, #000 0, rgba(0, 0, 0, 0.45) 30px, #000 66px, rgba(0, 0, 0, 0.7) 96px, #000 130px); }
   .sky i:nth-child(1) { left: -8%; top: -24%; width: 36%; height: 130%; transform: rotate(-34deg);
@@ -23,11 +23,11 @@
   .sky::before { content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(ellipse 44% 40% at 50% 52%, rgba(0, 0, 0, 0.75), transparent 100%); }
   .sky::after { content: ""; position: absolute; inset: 0; z-index: 2; background: url("../../website/noise.png"); mix-blend-mode: multiply; }
   .in { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-  .brand { position: absolute; z-index: 1; top: 44px; left: 56px; display: flex; align-items: center; gap: 12px; font-weight: 500; font-size: 26px; letter-spacing: -0.02em; }
+  .brand { position: absolute; z-index: 1; top: 44px; left: 56px; display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 26px; letter-spacing: -0.02em; }
   .brand img { width: 40px; height: 40px; border-radius: 7px; }
-  h1 { margin: 0; font-size: 92px; font-weight: 400; line-height: 1.04; letter-spacing: -0.035em; }
-  h1 em { font-style: normal; color: #34d399; }
-  .fine { margin-top: 30px; font-size: 19px; color: #a3a3a3; }
+  h1 { margin: 0; font-size: 92px; font-weight: 600; line-height: 1.04; letter-spacing: -0.035em; }
+  h1 em { font-style: normal; color: #3dd68c; }
+  .fine { margin-top: 30px; font-size: 19px; color: #98989f; }
 </style>
 </head>
 <body>
