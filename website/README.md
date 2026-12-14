@@ -1,13 +1,23 @@
 # fishfryer.org
 
-Static files for the FishFryer website: `index.html`, one page with a title over green smoke,
-then a walk through a sample game next to a board that follows the text, then a Method section
-with the engine settings, thresholds and calibration figures. No build step, no external
-requests: fonts, chess pieces and scripts are all in this folder.
+Static files for the FishFryer website. No build step, no external requests: fonts, chess
+pieces and scripts are all in this folder.
 
-The figures in the notes and under Method are typed into `index.html` by hand, from the source
-code (`engine/`, `forensics/`) and `docs/calibration.md` on the `main` branch, and the sample game's numbers
-from `demo-data.js`. If a threshold or the calibration changes, change the page too.
+- `index.html`: the home page. A title over green smoke, then a walk through a sample game next
+  to a board that follows the text, then Method, What it won't do and Questions.
+- `docs/`: the docs, six short pages (Introduction, Engine analysis, Statistics, Patterns,
+  Limits and calibration, Reference) in a docs layout: the page list on the left, the page in
+  the middle, its headings on the right.
+- `terms.html`: the Terms of Service, in the same layout as the docs.
+
+The docs pages and `terms.html` repeat the same page list, top bar and footer. A change to any
+of those has to be made in all seven files.
+
+The figures on the home page and in the docs are typed in by hand, from the source code
+(`engine/`, `forensics/`, `api/`) and `docs/calibration.md` on the `main` branch, and the sample
+game's numbers from `demo-data.js`. If a threshold or the calibration changes, change the pages
+too. The docs describe the rules for setting a shift aside in words only, without their
+numbers.
 
 ## Deploy on Cloudflare Pages
 
@@ -22,7 +32,10 @@ Every push to the production branch then redeploys the site within a minute or t
 
 ## Files
 
-- `site.css`: the page's styles.
+- `site.css`: the styles for every page.
+- `docs.css`: the docs layout and its charcoal colours, used by `docs/` and `terms.html` on top
+  of `site.css`.
+- `docs.js`: marks the heading in view under "On this page". Optional: the pages work without it.
 - `demo.js`: the sample game. The board shows the position each note names as it scrolls past,
   and the script draws the chart and the full game score. No libraries. The board in `index.html`
   holds the first position as plain HTML, so it shows before the script runs.
@@ -32,6 +45,6 @@ Every push to the production branch then redeploys the site within a minute or t
   moves played by Stockfish with human-like sampling, then analysed and scored by FishFryer's own
   code, so every number in the demo is real FishFryer output for that game.
 - `pieces/`: the mpchess pieces by Maxime Chupin (GPL-3.0), the same set the app uses.
-- `fonts/`: Public Sans, latin subset (SIL Open Font License 1.1, text included). Formulas and
-  numbers use the visitor's own monospace font.
+- `fonts/`: Geist and Geist Mono by Vercel, variable weights (SIL Open Font License 1.1, text in
+  `OFL-Geist.txt`), from the `geist` npm package, version 1.10.0.
 - `noise.png`: the grain over the green smoke at the top of the page.
