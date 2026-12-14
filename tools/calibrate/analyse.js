@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseGame, positionsOf } from "../../website/app/forensics/pgn.js";
-import { analyseGame, MULTIPV } from "../../engine/analyse.js";
+import { analyseGame, MULTIPV } from "../../website/app/engine/analyse.js";
 import { NativeEngine } from "./native-engine.js";
 import { idOf } from "./data.js";
 
@@ -21,8 +21,6 @@ const depth = Number(depthArg);
 const multipv = Number(process.env.MULTIPV || MULTIPV);
 const out = path.join(dir, multipv === MULTIPV ? `analysis-d${depth}` : `analysis-d${depth}-pv${multipv}`);
 fs.mkdirSync(out, { recursive: true });
-
-const noLock = { waitUnlocked: async () => {} };
 
 const seen = new Set();
 const queue = [];
@@ -52,7 +50,7 @@ async function worker() {
       continue;
     }
     const fens = positionsOf(game);
-    const results = await analyseGame(fens, { engine, lock: noLock, depth, multipv });
+    const results = await analyseGame(fens, { engine, depth, multipv });
     fs.writeFileSync(path.join(out, `${job.id}.json`), JSON.stringify({ url: job.rec.url, depth, positions: results }));
     done++;
     positions += fens.length;

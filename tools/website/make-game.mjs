@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 const R = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const { NativeEngine } = await import(`${R}/tools/calibrate/native-engine.js`);
-const { analysePosition, analyseGame } = await import(`${R}/engine/analyse.js`);
+const { analysePosition, analyseGame } = await import(`${R}/website/app/engine/analyse.js`);
 const { Chess } = await import(`${R}/website/app/vendor/chess.js`);
 const { parseGame, positionsOf } = await import(`${R}/website/app/forensics/pgn.js`);
 const { moveStats } = await import(`${R}/website/app/forensics/moves.js`);
@@ -117,7 +117,7 @@ for (let seed = Number(firstSeed); seed < Number(firstSeed) + Number(tries); see
   const game = parseGame(json);
   const fens = positionsOf(game);
   await engine.newGame();
-  const positions = await analyseGame(fens, { engine, lock: { waitUnlocked: async () => {} }, depth: 16 });
+  const positions = await analyseGame(fens, { engine, depth: 16 });
   const book = await bookInfo(game).catch(() => ({ plies: 0 }));
   const stats = moveStats(game, positions, { bookPlies: book.plies });
   const assess = Object.fromEntries(["w", "b"].map((c) => [c, assessPlayer({ stats, color: c, game, key: `${game.id}|${c}`, titles: {} })]));

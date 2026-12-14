@@ -5,7 +5,7 @@
 // lines and node counts at depth 16 on a game's positions.
 
 import { spawn } from "node:child_process";
-import { parseInfo, pickLines, MAX_MOVETIME } from "../../engine/uci.js";
+import { parseInfo, pickLines, MAX_MOVETIME } from "../../website/app/engine/uci.js";
 
 export class NativeEngine {
   constructor(bin) {
