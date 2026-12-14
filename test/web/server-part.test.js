@@ -59,7 +59,7 @@ async function linked() {
 
 test("without a link: /api/me says so, and no games are given out", async () => {
   const v = visitor();
-  assert.equal((await v.call("/api/me")).status, 401);
+  assert.deepEqual(await v.call("/api/me").then((r) => [r.status, r.json]), [200, { username: null }]);
   assert.equal((await v.call("/api/months")).status, 401);
   assert.equal((await v.call("/api/games/2026-11")).status, 401);
   assert.equal((await v.call("/api/titles?names=Opponent_B")).status, 401);
@@ -76,9 +76,11 @@ test("linking: a code, then the profile must show it", async () => {
   assert.equal(start.sniff, "nosniff");
 
   const early = await v.call("/api/link/check", { method: "POST" });
-  assert.equal(early.status, 409, "not on the profile yet");
+  assert.equal(early.status, 200, "not there yet is an ordinary answer");
+  assert.equal(early.json.username, null, "not on the profile yet");
   assert.equal(early.json.code, start.json.code);
-  assert.equal((await v.call("/api/me")).status, 401);
+  assert.match(early.json.message, /isn't on Subject_A's profile yet/);
+  assert.equal((await v.call("/api/me")).json.username, null);
 
   mock.data.profiles.subject_a.location = `Somewhere ${start.json.code.toLowerCase()}`;
   const done = await v.call("/api/link/check", { method: "POST" });
@@ -103,13 +105,15 @@ test("a cookie that was changed, made up or ran out counts for nothing", async (
   const v = await linked();
   const real = v.jar.get(SESSION_COOKIE);
   v.jar.set(SESSION_COOKIE, real.slice(0, -2) + (real.endsWith("A") ? "BB" : "AA"));
-  assert.equal((await v.call("/api/me")).status, 401, "changed signature");
+  assert.equal((await v.call("/api/me")).json.username, null, "changed signature");
+  assert.equal((await v.call("/api/months")).status, 401, "changed signature");
   v.jar.set(SESSION_COOKIE, await seal({ k: "session", u: "Someone_Else", exp: Date.now() + 1e6 }, "a-different-secret-of-at-least-32-chars!!"));
-  assert.equal((await v.call("/api/me")).status, 401, "signed with another secret");
+  assert.equal((await v.call("/api/me")).json.username, null, "signed with another secret");
   v.jar.set(SESSION_COOKIE, await seal({ k: "session", u: "Subject_A", exp: Date.now() - 1 }, SECRET));
-  assert.equal((await v.call("/api/me")).status, 401, "out of date");
+  assert.equal((await v.call("/api/me")).json.username, null, "out of date");
   v.jar.set(SESSION_COOKIE, await seal({ k: "link", u: "Subject_A", code: "FF-AAAAAA", exp: Date.now() + 1e6 }, SECRET));
-  assert.equal((await v.call("/api/me")).status, 401, "a linking cookie isn't a session");
+  assert.equal((await v.call("/api/me")).json.username, null, "a linking cookie isn't a session");
+  assert.equal((await v.call("/api/games/2026-11")).status, 401, "a linking cookie isn't a session");
 });
 
 test("months and games: only the linked account's finished standard games", async () => {
@@ -158,7 +162,8 @@ test("when chess.com is busy the visitor is told to try again", async () => {
 test("signing out, and a copy of the site without a secret", async () => {
   const v = await linked();
   assert.equal((await v.call("/api/logout", { method: "POST" })).status, 200);
-  assert.equal((await v.call("/api/me")).status, 401);
+  assert.equal((await v.call("/api/me")).json.username, null);
+  assert.equal((await v.call("/api/months")).status, 401);
 
   const bare = await startSite({ env: {} });
   try {
