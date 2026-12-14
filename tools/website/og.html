@@ -1,56 +1,52 @@
 <!doctype html>
-<!-- The picture shown when fishfryer.org is shared (website/og.jpg, 1200×630), in the site's own
-     colours. Render it with: node tools/website/make-og.cjs -->
+<!-- The picture shown when fishfryer.org is shared (website/og.jpg, 1200×630). It copies the
+     site's first screen: the title beside the sample game's board before White's long think.
+     Render it with: node tools/website/make-og.cjs -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <style>
-  @font-face { font-family: "Inter"; src: url("../../website/fonts/Inter-var.woff2") format("woff2"); font-weight: 100 900; }
-  @font-face { font-family: "JetBrains Mono"; src: url("../../website/fonts/JetBrainsMono-400.woff2") format("woff2"); font-weight: 400; }
-  @font-face { font-family: "JetBrains Mono"; src: url("../../website/fonts/JetBrainsMono-600.woff2") format("woff2"); font-weight: 600; }
+  @font-face { font-family: "Newsreader"; src: url("../../website/fonts/Newsreader.woff2") format("woff2"); font-weight: 400 700; }
+  @font-face { font-family: "Public Sans"; src: url("../../website/fonts/PublicSans.woff2") format("woff2"); font-weight: 400 700; }
   html, body { margin: 0; }
-  body { width: 1200px; height: 630px; overflow: hidden; position: relative; background: #09090b; color: #fafafa; font-family: "Inter", sans-serif; }
-  .glow { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 70% at 50% 0%, rgba(16, 185, 129, 0.08), transparent 70%); }
-  .dots { position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(255, 255, 255, 0.11) 1px, transparent 1.4px); background-size: 22px 22px;
-          -webkit-mask-image: linear-gradient(to bottom, #000, rgba(0, 0, 0, .5)); }
-  .brand { position: absolute; top: 50px; left: 60px; display: flex; align-items: center; gap: 14px; font: 600 20px/1 "JetBrains Mono", monospace; letter-spacing: .14em; }
+  body { width: 1200px; height: 630px; overflow: hidden; position: relative; background: #0b1210; color: #eef2ed; font-family: "Public Sans", sans-serif; }
+  .brand { position: absolute; top: 56px; left: 64px; display: flex; align-items: center; gap: 14px; font: 600 30px/1 "Newsreader", serif; }
   .brand img { width: 40px; height: 40px; border-radius: 6px; }
-  .soon { position: absolute; top: 50px; right: 60px; font: 500 14px/1 "JetBrains Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: #a1a1aa;
-          display: flex; align-items: center; gap: 10px; height: 40px; }
-  .soon i { width: 8px; height: 8px; background: #10b981; border-radius: 1px; }
-  .soon b { color: #fafafa; font-weight: 600; }
-  .eyebrow { position: absolute; top: 150px; left: 0; right: 0; text-align: center; font: 500 16px/1 "JetBrains Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: #34d399; }
-  h1 { position: absolute; top: 190px; left: 0; right: 0; margin: 0; text-align: center; font-weight: 600; font-size: 82px; line-height: 1.04; letter-spacing: -0.03em; }
-  h1 em { font-style: normal; color: #34d399; display: block; }
-  svg { position: absolute; left: 60px; bottom: 66px; width: 1080px; height: 110px; }
-  .fine { position: absolute; bottom: 28px; left: 0; right: 0; text-align: center; font: 14px/1 "JetBrains Mono", monospace; color: #8b8b94; }
+  .text { position: absolute; top: 150px; left: 64px; width: 520px; }
+  h1 { margin: 0; font: 500 76px/1.02 "Newsreader", serif; letter-spacing: -0.015em; }
+  .sub { margin: 30px 0 0; font-size: 24px; line-height: 1.45; color: #c8d0ca; }
+  .fine { position: absolute; bottom: 56px; left: 64px; margin: 0; font-size: 17px; color: #7f8b84; }
+  .board { position: absolute; top: 56px; right: 64px; width: 518px; height: 518px; display: grid; grid-template-columns: repeat(8, 1fr);
+           border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 24px 60px rgba(0, 0, 0, .45); }
+  .sq { position: relative; }
+  .sq.l { background: #d5d9d1; } .sq.d { background: #6f7f72; }
+  .sq.hl::before { content: ""; position: absolute; inset: 0; background: rgba(16, 185, 129, 0.45); }
+  .sq img { position: relative; display: block; width: 100%; height: 100%; }
 </style>
 </head>
 <body>
-  <div class="glow"></div><div class="dots"></div>
-  <div class="brand"><img src="../../website/logo.png" alt="">FISHFRYER</div>
-  <div class="soon"><i></i><b>Coming soon</b></div>
-  <div class="eyebrow">Post-game fair-play statistics for chess.com</div>
-  <h1>Smells like Stockfish? <em>Fry it.</em></h1>
-  <svg id="bars" viewBox="0 0 1080 110"></svg>
-  <div class="fine">Free and open source · GPL-3.0 · not affiliated with Chess.com</div>
+  <div class="brand"><img src="../../website/logo.png" alt="">FishFryer</div>
+  <div class="text">
+    <h1>Smells like Stockfish? Fry&nbsp;it.</h1>
+    <p class="sub">Post-game fair-play statistics for chess.com. Coming soon.</p>
+  </div>
+  <p class="fine">Free and open source · Not affiliated with Chess.com</p>
+  <div class="board" id="board"></div>
   <script src="../../website/demo-data.js"></script>
   <script>
-    // The sample game's move times for the player being checked, as on the site's chart: the long
-    // think (FREEZE) in blue, the shift window shaded.
-    const P = DEMO.plies.filter((p) => p.c === "w" && p.spent !== null);
-    const svg = document.getElementById("bars");
-    const NS = "http://www.w3.org/2000/svg";
-    const add = (attrs) => { const r = document.createElementNS(NS, "rect"); for (const [k, v] of Object.entries(attrs)) r.setAttribute(k, v); svg.append(r); };
-    const bw = 1080 / P.length, max = Math.log10(151);
-    const win = DEMO.w.window;
-    const i0 = win ? P.findIndex((p) => p.n >= win.from) : -1;
-    const i1 = win ? P.findIndex((p) => p.n > win.to) : -1;
-    if (i0 >= 0) add({ x: i0 * bw, y: 0, width: ((i1 < 0 ? P.length : i1) - i0) * bw, height: 110, fill: "rgba(0,168,136,0.11)" });
-    P.forEach((p, i) => {
-      const h = Math.max(2, (Math.log10(1 + p.spent) / max) * 104);
-      add({ x: i * bw + 3, y: 110 - h, width: bw - 6, height: h, fill: p.marks.includes("freeze") ? "#338ced" : "#52525b" });
-    });
+    // The position after 26… Qa7, as on the site's first screen.
+    const p = DEMO.plies[51];
+    const cells = [];
+    for (const row of p.fen.split("/")) for (const ch of row) /\d/.test(ch) ? cells.push(...Array(Number(ch)).fill("")) : cells.push(ch);
+    const board = document.getElementById("board");
+    let i = 0;
+    for (let r = 7; r >= 0; r--) for (let f = 0; f < 8; f++, i++) {
+      const name = "abcdefgh"[f] + (r + 1), ch = cells[i];
+      const sq = document.createElement("div");
+      sq.className = `sq ${(r + f) % 2 ? "l" : "d"}${name === p.from || name === p.to ? " hl" : ""}`;
+      if (ch) sq.innerHTML = `<img src="../../website/pieces/${ch === ch.toUpperCase() ? "w" : "b"}${ch.toUpperCase()}.svg" alt="">`;
+      board.append(sq);
+    }
   </script>
 </body>
 </html>
