@@ -3,8 +3,9 @@
 Static files for the FishFryer website. No build step, no external requests: fonts, chess
 pieces and scripts are all in this folder.
 
-- `index.html`: the home page. A title over green smoke, then a walk through a sample game next
-  to a board that follows the text, then Method, What it won't do and Questions.
+- `index.html`: the home page. The title next to the sample game's result (centipawns lost and
+  seconds on each move, the two halves of the game, the whole-game score), then a walk through
+  that game next to a board that follows the text, then Method, What it won't do and Questions.
 - `docs/`: the docs, six short pages (Introduction, Engine analysis, Statistics, Patterns,
   Limits and calibration, Reference) in a docs layout: the page list on the left, the page in
   the middle, its headings on the right.
@@ -15,7 +16,8 @@ of those has to be made in all seven files.
 
 The figures on the home page and in the docs are typed in by hand, from the source code
 (`engine/`, `forensics/`, `api/`) and `docs/calibration.md` on the `main` branch, and the sample
-game's numbers from `demo-data.js`. If a threshold or the calibration changes, change the pages
+game's numbers from `demo-data.js`. The bars in the result panel at the top are printed by
+`node tools/website/make-case.cjs`, also from `demo-data.js`. If a threshold or the calibration changes, change the pages
 too. The docs describe the rules for setting a shift aside in words only, without their
 numbers.
 
@@ -47,4 +49,3 @@ Every push to the production branch then redeploys the site within a minute or t
 - `pieces/`: the mpchess pieces by Maxime Chupin (GPL-3.0), the same set the app uses.
 - `fonts/`: Geist and Geist Mono by Vercel, variable weights (SIL Open Font License 1.1, text in
   `OFL-Geist.txt`), from the `geist` npm package, version 1.10.0.
-- `noise.png`: the grain over the green smoke at the top of the page.
