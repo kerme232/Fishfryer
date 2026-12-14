@@ -35,6 +35,9 @@ numbers.
 
 Every push to the production branch then redeploys the site within a minute or two.
 
+`_redirects` sends `/privacy-policy` (and `/privacypolicy`) to the Privacy section of the
+Terms, for forms that ask for a privacy policy address.
+
 `_headers` sets a strict Content-Security-Policy and other security headers on every page, and
 `Cache-Control: no-cache`, so visitors always get the newest copy of each file.
 
