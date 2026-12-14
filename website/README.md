@@ -30,7 +30,13 @@ numbers.
 
 Every push to the production branch then redeploys the site within a minute or two.
 
-`_headers` sets a strict Content-Security-Policy and other security headers on every page.
+`_headers` sets a strict Content-Security-Policy and other security headers on every page, and
+`Cache-Control: no-cache`, so browsers check for a newer copy of each file every time.
+
+Every page loads the stylesheets and scripts with a version on the end, like
+`site.css?v=20261214`. When you change `site.css`, `docs.css` or a script, change that number in
+all eight pages (`index.html`, `terms.html` and the six in `docs/`) to the day's date, so a copy
+a browser or Cloudflare kept from before can't be used with the new page.
 
 ## Files
 
