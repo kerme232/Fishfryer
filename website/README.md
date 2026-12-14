@@ -35,8 +35,9 @@ numbers.
 1. Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git, pick this repository.
 2. Production branch: `main`. Framework preset: None. Build command: *(none)*. Build output
    directory: `website`. (Before the check page the site was published from the `website`
-   branch. To change it: Settings → Build → Branch control → edit → Production branch. Older
-   dashboards call the section Builds & deployments.)
+   branch. Switch it to `main` before the check page is merged, so the merge is what goes
+   live: Settings → Build → Branch control → edit → Production branch. Older dashboards call
+   the section Builds & deployments.)
 3. Add the custom domain `fishfryer.org` under the project's Custom domains.
 
 Every push to the production branch then redeploys the site within a minute or two.
