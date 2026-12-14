@@ -83,3 +83,37 @@ test("kill() stops a search at once", async () => {
   assert.equal(result, "killed");
   await page.close();
 });
+
+test("analyseGame runs a whole game and stops when asked", async () => {
+  const page = await browser.newPage();
+  await page.goto(site.url + "/");
+  const out = await page.evaluate(async () => {
+    const { Engine } = await import("/app/engine/uci.js");
+    const { analyseGame } = await import("/app/engine/analyse.js");
+    const engine = new Engine();
+    // 1. f3 e5 2. g4 Qh4#
+    const fens = [
+      "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1",
+      "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+      "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2",
+      "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3",
+    ];
+    const seen = [];
+    const results = await analyseGame(fens, { engine, depth: 10, onPosition: (i) => seen.push(i) });
+    const whole = { seen, terminal: results.map((r) => r.terminal), lines: results.map((r) => r.lines.length), mateIn1: results[3].lines[0].score };
+    const ctl = new AbortController();
+    const long = analyseGame(Array(30).fill(fens[0]), { engine, depth: 24, signal: ctl.signal });
+    setTimeout(() => ctl.abort(), 300);
+    let stopped;
+    try { await long; stopped = "finished"; } catch (e) { stopped = e.name; }
+    return { whole, stopped, running: engine.running };
+  });
+  assert.deepEqual(out.whole.seen, [0, 1, 2, 3, 4]);
+  assert.deepEqual(out.whole.terminal, [null, null, null, null, "checkmate"]);
+  assert.deepEqual(out.whole.lines, [3, 3, 3, 3, 0]);
+  assert.deepEqual(out.whole.mateIn1, { mate: -1 }); // Black to move mates: scores are from White's side
+  assert.equal(out.stopped, "AbortError");
+  assert.equal(out.running, false);
+  await page.close();
+});
