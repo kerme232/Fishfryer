@@ -113,6 +113,9 @@ dist
 # Serverless directories
 .serverless/
 
+# Cloudflare's local runner (wrangler pages dev)
+.wrangler/
+
 # FuseBox cache
 .fusebox/
 
