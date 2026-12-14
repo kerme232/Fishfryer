@@ -1,0 +1,223 @@
+{
+ "engine": "Stockfish 19 (stockfish-19-single, unsplit)",
+ "depth": 14,
+ "multipv": 3,
+ "hashMB": 64,
+ "positions": [
+  {
+   "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+   "depth": 14,
+   "bestmove": "e2e4",
+   "lines": [
+    {
+     "multipv": 1,
+     "score": {
+      "cp": 29
+     },
+     "pv": [
+      "e2e4",
+      "e7e5",
+      "g1f3",
+      "b8c6"
+     ]
+    },
+    {
+     "multipv": 2,
+     "score": {
+      "cp": 23
+     },
+     "pv": [
+      "d2d4",
+      "d7d5",
+      "g1f3",
+      "g8f6"
+     ]
+    },
+    {
+     "multipv": 3,
+     "score": {
+      "cp": 18
+     },
+     "pv": [
+      "g1f3",
+      "d7d5",
+      "d2d4",
+      "e7e6"
+     ]
+    }
+   ]
+  },
+  {
+   "fen": "r1bq1rk1/pp2bppp/2n1pn2/2pp4/3P4/2PBPN2/PP1N1PPP/R1BQ1RK1 w - - 0 8",
+   "depth": 14,
+   "bestmove": "d4c5",
+   "lines": [
+    {
+     "multipv": 1,
+     "score": {
+      "cp": 13
+     },
+     "pv": [
+      "d4c5",
+      "e7c5",
+      "b2b4",
+      "c5e7"
+     ]
+    },
+    {
+     "multipv": 2,
+     "score": {
+      "cp": 5
+     },
+     "pv": [
+      "d1e2",
+      "d8c7",
+      "d4c5",
+      "e7c5"
+     ]
+    },
+    {
+     "multipv": 3,
+     "score": {
+      "cp": 2
+     },
+     "pv": [
+      "b2b3",
+      "b7b6",
+      "c1b2",
+      "c8b7"
+     ]
+    }
+   ]
+  },
+  {
+   "fen": "8/5pk1/6p1/8/3R4/6P1/5PKP/3r4 b - - 3 41",
+   "depth": 14,
+   "bestmove": "d1d4",
+   "lines": [
+    {
+     "multipv": 1,
+     "score": {
+      "cp": 580
+     },
+     "pv": [
+      "d1d4",
+      "g2f1",
+      "d4c4",
+      "f1e2"
+     ]
+    },
+    {
+     "multipv": 2,
+     "score": {
+      "cp": 0
+     },
+     "pv": [
+      "d1b1",
+      "d4d5",
+      "b1a1",
+      "h2h3"
+     ]
+    },
+    {
+     "multipv": 3,
+     "score": {
+      "cp": -2
+     },
+     "pv": [
+      "d1a1",
+      "d4d5",
+      "a1a8",
+      "h2h4"
+     ]
+    }
+   ]
+  },
+  {
+   "fen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1",
+   "depth": 14,
+   "bestmove": "h7h5",
+   "lines": [
+    {
+     "multipv": 1,
+     "score": {
+      "cp": -682
+     },
+     "pv": [
+      "h7h5",
+      "g1f1",
+      "g7g5",
+      "f1e2"
+     ]
+    },
+    {
+     "multipv": 2,
+     "score": {
+      "cp": -691
+     },
+     "pv": [
+      "f7f5",
+      "g1f1",
+      "g8f8",
+      "f2f3"
+     ]
+    },
+    {
+     "multipv": 3,
+     "score": {
+      "cp": -693
+     },
+     "pv": [
+      "g7g5",
+      "d1d5",
+      "g8g7",
+      "d5g5"
+     ]
+    }
+   ]
+  },
+  {
+   "fen": "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1",
+   "depth": 14,
+   "bestmove": "e6f6",
+   "lines": [
+    {
+     "multipv": 1,
+     "score": {
+      "cp": 673
+     },
+     "pv": [
+      "e6f6",
+      "e8d7",
+      "e5e6",
+      "d7c6"
+     ]
+    },
+    {
+     "multipv": 2,
+     "score": {
+      "cp": 669
+     },
+     "pv": [
+      "e6d6",
+      "e8f7",
+      "e5e6",
+      "f7f6"
+     ]
+    },
+    {
+     "multipv": 3,
+     "score": {
+      "cp": 26
+     },
+     "pv": [
+      "e6d5",
+      "e8e7",
+      "e5e6",
+      "e7e8"
+     ]
+    }
+   ]
+  }
+ ]
+}
