@@ -7,7 +7,6 @@
   "type": "module",
   "scripts": {
     "test": "node --test \"test/unit/*.test.js\"",
-    "e2e": "node test/e2e/run.js",
     "vendor": "node scripts/vendor.js",
     "web": "node --test \"test/web/*.test.js\""
   },
