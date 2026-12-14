@@ -5,10 +5,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 const R = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const { parseGame } = await import(`${R}/forensics/pgn.js`);
-const { moveStats, telling } = await import(`${R}/forensics/moves.js`);
-const { assessPlayer, performanceRating } = await import(`${R}/forensics/score.js`);
-const { anomalies } = await import(`${R}/forensics/moments.js`);
+const { parseGame } = await import(`${R}/website/app/forensics/pgn.js`);
+const { moveStats, telling } = await import(`${R}/website/app/forensics/moves.js`);
+const { assessPlayer, performanceRating } = await import(`${R}/website/app/forensics/score.js`);
+const { anomalies } = await import(`${R}/website/app/forensics/moments.js`);
 const { bits, zText, rarityText, iprText } = await import(`${R}/ui/forensic-text.js`);
 
 const [inFile, outFile] = process.argv.slice(2);
