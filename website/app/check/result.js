@@ -8,7 +8,8 @@
 
 import { telling } from "../forensics/moves.js";
 import { FREEZE_SECONDS } from "../forensics/moments.js";
-import { el, fmt1, fmtPct, fmtSecs, fmtTime, pText, fryer, levelLine, levelTag, zWords, statRows, sdText, patternText, notesOf, notCountedWhy } from "./words.js";
+import { performanceRating } from "../forensics/score.js";
+import { el, fmt1, fmtPct, fmtSecs, fmtTime, pText, fryer, levelLine, levelTag, zWords, statRows, sdText, patternText, notesOf, notCountedWhy, iprText } from "./words.js";
 
 const CAP = 120; // centipawns: a taller bar is cut off, with its value on top
 const TOP_SECONDS = 150; // seconds, on a log scale
@@ -111,19 +112,38 @@ function signals(a, rating) {
   return el("table", { className: `ck-sig${compare ? "" : " own"}` }, el("thead", {}, head), el("tbody", {}, ...body));
 }
 
+const kvRow = (label, value, title) => el("div", {}, el("dt", { textContent: label, title }), el("dd", { textContent: value }));
+
 // Clock facts for games with a clock: usual time on easy moves, hard only-moves found with time
 // to think, and freezes.
-function clockFacts(a, freezes, game) {
+function clockRows(a, freezes, game) {
   const t = a.timing;
-  if (!game.timeControl || game.timeControl.kind !== "live") return el("p", { className: "ck-fine", textContent: "A daily game: no clock times." });
-  if (!t || !t.calmMoves) return "";
+  if (!t || !t.calmMoves) return [];
   const mine = [...freezes].filter((ply) => game.plies[ply - 1] && game.plies[ply - 1].color === a.color).length;
-  const row = (label, value, title) => el("div", {}, el("dt", { textContent: label, title }), el("dd", { textContent: value }));
-  return el("dl", { className: "ck-kv" },
-    row("Usual time on easy moves", fmtSecs(t.medianEasy), "Median time on moves where several options were about equally good, after move 12, with time in hand"),
-    row("Hard only-moves found, with time to think", t.hard ? `${t.found} of ${t.hard}${t.found ? `, median ${fmtSecs(t.medianFound)}` : ""}` : "none faced",
+  return [
+    kvRow("Usual time on easy moves", fmtSecs(t.medianEasy), "Median time on moves where several options were about equally good, after move 12, with time in hand"),
+    kvRow("Hard only-moves found, with time to think", t.hard ? `${t.found} of ${t.hard}${t.found ? `, median ${fmtSecs(t.medianFound)}` : ""}` : "none faced",
       "Only moves (one move kept the balance, and not an obvious one) played with time in hand: how many were found, and how long they took"),
-    row("Freezes", String(mine), `Thinks of ${FREEZE_SECONDS} seconds or more that were also at least 4 times this player's usual time`));
+    kvRow("Freezes", String(mine), `Thinks of ${FREEZE_SECONDS} seconds or more that were also at least 4 times this player's usual time`),
+  ];
+}
+
+// The ratings at which these moves would be ordinary, for a player who is judged. From one game
+// the range is usually wide; the docs explain it (statistics, performance range).
+function performanceRow(a, { stats, game }) {
+  if (a.z === null || a.z === undefined) return null;
+  const t = iprText(performanceRating([{ stats, color: a.color, game }]));
+  if (!t.range) return null;
+  return kvRow("Performance range", t.range, "The ratings at which these moves would be ordinary, judged on the moves alone. From one game the range is usually wide.");
+}
+
+function facts(a, freezes, { game, stats }) {
+  const live = !!(game.timeControl && game.timeControl.kind === "live");
+  const rows = [...(live ? clockRows(a, freezes, game) : []), performanceRow(a, { stats, game })].filter(Boolean);
+  return [
+    rows.length ? el("dl", { className: `ck-kv${rows.length === 4 ? " four" : ""}` }, ...rows) : "",
+    live ? "" : el("p", { className: "ck-fine", textContent: "A daily game: no clock times." }),
+  ];
 }
 
 function notes(a) {
@@ -160,7 +180,7 @@ export function playerPanel(a, { game, stats, anom }) {
   } else {
     whole.append(el("p", { className: "whole-say" }, ...levelLine(a)));
   }
-  parts.push(whole, signals(a, a.player.rating), clockFacts(a, freezes, game), notes(a));
+  parts.push(whole, signals(a, a.player.rating), ...facts(a, freezes, { game, stats }), notes(a));
   return el("figure", { className: "case ck-case", id, dataset: { color, level: a.level }, "aria-label": `${COLOR[color]}: ${a.player.name}` }, ...parts);
 }
 

@@ -167,6 +167,7 @@ test("a short game: checked on this computer, with too few telling moves to judg
     for (const color of ["w", "b"]) {
       assert.equal(await page.getAttribute(`#res-${color}`, "data-level"), "not-enough");
       assert.match(await text(page, `#res-${color} .whole-say`), /^Too few telling moves: 0 of the 8 needed\.$/);
+      assert.doesNotMatch(await text(page, `#res-${color}`), /Performance range/, "no range without enough telling moves");
     }
     assert.equal(await page.$$eval("#moves tbody tr", (r) => r.length), 7);
     assert.match(await text(page, "#moves tbody tr:last-child"), /^4\. Qxf7#/);
@@ -224,6 +225,9 @@ test("the sample game: a stopped check starts again, then the home page's result
       ["Moves 27–43", "0.8 centipawns lost per move", "82.4% engine's first choice"],
     ], "the two halves, as on the home page");
     assert.equal(await page.$$eval("#res-w .plot i.c", (b) => b.length), D.w.moves, "one bar per telling move");
+    assert.deepEqual(await page.$$eval("#res-w .ck-kv dt", (d) => d.map((x) => x.textContent)),
+      ["Usual time on easy moves", "Hard only-moves found, with time to think", "Freezes", "Performance range"]);
+    assert.equal(await text(page, "#res-w .ck-kv div:last-child dd"), D.w.ipr.range, "the performance range, as on the home page");
     assert.match(await text(page, "#res-w .ck-notes"), /^Shift The play changed partway through\. From move 27 on: 0\.8 centipawns lost per move over 17 telling moves, against 42\.9 before\./);
     assert.equal(await page.$$eval("#moves tbody tr", (r) => r.length), D.plies.length);
     // Never the engine's preferred move or its view of a position.
