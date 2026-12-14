@@ -128,6 +128,9 @@
     @media (max-width: 900px) { .rules { grid-template-columns: 1fr; } }
     .note { margin-top: 28px; padding: 16px 18px; border: 1px solid var(--line); border-left: 2px solid var(--warn); border-radius: 2px; background: var(--s1); font-size: 14.5px; color: var(--dim); max-width: 52em; }
     .note b { color: var(--text); }
+    .grid3.qa { grid-template-columns: repeat(2, 1fr); }
+    @media (max-width: 900px) { .grid3.qa { grid-template-columns: 1fr; } }
+    .qa .card h3 { margin-top: 0; }
   </style>
 </head>
 <body>
@@ -144,6 +147,7 @@
         <ul>
           <li class="opt"><a class="link" href="#how">How it works</a></li>
           <li><a class="link" href="#safeguards">Safeguards</a></li>
+          <li class="opt"><a class="link" href="#faq">FAQ</a></li>
           <li><a class="link" href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub ↗</a></li>
         </ul>
       </nav>
@@ -290,6 +294,39 @@
           </article>
         </div>
         <p class="note"><b>No tool has zero false alarms.</b> FishFryer can't tell you why a game looks unusual: strong preparation, a good day or a simple position can all do it. One game proves nothing. Across many games, the rarer the pattern, the more it says.</p>
+      </section>
+
+      <section class="block" id="faq" aria-labelledby="faq-h">
+        <div class="head">
+          <p class="eyebrow">FAQ</p>
+          <h2 id="faq-h">Common questions.</h2>
+        </div>
+        <div class="grid3 qa">
+          <article class="card">
+            <h3>Is FishFryer a cheat detector?</h3>
+            <p>No. It shows statistics about finished games: how a player's moves and clock compare with typical players of the same rating, and how rare that is. It never says that anyone cheated. Only chess.com's Fair Play team can decide that, and they see far more than any outside tool.</p>
+          </article>
+          <article class="card">
+            <h3>Does it work during a game?</h3>
+            <p>No. It only reads finished games. While a live chess.com game is in progress on your computer, FishFryer locks and its engine stops until the game is over. It never shows moves, arrows or evaluations for a game in progress.</p>
+          </article>
+          <article class="card">
+            <h3>Does anything leave my computer?</h3>
+            <p>No. Stockfish runs on your computer, and the only requests go to chess.com's public data API, to read finished games. There are no accounts, no analytics and no servers of our own.</p>
+          </article>
+          <article class="card">
+            <h3>Can I check my own games?</h3>
+            <p>Yes, and they get exactly the same numbers as anyone else's. FishFryer gives no tips on making play look less engine-like.</p>
+          </article>
+          <article class="card">
+            <h3>Is it made by chess.com?</h3>
+            <p>No. FishFryer is an independent, open-source project. It isn't affiliated with or endorsed by Chess.com.</p>
+          </article>
+          <article class="card">
+            <h3>When is it coming out?</h3>
+            <p>It isn't out yet. To hear when it is, watch the project on <a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub</a>: click Watch, choose Custom and tick Releases.</p>
+          </article>
+        </div>
       </section>
     </div>
   </main>
