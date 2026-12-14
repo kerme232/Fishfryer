@@ -9,7 +9,7 @@ const { parseGame } = await import(`${R}/website/app/forensics/pgn.js`);
 const { moveStats, telling } = await import(`${R}/website/app/forensics/moves.js`);
 const { assessPlayer, performanceRating } = await import(`${R}/website/app/forensics/score.js`);
 const { anomalies } = await import(`${R}/website/app/forensics/moments.js`);
-const { bits, zText, rarityText, iprText } = await import(`${R}/ui/forensic-text.js`);
+const { bits, zText, rarityText, iprText } = await import(`${R}/website/app/check/words.js`);
 
 const [inFile, outFile] = process.argv.slice(2);
 const best = JSON.parse(fs.readFileSync(inFile, "utf8"));
