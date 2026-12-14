@@ -9,7 +9,7 @@ import { timing, timeGroups, longThinkLimit } from "../../website/app/forensics/
 import { occupied, median, telling } from "../../website/app/forensics/moves.js";
 import { bookInfo, positionKey } from "../../website/app/forensics/book.js";
 import { parseGame } from "../../website/app/forensics/pgn.js";
-import { CURRENT_GAMES } from "../e2e/mock-api.js";
+import { ITALIAN_GAME, FOOLS_MATE } from "../fixtures/book-games.js";
 
 // ---- CUSUM ------------------------------------------------------------------------------
 
@@ -269,7 +269,7 @@ test("small helpers", () => {
 });
 
 test("the opening book knows the Italian and Fool's Mate", async () => {
-  const [italian, fool] = CURRENT_GAMES.map((g) => parseGame(g));
+  const [italian, fool] = [ITALIAN_GAME, FOOLS_MATE].map((g) => parseGame(g));
   assert.deepEqual(await bookInfo(italian), { plies: 17, opening: "C54 Italian Game: Classical Variation, Giuoco Pianissimo, Main Line" });
   assert.equal((await bookInfo(fool)).opening, "A00 Barnes Opening: Fool's Mate");
   assert.equal(positionKey("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"), positionKey("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"));
