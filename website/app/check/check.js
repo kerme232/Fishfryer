@@ -28,7 +28,9 @@ const state = {
   listing: 0, // goes up with every list asked for; older answers are dropped
   json: null, game: null, book: NO_BOOK, titles: null,
   depth: CALIBRATED_DEPTH,
-  done: new Map(), // "<game id>|<depth>" -> positions, filled in as the engine goes
+  // "<game id>|<depth>" -> positions, filled in as the engine goes. Only a run that is going or
+  // finished is kept: see analyse().
+  done: new Map(),
   run: null, // { controller, game, depth, positions, times, loaded }
 };
 
@@ -353,17 +355,25 @@ $("depth").addEventListener("change", () => {
 
 $("go").addEventListener("click", () => analyse());
 $("stop").addEventListener("click", () => {
-  stopRun();
+  if (stopRun()) message("gameMsg", "Stopped. The next check starts again from the first position, so every check of a game gives the same numbers.");
   render();
   $("go").focus();
 });
 
+// The engine goes over the positions in order and keeps what it learnt from the earlier ones,
+// as in the calibration. A run that was cut off can't be carried on the same way, so every run
+// starts from the first position with a fresh engine: the same game at the same depth always
+// gives the same numbers.
 async function analyse() {
   const game = state.game;
   if (!game || state.run) return;
   const depth = state.depth;
-  const positions = positionsFor(game, depth);
-  const run = { controller: new AbortController(), game, depth, positions, times: [], loaded: null };
+  const total = game.plies.length + 1;
+  if (count(positionsFor(game, depth)) >= total) return;
+  const key = `${game.id}|${depth}`;
+  const positions = [];
+  state.done.set(key, positions);
+  const run = { controller: new AbortController(), game, depth, key, positions, times: [], loaded: null };
   state.run = run;
   setRunning(true);
   message("gameMsg", "");
@@ -386,7 +396,10 @@ async function analyse() {
     });
     if (state.titles === null) state.titles = await titlesOf(game);
   } catch (err) {
-    if (!run.controller.signal.aborted && state.game === game) message("gameMsg", `The engine stopped: ${err.message || err}. Press Continue to carry on.`, true);
+    if (!run.controller.signal.aborted) {
+      drop(run);
+      if (state.game === game) message("gameMsg", `The engine stopped: ${err.message || err}. Check the game again to start from the first position.`, true);
+    }
   } finally {
     if (state.run === run) {
       engine.kill(); // nothing left to search: let the engine's memory go
@@ -397,14 +410,21 @@ async function analyse() {
   }
 }
 
+// Throws away a run that didn't finish (see analyse()).
+function drop(run) {
+  if (state.done.get(run.key) === run.positions && count(run.positions) < run.game.plies.length + 1) state.done.delete(run.key);
+}
+
 function stopRun() {
   const run = state.run;
   if (run) {
     run.controller.abort(new DOMException("Stopped", "AbortError"));
     state.run = null;
     setRunning(false);
+    drop(run);
   }
   engine.kill();
+  return run;
 }
 
 function setRunning(on) {
@@ -452,8 +472,6 @@ function showProgress() {
     }
   } else if (done >= total) {
     text = `All ${total} positions checked at depth ${depth}.`;
-  } else if (done) {
-    text = `${done} of ${total} positions checked at depth ${depth}. Press Continue to finish.`;
   } else {
     text = `${total} positions to check at depth ${depth}. Every check runs on your computer.`;
   }
@@ -463,7 +481,6 @@ function showProgress() {
   $("meter").setAttribute("aria-valuenow", String(done));
   $("meter").classList.toggle("done", done >= total);
   $("go").hidden = !!run || done >= total;
-  $("go").textContent = done ? "Continue" : "Check this game";
 }
 
 function render() {
