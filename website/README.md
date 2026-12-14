@@ -44,7 +44,8 @@ part of a page add that part's id in `data-to`: `href="statistics" data-to="the-
 the top.
 
 `_headers` sets a strict Content-Security-Policy and other security headers on every page, and
-`Cache-Control: no-cache`, so visitors always get the newest copy of each file.
+`Cache-Control: no-cache`, so visitors always get the newest copy of each file. The engine parts are
+the exception: they are cached for a year, because a new engine comes with new part names.
 
 Every page loads the stylesheets and scripts with a version on the end, like
 `site.css?v=20261214`. When you change `site.css`, `docs.css` or a script, change that number in
@@ -55,6 +56,11 @@ a visitor or Cloudflare kept from before can't be used with the new page.
 ## Files
 
 - `site.css`: the styles for every page.
+- `app/engine/`: Stockfish 19 for checking games on the site. Its engine file is about 95 MB
+  and Pages serves files of up to 25 MiB, so it is stored in four parts, `stockfish-19.1` to
+  `stockfish-19.4`, written by `node tools/website/split-engine.mjs`. `worker.js` joins them back
+  together as they arrive and starts Stockfish; `uci.js` talks to it. `NOTICE.txt` gives the
+  license and the source of this exact build.
 - `docs.css`: the docs layout and its charcoal colours, used by `docs/` and `terms.html` on top
   of `site.css`.
 - `docs.js`: marks the heading in view under "On this page". Optional: the pages work without it.
