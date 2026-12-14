@@ -55,6 +55,8 @@ test("the engine starts on the site and searches like the unsplit one", async ()
   const got = await page.evaluate(async ({ positions, depth, multipv }) => {
     const { Engine } = await import("/app/engine/uci.js");
     const engine = new Engine();
+    const loads = [];
+    engine.onLoad = (got, total) => loads.push([got, total]);
     const out = [];
     for (const { fen } of positions) {
       await engine.newGame();
@@ -62,10 +64,14 @@ test("the engine starts on the site and searches like the unsplit one", async ()
       out.push({ fen, depth: r.depth, bestmove: r.bestmove, lines: r.lines.map((l) => ({ multipv: l.multipv, score: l.score, pv: l.pv.slice(0, 4) })) });
     }
     engine.kill();
-    return out;
+    return { out, loads };
   }, FIXTURE);
-  assert.deepEqual(got, FIXTURE.positions);
+  assert.deepEqual(got.out, FIXTURE.positions);
   assert.deepEqual(errors, []);
+  // The page hears how much of the engine file has arrived, in order, up to all of it.
+  assert.ok(got.loads.length > 10, `${got.loads.length} progress lines`);
+  assert.ok(got.loads.every(([n, total], i) => total === 99169054 && n <= total && (i === 0 || n >= got.loads[i - 1][0])));
+  assert.deepEqual(got.loads.at(-1), [99169054, 99169054]);
   await page.close();
 });
 

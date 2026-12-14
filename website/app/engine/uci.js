@@ -67,6 +67,7 @@ export class Engine {
     this.search = null;
     this.multipv = 0;
     this.ready = null;
+    this.onLoad = null; // (bytes, total) while the engine file arrives (worker.js)
   }
 
   get running() {
@@ -105,6 +106,11 @@ export class Engine {
   }
 
   onLine(line) {
+    if (line.startsWith("ff-load ")) {
+      const [, got, total] = line.split(" ");
+      if (this.onLoad) this.onLoad(Number(got), Number(total));
+      return;
+    }
     if (this.search && line.startsWith("info ")) {
       const info = parseInfo(line);
       if (info && !info.bound) {

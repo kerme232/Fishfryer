@@ -8,21 +8,37 @@ const PARTS = ["stockfish-19.1", "stockfish-19.2", "stockfish-19.3", "stockfish-
 const SIZE = 99169054;
 const fetchFile = self.fetch.bind(self);
 
+// The page hears how much has arrived as "ff-load <bytes> <total>" lines, about every
+// megabyte. Stockfish's own lines never start that way.
+const STEP = 1 << 20;
+
 function joined() {
   const responses = PARTS.map((name) => fetchFile(new URL(name, self.location.href), { credentials: "same-origin" }));
   let next = 0;
   let reader = null;
+  let loaded = 0;
+  let told = 0;
   const body = new ReadableStream({
     async pull(out) {
       for (;;) {
         if (!reader) {
-          if (next === PARTS.length) return out.close();
+          if (next === PARTS.length) {
+            self.postMessage(`ff-load ${loaded} ${SIZE}`);
+            return out.close();
+          }
           const res = await responses[next++];
           if (!res.ok) throw new Error(`HTTP ${res.status} for ${PARTS[next - 1]}`);
           reader = res.body.getReader();
         }
         const { done, value } = await reader.read();
-        if (!done) return out.enqueue(value);
+        if (!done) {
+          loaded += value.byteLength;
+          if (loaded - told >= STEP) {
+            told = loaded;
+            self.postMessage(`ff-load ${loaded} ${SIZE}`);
+          }
+          return out.enqueue(value);
+        }
         reader = null;
       }
     },
