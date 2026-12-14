@@ -7,8 +7,8 @@
 // 5 s a move, so each has a 3-8 s run on the clock track. The engine lines are invented:
 // the played move is usually best by a little.
 
-import { Chess } from "../../vendor/chess.js";
-import { parseGame } from "../../forensics/pgn.js";
+import { Chess } from "../../website/app/vendor/chess.js";
+import { parseGame } from "../../website/app/forensics/pgn.js";
 import { analysisKey } from "../../api/cache.js";
 import { ENGINE_ID } from "../../engine/uci.js";
 

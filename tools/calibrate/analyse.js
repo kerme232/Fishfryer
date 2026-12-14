@@ -10,7 +10,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { parseGame, positionsOf } from "../../forensics/pgn.js";
+import { parseGame, positionsOf } from "../../website/app/forensics/pgn.js";
 import { analyseGame, MULTIPV } from "../../engine/analyse.js";
 import { NativeEngine } from "./native-engine.js";
 import { idOf } from "./data.js";

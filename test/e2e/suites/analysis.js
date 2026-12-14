@@ -19,7 +19,7 @@ export default async function analysis({ context, ext, check, until, sleep, shot
   const storedPositions = (json, depth) => page.evaluate(async ([json, depth]) => {
     const { getAnalysis, analysisKey } = await import(chrome.runtime.getURL("api/cache.js"));
     const { ENGINE_ID } = await import(chrome.runtime.getURL("engine/uci.js"));
-    const { parseGame } = await import(chrome.runtime.getURL("forensics/pgn.js"));
+    const { parseGame } = await import(chrome.runtime.getURL("website/app/forensics/pgn.js"));
     const row = await getAnalysis(analysisKey(parseGame(json).id, ENGINE_ID, depth));
     return row ? row.positions.filter(Boolean).length : 0;
   }, [json, depth]);

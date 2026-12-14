@@ -2,10 +2,10 @@
 // their rating. Used by the player overview and the Replay Theater.
 
 import { analysesFor } from "../api/cache.js";
-import { parseGame } from "../forensics/pgn.js";
-import { moveStats } from "../forensics/moves.js";
-import { bookInfo } from "../forensics/book.js";
-import { assessPlayer } from "../forensics/score.js";
+import { parseGame } from "../website/app/forensics/pgn.js";
+import { moveStats } from "../website/app/forensics/moves.js";
+import { bookInfo } from "../website/app/forensics/book.js";
+import { assessPlayer } from "../website/app/forensics/score.js";
 import { knownTitles } from "../api/profiles.js";
 
 const NO_BOOK = { plies: 0, opening: "" };

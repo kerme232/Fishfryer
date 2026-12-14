@@ -4,7 +4,7 @@
 // the page kills the engine (see ui/game.js), the search rejects with EngineKilled, and we
 // search that position again from scratch once it's safe.
 
-import { Chess } from "../vendor/chess.js";
+import { Chess } from "../website/app/vendor/chess.js";
 import { EngineKilled } from "./uci.js";
 
 // Full-size Stockfish 19 on one thread: a 70-position game takes a few minutes at depth 18.

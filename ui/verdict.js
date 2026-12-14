@@ -2,7 +2,7 @@
 // levels and the live-game lock in words, the statistics table, and the wording of patterns
 // and notes.
 
-import { LEVELS } from "../forensics/score.js";
+import { LEVELS } from "../website/app/forensics/score.js";
 import { describeLock } from "../shared/lock-core.js";
 import { bits, bitsText, bitsWords, BITS_TITLE, zText, rarityText } from "./forensic-text.js";
 import { LEVEL_TAG, LEVEL_TITLE } from "./levels.js";

@@ -17,7 +17,7 @@ The docs pages and `terms.html` repeat the same page list, top bar and footer. A
 of those has to be made in all seven files.
 
 The figures on the home page and in the docs are typed in by hand, from the source code
-(`engine/`, `forensics/`, `api/`) and `docs/calibration.md` on the `main` branch, and the sample
+(`app/engine/`, `app/forensics/`) and `docs/calibration.md` on the `main` branch, and the sample
 game's numbers from `demo-data.js`. The bars in the result panel at the top are printed by
 `node tools/website/make-case.cjs`, also from `demo-data.js`. The five figures under Method
 (win chance, telling moves, freeze, shift, false alarms) are drawn by
@@ -56,6 +56,9 @@ a visitor or Cloudflare kept from before can't be used with the new page.
 ## Files
 
 - `site.css`: the styles for every page.
+- `app/forensics/`: the statistics: telling moves, the per-move model, the signals, the combined
+  score, the patterns and the calibrated values. The same code the calibration was measured with.
+- `app/vendor/`: chess.js (BSD 2-Clause), for reading games and moves.
 - `app/engine/`: Stockfish 19 for checking games on the site. Its engine file is about 95 MB
   and Pages serves files of up to 25 MiB, so it is stored in four parts, `stockfish-19.1` to
   `stockfish-19.4`, written by `node tools/website/split-engine.mjs`. `worker.js` joins them back

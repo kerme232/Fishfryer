@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { anomalies, plateausOf, stopBefore, stopAfter, FREEZE_SECONDS } from "../../forensics/moments.js";
+import { anomalies, plateausOf, stopBefore, stopAfter, FREEZE_SECONDS } from "../../website/app/forensics/moments.js";
 import { latestGames, mostPlayed, SCAN_GAMES, MAX_MONTHS } from "../../ui/scan.js";
 import { squaresOf } from "../../ui/board.js";
 

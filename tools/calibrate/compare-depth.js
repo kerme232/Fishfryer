@@ -9,10 +9,10 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { parseGame } from "../../forensics/pgn.js";
-import { moveStats, telling } from "../../forensics/moves.js";
-import { bookInfo } from "../../forensics/book.js";
-import { MIN_MOVES } from "../../forensics/score.js";
+import { parseGame } from "../../website/app/forensics/pgn.js";
+import { moveStats, telling } from "../../website/app/forensics/moves.js";
+import { bookInfo } from "../../website/app/forensics/book.js";
+import { MIN_MOVES } from "../../website/app/forensics/score.js";
 import { idOf, readJsonl } from "./data.js";
 
 const [dir, aArg = "16", bArg = "18"] = process.argv.slice(2);

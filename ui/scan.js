@@ -6,7 +6,7 @@
 // killswitch like everywhere else (engine/analyse.js) and is saved as it goes, so a scan cut
 // short by a live game or a closed page picks up where it stopped.
 
-import { parseGame, positionsOf } from "../forensics/pgn.js";
+import { parseGame, positionsOf } from "../website/app/forensics/pgn.js";
 import { analyseGame, DEPTHS } from "../engine/analyse.js";
 import { ENGINE_ID } from "../engine/uci.js";
 import { analysisKey, analysedGame, getAnalysis, putAnalysis } from "../api/cache.js";

@@ -2,8 +2,8 @@
 // reach each level. They're built from forensics/calibration.js, so they always match the
 // numbers in use.
 
-import { CALIBRATION } from "../forensics/calibration.js";
-import { rarity } from "../forensics/score.js";
+import { CALIBRATION } from "../website/app/forensics/calibration.js";
+import { rarity } from "../website/app/forensics/score.js";
 import { rarityText } from "./forensic-text.js";
 
 const C = CALIBRATION;

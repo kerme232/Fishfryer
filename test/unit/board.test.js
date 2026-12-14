@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Chess } from "../../vendor/chess.js";
+import { Chess } from "../../website/app/vendor/chess.js";
 import { squaresOf, pairMoves } from "../../ui/board.js";
 import { soundOf, render, SOUNDS } from "../../ui/sounds.js";
 

@@ -3,7 +3,7 @@
 // show a typical value that wasn't measured.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LEVELS } from "../../forensics/score.js";
+import { LEVELS } from "../../website/app/forensics/score.js";
 import { LEVEL_WORDS, FRYER, fryerAt, describeTc, tcLabel, tcShort, notCountedWhy, statRows, noteText, lockReason } from "../../ui/verdict.js";
 import { levelRatesText } from "../../ui/calibration-notes.js";
 import { bits, bitsWords, BITS_TITLE, EVEN_BITS } from "../../ui/forensic-text.js";

@@ -9,7 +9,7 @@ caught.
 
 Everything below can be repeated with the scripts in [`tools/calibrate/`](../tools/calibrate/).
 The numbers are in [`tools/calibrate/results.json`](../tools/calibrate/results.json), and the
-values the extension uses are in [`forensics/calibration.js`](../forensics/calibration.js).
+values the extension uses are in [`website/app/forensics/calibration.js`](../website/app/forensics/calibration.js).
 Both are written by the scripts and contain no usernames or game links.
 
 ## What was collected
@@ -54,8 +54,8 @@ counts as the extension's build, about 2.4 times faster.
 
 The settings are the extension's own for a scan: every position to depth 16, the best three
 lines, one thread, 64 MB of hash. From there on every number comes from FishFryer's own code,
-unchanged: the opening book, `moveStats` and the telling moves (`forensics/moves.js`), and
-`assessPlayer` and `assessAcross` (`forensics/score.js`). Only the model's numbers come from
+unchanged: the opening book, `moveStats` and the telling moves (`website/app/forensics/moves.js`), and
+`assessPlayer` and `assessAcross` (`website/app/forensics/score.js`). Only the model's numbers come from
 the fitting.
 
 ## What was fitted
@@ -74,7 +74,7 @@ the fitting.
    of its own: the chance that a typical player of that rating plays the engine's first
    choice there, and the centipawns they would typically lose. They come from a logistic
    model (the chance) and a log-linear model (the loss), fitted per time class on all the
-   honest telling moves, with these inputs (`forensics/movemodel.js`):
+   honest telling moves, with these inputs (`website/app/forensics/movemodel.js`):
    - how much better the best move is than the second best and than the third, in
      win-chance points on a log scale, with an extra step once the lead passes 8 points, and
      the lead over the second best times the rating;

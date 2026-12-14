@@ -2,14 +2,14 @@
 // combining signals using measured correlations, rarity, and the performance rating.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { moveStats, TURNING, TOP_LINES } from "../../forensics/moves.js";
-import { FEATURES, featuresOf, chanceOf, expectedOf } from "../../forensics/movemodel.js";
-import { variety, expectedSpread, VARIETY_MOVES } from "../../forensics/timing.js";
+import { moveStats, TURNING, TOP_LINES } from "../../website/app/forensics/moves.js";
+import { FEATURES, featuresOf, chanceOf, expectedOf } from "../../website/app/forensics/movemodel.js";
+import { variety, expectedSpread, VARIETY_MOVES } from "../../website/app/forensics/timing.js";
 import {
   assessPlayer, assessAcross, combine, combineSignals, corrAt, rarity, upperTail, turningOf, performanceRating,
   TURNING_Z, TURNING_MIN, IPR_MIN, IPR_MAX,
-} from "../../forensics/score.js";
-import { mulberry32 } from "../../forensics/cusum.js";
+} from "../../website/app/forensics/score.js";
+import { mulberry32 } from "../../website/app/forensics/cusum.js";
 import { zText, rarityText, rarityShort, iprText, bits } from "../../ui/forensic-text.js";
 
 const coef = (o) => FEATURES.map((f) => o[f] ?? 0);

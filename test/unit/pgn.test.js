@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parsePgn, parseGame, parseClock, parseTimeControl, parseTimestamp, positionsOf, timeSpent, GameError } from "../../forensics/pgn.js";
+import { parsePgn, parseGame, parseClock, parseTimeControl, parseTimestamp, positionsOf, timeSpent, GameError } from "../../website/app/forensics/pgn.js";
 
 const PGN = `[Event "Live Chess"]
 [Site "Chess.com"]

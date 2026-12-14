@@ -5,7 +5,7 @@
 
 import * as api from "./chesscom.js";
 import { classifyStatus, statusFresh, pruneStatusCache } from "../shared/bans-core.js";
-import { cleanTitle } from "../forensics/score.js";
+import { cleanTitle } from "../website/app/forensics/score.js";
 
 export function entryOf(profile, now = Date.now()) {
   return { s: classifyStatus(profile), t: now, title: cleanTitle(profile && profile.title) };

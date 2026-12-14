@@ -1,7 +1,7 @@
 // The level tags used by the Replay Theater and the toolbar popup. They say how one
 // player's numbers compare with their rating. They aren't verdicts.
 
-import { MIN_MOVES, STRONG_RATING } from "../forensics/score.js";
+import { MIN_MOVES, STRONG_RATING } from "../website/app/forensics/score.js";
 
 export const LEVEL_TAG = {
   typical: ["Typical", "lvl-typical"],

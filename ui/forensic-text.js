@@ -2,7 +2,7 @@
 // overview: the combined z, how rare it is among ordinary players, the performance rating
 // and the clock entropy.
 
-import { IPR_MIN, IPR_MAX } from "../forensics/score.js";
+import { IPR_MIN, IPR_MAX } from "../website/app/forensics/score.js";
 
 // We only show a performance rating as a number when its range is at most this wide. One
 // game, or even a few, fit almost any rating (docs/calibration.md).
