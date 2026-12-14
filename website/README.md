@@ -1,8 +1,13 @@
 # fishfryer.org
 
 Static files for the FishFryer website: `index.html`, one page with a title over green smoke,
-then a walk through a sample game next to a board that follows the text. No build step, no external requests: fonts, chess pieces and scripts are
-all in this folder.
+then a walk through a sample game next to a board that follows the text, then a Method section
+with the engine settings, thresholds and calibration figures. No build step, no external
+requests: fonts, chess pieces and scripts are all in this folder.
+
+The figures in the notes and under Method are typed into `index.html` by hand, from the source
+code (`engine/`, `forensics/`) and `docs/calibration.md` on the `main` branch, and the sample game's numbers
+from `demo-data.js`. If a threshold or the calibration changes, change the page too.
 
 ## Deploy on Cloudflare Pages
 
@@ -27,5 +32,6 @@ Every push to the production branch then redeploys the site within a minute or t
   moves played by Stockfish with human-like sampling, then analysed and scored by FishFryer's own
   code, so every number in the demo is real FishFryer output for that game.
 - `pieces/`: the mpchess pieces by Maxime Chupin (GPL-3.0), the same set the app uses.
-- `fonts/`: Public Sans, latin subset (SIL Open Font License 1.1, text included).
+- `fonts/`: Public Sans, latin subset (SIL Open Font License 1.1, text included). Formulas and
+  numbers use the visitor's own monospace font.
 - `noise.png`: the grain over the green smoke at the top of the page.

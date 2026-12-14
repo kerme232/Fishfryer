@@ -23,6 +23,7 @@
   --only-ink: #f4a671;
   --off: #3a4741;
   --sans: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --wrap: 1240px;
 }
 
@@ -113,7 +114,7 @@ h2 { font-size: clamp(30px, 3vw, 42px); font-weight: 500; line-height: 1.1; lett
 .ticker { position: relative; overflow: hidden; padding: 22px 0 30px;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
 .track { display: flex; width: max-content; animation: tick 60s linear infinite; }
-.track span { display: inline-flex; align-items: center; gap: 12px; padding: 0 26px; font: 500 15px/1 var(--sans); color: var(--dim); white-space: nowrap; }
+.track span { display: inline-flex; align-items: center; gap: 12px; padding: 0 26px; font: 500 14px/1 var(--mono); color: var(--dim); white-space: nowrap; }
 .track span::before { content: ""; width: 6px; height: 6px; border-radius: 1px; background: var(--green); opacity: 0.8; transform: rotate(45deg); }
 @keyframes tick { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .track { animation: none; } }
@@ -144,7 +145,8 @@ h2 { font-size: clamp(30px, 3vw, 42px); font-weight: 500; line-height: 1.1; lett
 .readout { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-top: 6px; min-height: 56px; }
 .readout p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--dim); font-variant-numeric: tabular-nums; }
 .readout .mv { font: 600 17px/1.2 var(--sans); color: var(--text); margin-right: 6px; }
-.readout .mk { margin-left: 6px; font-weight: 600; }
+.readout .mk { margin-right: 8px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.readout .dt { display: block; margin-top: 3px; font: 13.5px/1.5 var(--mono); }
 .mk.freeze { color: var(--freeze-ink); }
 .mk.shift { color: var(--green); }
 .mk.only { color: var(--only-ink); }
@@ -161,6 +163,30 @@ h2 { font-size: clamp(30px, 3vw, 42px); font-weight: 500; line-height: 1.1; lett
 .note + .note { border-top: 1px solid var(--line); }
 .note h3 { font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -0.025em; margin-bottom: 14px; }
 .note h3 span { display: block; margin-top: 6px; font: 500 16px/1.4 var(--sans); color: var(--green); }
+
+/* Numbers in the notes: a strip of values, a rule, small tables and the change-point formulas */
+.data { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 16px; margin: 24px 0; padding: 16px 0; max-width: 36em;
+        border-block: 1px solid var(--line); }
+.data div { padding: 0 12px 0 14px; border-left: 1px solid var(--line); min-width: 0; }
+.data div:nth-child(4n+1) { padding-left: 0; border-left: 0; }
+.data dt { font: 500 13px/1.3 var(--sans); color: var(--dim); }
+.data dd { margin: 4px 0 0; font: 500 16px/1.3 var(--mono); color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rule { font: 14px/1.6 var(--mono); color: var(--text); background: var(--raise); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; }
+.rule span { color: var(--green); margin-right: 8px; }
+.notes .step > p.aside, .aside { font-size: 14.5px; color: var(--dim); margin-top: 10px; }
+.cmp { width: 100%; max-width: 36em; border-collapse: collapse; margin: 24px 0; font-size: 15px; }
+.cmp caption { text-align: left; font-size: 13.5px; color: var(--dim); padding-bottom: 8px; }
+.cmp th, .cmp td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+.cmp thead th { font: 500 13px/1.3 var(--sans); color: var(--dim); border-bottom-color: var(--line2); }
+.cmp tbody th { font-weight: 500; color: var(--body); }
+.cmp td { font: 14.5px/1.4 var(--mono); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cmp tbody th { white-space: nowrap; }
+.checks td:last-child { color: var(--green); }
+.eq { margin: 24px 0; padding: 14px 18px; max-width: 36em; background: var(--raise); border-left: 2px solid var(--green); border-radius: 0 6px 6px 0;
+      font: 15px/1.9 var(--mono); color: var(--text); }
+.eq p { margin: 0; }
+.eq sub, .spec sub { font-size: 0.72em; }
+.eq span { margin-left: 12px; font: 13.5px var(--sans); color: var(--dim); }
 
 .fig { margin: 30px 0 0; }
 .key { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; margin: 0 0 10px; padding: 0; font-size: 14px; color: var(--dim); }
@@ -195,6 +221,15 @@ h2 { font-size: clamp(30px, 3vw, 42px); font-weight: 500; line-height: 1.1; lett
 .list dt { font-size: 20px; line-height: 1.3; letter-spacing: -0.015em; padding-top: 22px; border-top: 1px solid var(--line); }
 .list dt:first-child { padding-top: 0; border-top: 0; }
 .list dd { margin: 8px 0 22px; }
+/* Method: one row per setting */
+.spec { margin: 0; max-width: 46em; }
+.spec div { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 8px 28px; padding: 18px 0; border-top: 1px solid var(--line); }
+.spec div:first-child { padding-top: 0; border-top: 0; }
+.spec dt { font-size: 16px; line-height: 1.5; }
+.spec dd { margin: 0; font-size: 15.5px; line-height: 1.6; color: var(--dim); }
+.spec code { display: block; margin-bottom: 6px; font: 14.5px/1.6 var(--mono); color: var(--text); overflow-wrap: anywhere; }
+.spec sup { font-size: 0.72em; }
+
 .caveat { margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--line2); color: var(--dim); max-width: 40em; }
 
 /* Footer */
@@ -223,6 +258,8 @@ h2 { font-size: clamp(30px, 3vw, 42px); font-weight: 500; line-height: 1.1; lett
   .readout .mv { font-size: 16px; }
   .steps button { width: 34px; height: 30px; }
   .note { min-height: 40svh; }
+  .readout .dt { display: inline; margin: 0; font-size: 13px; white-space: nowrap; }
+  .readout .mv { white-space: nowrap; }
   .split { grid-template-columns: 1fr; }
   .band { padding: 72px 0 80px; }
 }
@@ -232,4 +269,13 @@ h2 { font-size: clamp(30px, 3vw, 42px); font-weight: 500; line-height: 1.1; lett
   .lede { font-size: 18px; }
   .note h3 { font-size: 26px; }
   .sq .co { font-size: 9px; }
+  .data { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .data div:nth-child(4n+1) { padding-left: 14px; border-left: 1px solid var(--line); }
+  .data div:nth-child(2n+1) { padding-left: 0; border-left: 0; }
+  .spec div { grid-template-columns: 1fr; }
+  .eq { font-size: 14px; padding: 12px 14px; }
+  .cmp { font-size: 14px; }
+  .cmp th, .cmp td { padding-right: 8px; }
+  .cmp td { font-size: 13px; }
+  .eq span { display: block; margin: 0 0 4px; }
 }

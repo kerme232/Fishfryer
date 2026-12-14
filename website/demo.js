@@ -22,7 +22,6 @@
     const m = Math.floor(s / 60), r = s - m * 60;
     return `${m}:${r < 10 ? "0" : ""}${r.toFixed(1)}`;
   };
-  const CHOICE = { 1: "engine's first choice", 2: "engine's second choice", 3: "engine's third choice" };
   const MARK = { freeze: "Freeze", shift: "Shift", only: "Only move" };
   let ply = 0;
 
@@ -75,37 +74,37 @@
     mv.className = "mv";
     const dt = document.createElement("span");
     dt.className = "dt";
-    r.append(mv, " ", dt);
     if (!ply) {
       mv.textContent = "Start";
-      dt.textContent = "White to move.";
+      dt.textContent = "White to move";
+      r.append(mv, " ", dt);
       return;
     }
     const p = P[ply - 1];
     mv.textContent = moveName(p);
-    if (p.c === "b") {
-      const m = document.createElement("span");
-      m.className = "more";
-      m.textContent = ". White to move.";
-      dt.append(`${secs(p.spent)}\u00a0s`, m);
-      return;
+    r.append(mv);
+    // Marks sit next to the move; the numbers go on the line below
+    if (p.c === "w") {
+      for (const k of p.marks) {
+        const s = document.createElement("span");
+        s.className = `mk ${k}`;
+        s.textContent = MARK[k] || k;
+        r.appendChild(s);
+      }
     }
+    r.append(" ", dt);
     const more = [];
-    if (!p.telling) more.push(p.opening ? "opening, not counted" : "not counted");
+    if (p.c === "b") more.push("White to move");
+    else if (!p.telling) more.push(p.opening ? "opening, not counted" : "not counted");
     else {
-      if (p.loss !== null) more.push(`${p.loss} cp lost`);
-      more.push(CHOICE[p.rank] || "not in the engine's top three");
+      if (p.loss !== null) more.push(`loss ${p.loss}\u00a0cp`);
+      more.push(p.rank ? `rank ${p.rank}/3` : "outside top 3");
+      if (p.gap !== null && p.gap !== undefined) more.push(`gap ${p.gap}\u00a0cp`);
     }
     const m = document.createElement("span");
     m.className = "more";
     m.textContent = ` · ${more.join(" · ")}`;
-    dt.append(`${secs(p.spent)}\u00a0s`, m);
-    for (const m of p.marks) {
-      const s = document.createElement("span");
-      s.className = `mk ${m}`;
-      s.textContent = MARK[m] || m;
-      r.appendChild(s);
-    }
+    dt.append(`t ${secs(p.spent)}\u00a0s`, m);
   }
 
   // The chart and the game score need this script, so the page shows them only now.
