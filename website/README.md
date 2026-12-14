@@ -53,6 +53,43 @@ all eight pages (`index.html`, `terms.html` and the six in `docs/`) to the day's
 letter on the end for a second change on the same day (`20261214b`), so a copy
 a visitor or Cloudflare kept from before can't be used with the new page.
 
+## Server part
+
+`functions/` and `server/`, at the top of the repository (not in this folder), answer the
+addresses under `/api/`. Cloudflare Pages finds `functions/` there by itself and runs it next to
+these files, with no build step.
+
+- `/api/link/start` and `/api/link/check`: link a chess.com account. The first gives a code to
+  put in the Location field of that account's chess.com profile; the second reads the profile
+  and, if the code is there, links the account on this computer for 30 days. This stands in
+  until "Sign in with chess.com" is approved.
+- `/api/me` and `/api/logout`: which account is linked, and unlinking it.
+- `/api/months` and `/api/games/YYYY-MM`: the months in which the linked account has games, and
+  its finished standard-chess games of one month. Never anyone else's.
+- `/api/titles?names=`: which of up to 20 players hold a title.
+
+The link is kept in a signed cookie, so there is no database. Signing needs a secret, set once
+in Cloudflare:
+
+1. Make a long random password, 48 characters or more (a password manager can make one).
+2. In the Pages project: Settings → Variables and Secrets → Add. Type: Secret. Name:
+   `SESSION_SECRET`. Value: the password. Add it for Production and for Preview.
+3. Deployments → the newest one → Retry deployment, so the secret takes effect.
+
+Without it every `/api/` address answers that signing in isn't set up yet. Keep the secret in
+Cloudflare only. Changing it unlinks every account.
+
+The server part reads chess.com's Published-Data API with a User-Agent that names this site and
+where to reach its developer, and keeps the answers in Cloudflare's cache for a while, so many
+visitors don't mean many requests to chess.com. The monthly archives it reads hold a game only
+once the game is over.
+
+Every branch other than the production branch gets its own preview address. To keep previews
+to yourself: Settings → General → Enable access policy.
+
+To run the site with its server part on your own computer, from the top of the repository:
+`npx wrangler pages dev website --binding SESSION_SECRET=<any 32 characters or more>`.
+
 ## Files
 
 - `site.css`: the styles for every page.
