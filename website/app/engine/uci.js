@@ -3,8 +3,6 @@
 // The page creates an Engine only for positions from finished games. kill() ends the worker at
 // once, and any search in progress rejects with EngineKilled.
 
-export const ENGINE_NAME = "Stockfish 19";
-export const ENGINE_ID = "sf19"; // part of cache keys: change it when the engine changes
 // A search normally stops at its depth. This cap only catches the rare position that would
 // take far longer; we keep the depth it reached and save that with it.
 export const MAX_MOVETIME = 60000;

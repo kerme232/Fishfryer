@@ -1,14 +1,16 @@
 // Runs the engine over every position of a finished game, one position at a time.
 //
 // The page only ever passes games from a finished-games archive. Stopping (the signal, or the
-// page closing and killing the engine) ends the run; positions already done are kept in
-// `results`, so a later run carries on from the next one.
+// page closing and killing the engine) ends the run. Positions already in `results` are
+// skipped, but the check page always starts a run from the first position with an empty
+// `results`: the engine's memory of earlier positions shapes its later answers a little, so
+// only a whole run in one go gives the same numbers every time.
 
 import { Chess } from "../vendor/chess.js";
 import { EngineKilled } from "./uci.js";
 
-// Full-size Stockfish 19 on one thread: a 70-position game takes a few minutes at depth 18.
-export const DEPTHS = { quick: 16, standard: 18, deep: 20 };
+// Full-size Stockfish 19 on one thread takes about 2 seconds a position at depth 16, twice as
+// long at 18 and four times at 20.
 export const MULTIPV = 3;
 
 // Positions that end the game need no engine.
