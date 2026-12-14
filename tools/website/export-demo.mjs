@@ -18,19 +18,11 @@ const stats = moveStats(game, best.positions, { bookPlies: best.book });
 const assess = Object.fromEntries(["w", "b"].map((c) => [c, assessPlayer({ stats, color: c, game, key: `${game.id}|${c}`, titles: {} })]));
 const anom = anomalies(stats, assess);
 const win = anom.windows.find((w) => w.color === "w");
-const evalOf = (pos) => {
-  if (!pos) return null;
-  if (pos.terminal === "checkmate") return pos.sideToMove === "w" ? -10000 : 10000;
-  if (pos.terminal) return 0;
-  const s = pos.lines[0].score;
-  return "mate" in s ? (s.mate > 0 ? 10000 : -10000) : s.cp;
-};
 const tellSet = new Set(["w", "b"].flatMap((c) => telling(stats, c).map((s) => s.ply)));
 const plies = stats.map((s, i) => ({
   n: s.moveNumber, c: s.color, san: s.san, from: s.uci.slice(0, 2), to: s.uci.slice(2, 4),
   fen: game.plies[i].fenAfter.split(" ")[0],
-  ev: evalOf(best.positions[i + 1]),
-  best: s.bestSan, rank: s.rank, loss: s.loss === null ? null : Math.round(s.loss),
+  rank: s.rank, loss: s.loss === null ? null : Math.round(s.loss),
   gap: s.gap === null ? null : Math.round(s.gap), spent: s.spent, clock: s.clock,
   marks: anom.byPly.get(s.ply) || [], telling: tellSet.has(s.ply), opening: !!s.opening,
 }));
