@@ -12,6 +12,10 @@ pieces and scripts are all in this folder.
   the middle, its headings on the right.
 - `terms.html`: the Terms of Service, numbered sections and clauses in the same layout as the
   docs.
+- `check.html`: Check a game. Link a chess.com account, pick one of its finished games, and
+  Stockfish checks every position on the visitor's computer. Then each player's result, drawn
+  the way the home page draws the sample game, and every move. The page never shows which move
+  the engine preferred or how it rated a position.
 
 The docs pages and `terms.html` repeat the same page list, top bar and footer. A change to any
 of those has to be made in all seven files.
@@ -90,6 +94,10 @@ to yourself: Settings → General → Enable access policy.
 To run the site with its server part on your own computer, from the top of the repository:
 `npx wrangler pages dev website --binding SESSION_SECRET=<any 32 characters or more>`.
 
+The check page (`check.html`) is the only page that uses the server part. The engine and the
+statistics run in the visitor's own page: the server part never sees a game's analysis, only
+which account is linked and that account's finished games.
+
 ## Files
 
 - `site.css`: the styles for every page.
@@ -101,8 +109,13 @@ To run the site with its server part on your own computer, from the top of the r
   `stockfish-19.4`, written by `node tools/website/split-engine.mjs`. `worker.js` joins them back
   together as they arrive and starts Stockfish; `uci.js` talks to it. `NOTICE.txt` gives the
   license and the source of this exact build.
-- `docs.css`: the docs layout and its charcoal colours, used by `docs/` and `terms.html` on top
-  of `site.css`.
+- `docs.css`: the docs layout and its charcoal colours, used by `docs/`, `terms.html` and
+  `check.html` on top of `site.css`.
+- `check.css`: the check page's own styles, on top of `site.css` and `docs.css`.
+- `app/check/`: the check page's scripts. `check.js` runs the page, `api.js` talks to the server
+  part, `result.js` draws each player's result and the list of moves, and `words.js` writes the
+  page's numbers and sentences. Like the docs, the page describes the limits behind a set-aside
+  shift, a turning point, a long think and flat timing in words only.
 - `docs.js`: marks the heading in view under "On this page". Optional: the pages work without it.
 - `nav.js`: scrolls to the part a `data-to` link names, on the same page or after opening
   another, and opens the privacy addresses at the Privacy section. Optional, like `docs.js`.
