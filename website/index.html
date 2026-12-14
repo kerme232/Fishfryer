@@ -110,7 +110,7 @@
     section.block { margin-top: 112px; }
     .head { max-width: 46em; }
     .head h2 { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.1; }
-    .head p { margin: 14px 0 0; font-size: 16.5px; color: var(--dim); }
+    .head p:not(.eyebrow) { margin: 14px 0 0; font-size: 16.5px; color: var(--dim); }
     .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; margin-top: 40px; }
     @media (max-width: 900px) { .grid3 { grid-template-columns: 1fr; } }
     .card { background: var(--s1); padding: 26px 24px 28px; display: flex; flex-direction: column; min-width: 0; }

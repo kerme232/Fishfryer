@@ -164,7 +164,7 @@
     const a = X0 + (win.fromPly - 1) * CW, b = X0 + win.toPly * CW;
     svg("rect", { x: a, y: CPL_TOP - 6, width: b - a, height: T_BOT - CPL_TOP + 8, fill: "rgba(0,168,136,0.11)" }, chart);
     svg("line", { x1: a, x2: a, y1: CPL_TOP - 6, y2: T_BOT + 2, stroke: "#00a888", "stroke-width": 1 }, chart);
-    svg("text", { x: a + 4, y: CPL_TOP + 1, style: "fill:#5eead4" }, chart).textContent = `SHIFT ${win.from}–${win.to}`;
+    svg("text", { x: a + 4, y: CPL_BOT + 13, style: "fill:#5eead4" }, chart).textContent = `SHIFT ${win.from}–${win.to}`;
   }
   for (const y of [CPL_BOT, T_BOT]) svg("line", { x1: X0, x2: X1, y1: y + 0.5, y2: y + 0.5, stroke: "rgba(255,255,255,0.1)" }, chart);
   const tMax = Math.log10(1 + 150);
@@ -295,7 +295,8 @@
     svg("polyline", { points: S.map((v, i) => `${(i + 0.5) * bw},${y(v)}`).join(" "), fill: "none", stroke: "#d4d4d8", "stroke-width": 1.5 }, cz);
     const cut = S.indexOf(hi);
     svg("line", { x1: (cut + 0.5) * bw, x2: (cut + 0.5) * bw, y1: 2, y2: 78, stroke: "#00a888", "stroke-dasharray": "3 3" }, cz);
-    svg("text", { x: Math.min(214, (cut + 0.5) * bw + 5), y: 10, style: "fill:#5eead4" }, cz).textContent = `cut: move ${subj[cut + 1] ? subj[cut + 1].n : subj[cut].n}`;
+    const cx = (cut + 0.5) * bw; // the label sits on whichever side of the cut has more room, clear of the line's peak
+    svg("text", cx > 150 ? { x: cx - 6, y: 10, "text-anchor": "end", style: "fill:#5eead4" } : { x: cx + 6, y: 46, style: "fill:#5eead4" }, cz).textContent = `cut: move ${subj[cut + 1] ? subj[cut + 1].n : subj[cut].n}`;
   }
   const cl = document.getElementById("clockViz");
   if (cl) {
