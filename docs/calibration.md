@@ -9,7 +9,7 @@ caught.
 
 Everything below can be repeated with the scripts in [`tools/calibrate/`](../tools/calibrate/).
 The numbers are in [`tools/calibrate/results.json`](../tools/calibrate/results.json), and the
-values the extension uses are in [`website/app/forensics/calibration.js`](../website/app/forensics/calibration.js).
+values FishFryer uses are in [`website/app/forensics/calibration.js`](../website/app/forensics/calibration.js).
 Both are written by the scripts and contain no usernames or game links.
 
 ## What was collected
@@ -46,13 +46,13 @@ rated games were added: the games just before the closure.
 
 ## How the games were analysed
 
-The extension's engine (Stockfish 19 compiled to WebAssembly, with its built-in network
+The engine the website runs (Stockfish 19 compiled to WebAssembly, with its built-in network
 `nn-1a298aa575a0.nnue`) is too slow for thousands of games, so the games were analysed by the
 same engine compiled natively: the official Stockfish source at tag `sf_19`, with that same
 network. On 24 positions from real games it gave exactly the same lines, scores and even node
-counts as the extension's build, about 2.4 times faster.
+counts as the website's build, about 2.4 times faster.
 
-The settings are the extension's own for a scan: every position to depth 16, the best three
+The settings are FishFryer's own for a check: every position to depth 16, the best three
 lines, one thread, 64 MB of hash. From there on every number comes from FishFryer's own code,
 unchanged: the opening book, `moveStats` and the telling moves (`website/app/forensics/moves.js`), and
 `assessPlayer` and `assessAcross` (`website/app/forensics/score.js`). Only the model's numbers come from
@@ -65,8 +65,8 @@ the fitting.
    is a smoothed average of the honest player-games around that rating (a local linear fit,
    weighting games by their number of telling moves and by distance in rating, with a
    200-point Gaussian kernel), then forced to improve, or stay level, as the rating goes up.
-   Between those ratings the extension draws straight lines. These are the typical values for
-   a rating as such; the extension falls back on them if it has no per-move model for a time
+   Between those ratings FishFryer draws straight lines. These are the typical values for
+   a rating as such; FishFryer falls back on them if it has no per-move model for a time
    class.
 2. **What's typical in each position: the per-move model.** A single typical value per rating
    treats every move alike, but a game full of recaptures and forced replies gives anyone a
@@ -96,7 +96,7 @@ the fitting.
    playing an obvious one for little. The same chances on the only-move positions give the
    expected number of only moves found, and the expected losses add up to the expected
    average loss. The idea is the one behind Kenneth Regan's statistical fair-play method,
-   simplified to what a scan computes (three engine lines per position rather than every
+   simplified to what a check computes (three engine lines per position rather than every
    legal move).
 3. **Spread.** How far an honest player's numbers stray from what's expected, in three
    parts:
