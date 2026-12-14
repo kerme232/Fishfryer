@@ -183,11 +183,17 @@
     }
   });
   if (freezeIdx >= 0) svg("text", { x: xOf(freezeIdx) + 5, y: T_TOP + 7, style: "fill:#93c5fd" }, chart).textContent = `${P[freezeIdx].spent.toFixed(1)}s`;
+  // Moves still to come are dimmed while the game is between its first and last move.
+  const veil = svg("rect", { y: 0, height: T_BOT + 6, fill: "#121214", opacity: 0.6, "pointer-events": "none" }, chart);
   const cursor = svg("line", { y1: 2, y2: T_BOT + 4, stroke: "#fafafa", "stroke-width": 1, opacity: 0.85 }, chart);
   function drawCursor() {
     const x = ply ? xOf(ply - 1) : X0;
     cursor.setAttribute("x1", x);
     cursor.setAttribute("x2", x);
+    const from = x + CW / 2;
+    veil.setAttribute("x", from);
+    veil.setAttribute("width", Math.max(0, X1 + 4 - from));
+    veil.setAttribute("visibility", ply > 0 && ply < N ? "visible" : "hidden");
   }
   function plyFromEvent(e) {
     const r = chart.getBoundingClientRect();
@@ -256,14 +262,18 @@
     timer = null;
     $("play").textContent = "▶ Play";
   }
+  let stopAt = N;
+  let quick = false;
   function tick() {
-    if (ply >= N) return stop();
+    if (ply >= stopAt) return stop();
     go(ply + 1);
     const p = P[ply - 1];
-    timer = setTimeout(tick, p.marks.length ? 1300 : 600);
+    timer = setTimeout(tick, p.marks.length ? (quick ? 1000 : 1300) : quick ? (p.telling ? 190 : 110) : 600);
   }
   $("play").addEventListener("click", () => {
     if (timer) return stop();
+    stopAt = N;
+    quick = false;
     if (ply >= N) go(0);
     $("play").textContent = "❚❚ Pause";
     tick();
@@ -279,6 +289,25 @@
     else if (e.key === "End") { e.preventDefault(); stop(); go(N); }
   });
   $("demo").tabIndex = 0;
+
+  // The first time the sample comes into view, it plays itself, quickly, up to the end of the
+  // SHIFT, unless the visitor has already touched it. Not with reduced motion.
+  let touched = false;
+  for (const type of ["pointerdown", "keydown"]) $("demo").addEventListener(type, () => { touched = true; }, true);
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      seen.disconnect();
+      setTimeout(() => {
+        if (touched || timer || ply !== 0) return;
+        stopAt = win ? win.toPly : N;
+        quick = true;
+        $("play").textContent = "❚❚ Pause";
+        tick();
+      }, 900);
+    }, { threshold: 0.45 });
+    seen.observe($("demo"));
+  }
 
   // The small diagrams under "How it works", drawn from the same game
   const subj = P.filter((p) => p.c === "w" && p.telling && p.loss !== null);
