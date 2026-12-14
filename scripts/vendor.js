@@ -1,8 +1,10 @@
-// Copies the engine and chess.js from node_modules into the extension.
+// Copies chess.js from node_modules into website/app/vendor, and the engine into
+// website/app/engine, split in four parts (tools/website/split-engine.mjs).
 //   npm install && npm run vendor
 
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -14,8 +16,9 @@ function copy(from, to, transform) {
   console.log(`${path.relative(root, from)} -> ${to}`);
 }
 
-// The full-size engine (its neural network makes the .wasm about 95 MB). We take the
-// single-threaded build so a given depth always gives the same result.
-for (const ext of ["js", "wasm"]) copy(mod("stockfish", "bin", `stockfish-19-single.${ext}`), `engine/stockfish-19-single.${ext}`);
 copy(mod("chess.js", "dist", "esm", "chess.js"), "website/app/vendor/chess.js", (s) => s.replace(/^\/\/# sourceMappingURL=.*$/m, "").trimEnd() + "\n");
 copy(mod("chess.js", "LICENSE"), "website/app/vendor/chess.js.LICENSE");
+
+// The full-size engine (its neural network makes the .wasm about 95 MB). We take the
+// single-threaded build so a given depth always gives the same result.
+execFileSync(process.execPath, [path.join(root, "tools/website/split-engine.mjs"), mod("stockfish", "bin", "stockfish-19-single.wasm")], { stdio: "inherit" });

@@ -1,7 +1,8 @@
 // Splits the engine file into parts small enough for Cloudflare Pages (25 MiB a file) and
 // copies the engine script next to them, under website/app/engine/. The worker there joins
-// the parts back into the same file. Checks the file against the hash in engine/NOTICE.md
-// before splitting, and checks the parts join back to it.
+// the parts back into the same file. Checks the file against the hash in
+// website/app/engine/NOTICE.txt before splitting, and checks the parts join back to it.
+// npm run vendor runs this after npm install.
 //   node tools/website/split-engine.mjs [path to stockfish-19-single.wasm]
 
 import fs from "node:fs";
@@ -10,7 +11,7 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const src = path.resolve(process.argv[2] || path.join(root, "engine/stockfish-19-single.wasm"));
+const src = path.resolve(process.argv[2] || path.join(root, "node_modules/stockfish/bin/stockfish-19-single.wasm"));
 const out = path.join(root, "website/app/engine");
 const SHA = "991bede2f253ebb08ff01fcc48270f4b9c8e66b12d5bd5f8d6f52eb3e3b3a740";
 const LIMIT = 25 * 1024 * 1024;
