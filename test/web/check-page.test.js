@@ -192,7 +192,7 @@ test("titled players aren't judged", async () => {
   }
 });
 
-test("the sample game: stopped, carried on, and the same result as the home page", { skip: process.env.FF_QUICK ? "FF_QUICK is set" : false, timeout: 900000 }, async () => {
+test("the sample game: a stopped check starts again, then the home page's result", { skip: process.env.FF_QUICK ? "FF_QUICK is set" : false, timeout: 900000 }, async () => {
   const D = sampleDemo();
   const v = await visit();
   try {
@@ -204,10 +204,15 @@ test("the sample game: stopped, carried on, and the same result as the home page
     await page.waitForFunction(() => /^Checking position ([4-9]|\d\d) of 88/.test(document.getElementById("progress").textContent), null, { timeout: 120000, polling: 200 });
     await page.click("#stop");
     assert.equal(await page.getAttribute("body", "data-engine"), "off");
-    assert.match(await text(page, "#progress"), /^\d+ of 88 positions checked at depth 16\. Press Continue to finish\.$/);
-    assert.equal(await text(page, "#go"), "Continue");
+    // What was done is dropped: a check always runs from the first position to the last.
+    assert.match(await text(page, "#gameMsg"), /^Stopped\. The next check starts again from the first position/);
+    assert.match(await text(page, "#progress"), /^88 positions to check at depth 16\./);
+    assert.equal(await page.getAttribute("#meter", "aria-valuenow"), "0");
+    assert.equal(await text(page, "#go"), "Check this game");
+    assert.match(await text(page, '#result .waiting[data-color="w"]'), /Waiting Not checked yet\.$/);
 
     await page.click("#go");
+    assert.equal(await text(page, "#gameMsg"), "");
     await checked(page, 840000);
     const w = await text(page, "#res-w");
     assert.equal(await page.getAttribute("#res-w", "data-level"), D.w.level);
