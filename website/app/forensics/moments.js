@@ -1,6 +1,7 @@
-// Anomalies in one game for the Replay Theater: moves worth a second look. Both players are
-// treated exactly the same. Book moves, forced moves and moves still waiting for the engine
-// are never anomalies, and we don't look for only moves in moves 1-12 (memorised theory).
+// Anomalies in one game, marked on the check page's move list: moves worth a second look.
+// Both players are treated exactly the same. Book moves, forced moves and moves still waiting
+// for the engine are never anomalies, and we don't look for only moves in moves 1-12
+// (memorised theory).
 //
 //   only     one move kept the balance: the next best was at least 15 win-chance points worse
 //            (always over 150 cp), the move wasn't obvious (a recapture, one of two legal moves,
