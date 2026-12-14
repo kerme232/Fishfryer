@@ -3,19 +3,26 @@
 Static files for the FishFryer website. No build step, no external requests: fonts, chess
 pieces and scripts are all in this folder.
 
-- `index.html`: the home page. A title over green smoke, then a walk through a sample game next
-  to a board that follows the text, then Method, What it won't do and Questions.
+- `index.html`: the home page. The title next to the sample game's result (centipawns lost and
+  seconds on each move, the two halves of the game, the whole-game score), then a walk through
+  that game next to a board that follows the text, then Method (five figures, then the other
+  settings in a list), What it won't do and Questions.
 - `docs/`: the docs, six short pages (Introduction, Engine analysis, Statistics, Patterns,
   Limits and calibration, Reference) in a docs layout: the page list on the left, the page in
   the middle, its headings on the right.
-- `terms.html`: the Terms of Service, in the same layout as the docs.
+- `terms.html`: the Terms of Service, numbered sections and clauses in the same layout as the
+  docs.
 
 The docs pages and `terms.html` repeat the same page list, top bar and footer. A change to any
 of those has to be made in all seven files.
 
 The figures on the home page and in the docs are typed in by hand, from the source code
 (`engine/`, `forensics/`, `api/`) and `docs/calibration.md` on the `main` branch, and the sample
-game's numbers from `demo-data.js`. If a threshold or the calibration changes, change the pages
+game's numbers from `demo-data.js`. The bars in the result panel at the top are printed by
+`node tools/website/make-case.cjs`, also from `demo-data.js`. The five figures under Method
+(win chance, telling moves, freeze, shift, false alarms) are drawn by
+`node tools/website/make-figures.cjs` from `demo-data.js` and the calibration counts at the top
+of that script. If a threshold or the calibration changes, change the pages
 too. The docs describe the rules for setting a shift aside in words only, without their
 numbers.
 
@@ -28,7 +35,22 @@ numbers.
 
 Every push to the production branch then redeploys the site within a minute or two.
 
-`_headers` sets a strict Content-Security-Policy and other security headers on every page.
+`_redirects` shows the Terms at `/privacy-policy` and `/privacypolicy`, opened at the Privacy
+section, for forms that ask for a privacy policy address.
+
+Links on the site have no `#` and no `.html`. Write `href="statistics"`, and to point at one
+part of a page add that part's id in `data-to`: `href="statistics" data-to="the-five-signals"`.
+`nav.js` does the scrolling and keeps the address clean; without it the link opens the page at
+the top.
+
+`_headers` sets a strict Content-Security-Policy and other security headers on every page, and
+`Cache-Control: no-cache`, so visitors always get the newest copy of each file.
+
+Every page loads the stylesheets and scripts with a version on the end, like
+`site.css?v=20261214`. When you change `site.css`, `docs.css` or a script, change that number in
+all eight pages (`index.html`, `terms.html` and the six in `docs/`) to the day's date, with a
+letter on the end for a second change on the same day (`20261214b`), so a copy
+a visitor or Cloudflare kept from before can't be used with the new page.
 
 ## Files
 
@@ -36,6 +58,8 @@ Every push to the production branch then redeploys the site within a minute or t
 - `docs.css`: the docs layout and its charcoal colours, used by `docs/` and `terms.html` on top
   of `site.css`.
 - `docs.js`: marks the heading in view under "On this page". Optional: the pages work without it.
+- `nav.js`: scrolls to the part a `data-to` link names, on the same page or after opening
+  another, and opens the privacy addresses at the Privacy section. Optional, like `docs.js`.
 - `demo.js`: the sample game. The board shows the position each note names as it scrolls past,
   and the script draws the chart and the full game score. No libraries. The board in `index.html`
   holds the first position as plain HTML, so it shows before the script runs.
@@ -47,4 +71,3 @@ Every push to the production branch then redeploys the site within a minute or t
 - `pieces/`: the mpchess pieces by Maxime Chupin (GPL-3.0), the same set the app uses.
 - `fonts/`: Geist and Geist Mono by Vercel, variable weights (SIL Open Font License 1.1, text in
   `OFL-Geist.txt`), from the `geist` npm package, version 1.10.0.
-- `noise.png`: the grain over the green smoke at the top of the page.

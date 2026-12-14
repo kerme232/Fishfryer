@@ -1,5 +1,7 @@
 /* Styles for the docs (docs/*.html) and terms.html, on top of site.css. A docs layout in soft
-   charcoal greys: pages on the left, the page in the middle, its headings on the right. */
+   charcoal greys: pages on the left, the page in the middle, its headings on the right.
+   Regions are told apart by space and by shade, not by lines: the page list and the top bar are
+   one darker frame around the page, tables have shaded rows, and the pager is two filled cards. */
 
 body.dx {
   --bg: #1b1b1f;
@@ -21,15 +23,15 @@ body.dx {
 
 /* Two columns: the page list on the left, everything else on the right */
 .dx-shell { display: grid; grid-template-columns: max(300px, calc((100% - 1440px) / 2 + 300px)) minmax(0, 1fr); min-height: 100svh; }
-.dx-side { position: sticky; top: 0; height: 100svh; overflow-y: auto; background: var(--side); border-right: 1px solid var(--edge); }
+.dx-side { position: sticky; top: 0; height: 100svh; overflow-y: auto; background: var(--side); }
 .dx-side-in { width: 252px; margin-left: auto; padding: 0 24px 48px 0; }
-.dx-brand { display: flex; align-items: center; gap: 10px; height: 64px; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--divider); }
+.dx-brand { display: flex; align-items: center; gap: 10px; height: 64px; color: var(--text); text-decoration: none; }
 .dx a.dx-brand, .dx a.dx-brand:hover { color: var(--text); }
 .dx-brand img { display: block; border-radius: 5px; }
 .dx-brand span { font: 600 16px/1 var(--sans); letter-spacing: -0.01em; }
 
 /* The page list: groups that fold, a chevron that turns, the current page in green */
-.dx-group { border-bottom: 1px solid var(--divider); padding: 14px 0 16px; }
+.dx-group { padding: 10px 0 14px; }
 .dx-group summary { display: flex; align-items: center; justify-content: space-between; list-style: none; cursor: pointer;
                     font: 600 14px/24px var(--sans); color: var(--text); padding: 4px 0; }
 .dx-group summary::-webkit-details-marker { display: none; }
@@ -45,13 +47,13 @@ body.dx {
 /* The bar along the top */
 .dx-main { min-width: 0; }
 .dx-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 24px; height: 64px; padding: 0 32px;
-          background: var(--bg); border-bottom: 1px solid var(--edge); }
+          background: var(--side); }
 .dx-bar .dx-brand { display: none; border: 0; height: auto; }
 .dx-top { display: flex; gap: 24px; margin-left: auto; }
 .dx-top a { font: 500 14px/1 var(--sans); color: var(--text); text-decoration: none; }
 .dx-top a:hover { color: var(--green); }
 .dx-top a[aria-current="page"] { color: var(--green); }
-.dx-sep { width: 1px; height: 24px; background: var(--divider); }
+.dx-sep { display: none; }
 .dx-icon { display: grid; place-items: center; width: 36px; height: 36px; color: var(--dim); border-radius: 8px; }
 .dx a.dx-icon { color: var(--dim); }
 .dx a.dx-icon:hover { color: var(--text); }
@@ -61,8 +63,7 @@ body.dx {
 .dx-body { display: grid; grid-template-columns: minmax(0, 720px) 224px; justify-content: center; gap: 64px; padding: 48px 32px 96px; }
 .dx-doc { min-width: 0; }
 .dx-doc h1 { font: 600 32px/40px var(--sans); letter-spacing: -0.02em; color: var(--text); margin: 0 0 16px; }
-.dx-doc h2 { font: 600 24px/32px var(--sans); letter-spacing: -0.02em; color: var(--text); margin: 48px 0 16px; padding-top: 24px;
-             border-top: 1px solid var(--divider); scroll-margin-top: 88px; }
+.dx-doc h2 { font: 600 24px/32px var(--sans); letter-spacing: -0.02em; color: var(--text); margin: 56px 0 16px; scroll-margin-top: 88px; }
 .dx-doc h3 { font: 600 20px/28px var(--sans); letter-spacing: -0.01em; color: var(--text); margin: 32px 0 0; scroll-margin-top: 88px; }
 .dx-doc p, .dx-doc li, .dx-doc dd { color: var(--text); }
 .dx-doc p { margin: 16px 0; }
@@ -86,10 +87,10 @@ body.dx {
 .dx-note .t { margin: 0; font: 600 14px/24px var(--sans); }
 .dx-note p { margin: 4px 0 12px; font-size: 14.5px; line-height: 24px; }
 
-/* Tables: ruled cells, a grey head, striped rows */
-.dx-doc table { display: block; overflow-x: auto; border-collapse: collapse; margin: 20px 0; font-size: 14px; line-height: 24px; max-width: 100%; }
+/* Tables: no lines, a darker head and every other row shaded */
+.dx-doc table { display: block; overflow-x: auto; border-collapse: collapse; border-radius: 8px; margin: 20px 0; font-size: 14px; line-height: 24px; max-width: 100%; }
 .dx-doc caption { text-align: left; caption-side: top; padding: 0 0 8px; font-size: 14px; color: var(--dim); }
-.dx-doc th, .dx-doc td { border: 1px solid var(--divider); padding: 8px 16px; text-align: left; vertical-align: top; }
+.dx-doc th, .dx-doc td { border: 0; padding: 9px 16px; text-align: left; vertical-align: top; }
 .dx-doc thead th { background: var(--side); font-weight: 600; color: var(--dim); }
 .dx-doc tbody th { font-weight: 500; color: var(--text); }
 .dx-doc tbody tr:nth-child(2n) { background: var(--soft); }
@@ -103,21 +104,27 @@ body.dx {
 .dx-terms dd { margin: 6px 0 0; }
 .dx-terms dd code { display: inline-block; margin-bottom: 4px; }
 
+/* Terms of Service: numbered clauses, the number hanging in the margin */
+.dx-doc p.cl { position: relative; margin: 14px 0; padding-left: 52px; }
+.dx-doc .cn { position: absolute; left: 0; top: 0; font: 500 13px/28px var(--mono); color: var(--dim); }
+.dx-doc p.caps { font-size: 14px; line-height: 24px; letter-spacing: 0.01em; }
+.dx-doc p.caps .cn { line-height: 24px; }
+
 /* Previous and next page */
-.dx-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 64px; padding-top: 32px; border-top: 1px solid var(--divider); }
-.dx-pager a { display: block; padding: 12px 16px; border: 1px solid var(--divider); border-radius: 8px; text-decoration: none; }
-.dx-pager a:hover { border-color: var(--green); }
+.dx-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 72px; }
+.dx-pager a { display: block; padding: 14px 18px; background: var(--side); border-radius: 8px; text-decoration: none; }
+.dx-pager a:hover { background: var(--soft); }
 .dx-pager .next { grid-column: 2; text-align: right; }
 .dx-pager small { display: block; font-size: 12px; line-height: 20px; color: var(--dim); }
 .dx-pager b { display: block; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--green); }
 
-.dx-foot { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--divider); font-size: 13px; line-height: 1.7; color: var(--dim); }
+.dx-foot { margin-top: 56px; font-size: 13px; line-height: 1.7; color: var(--dim); }
 .dx-foot p { margin: 0 0 6px; color: var(--dim); }
 .dx-foot a { color: var(--dim); }
 .dx-foot a:hover { color: var(--text); }
 
 /* On this page */
-.dx-outline { position: sticky; top: 112px; align-self: start; max-height: calc(100svh - 136px); overflow-y: auto; padding-left: 16px; border-left: 1px solid var(--divider); }
+.dx-outline { position: sticky; top: 112px; align-self: start; max-height: calc(100svh - 136px); overflow-y: auto; }
 .dx-outline p { margin: 0; font: 600 14px/32px var(--sans); color: var(--text); }
 .dx-outline ul { list-style: none; margin: 0; padding: 0; }
 .dx-outline a { display: block; font-size: 14px; line-height: 32px; color: var(--dim); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -141,7 +148,7 @@ body.dx {
   .dx-menu summary::-webkit-details-marker { display: none; }
   .dx-menu summary svg { display: block; }
   .dx-menu > nav { position: absolute; left: 0; right: 0; top: 64px; max-height: calc(100svh - 64px); overflow-y: auto;
-                   padding: 0 24px 24px; background: var(--side); border-bottom: 1px solid var(--edge); }
+                   padding: 0 24px 24px; background: var(--side); }
   .dx-body { padding: 32px 24px 72px; }
 }
 @media (max-width: 520px) {
@@ -149,5 +156,6 @@ body.dx {
   .dx-doc th, .dx-doc td { padding: 8px 12px; }
   .dx-pager { grid-template-columns: 1fr; }
   .dx-pager .next { grid-column: 1; }
+  .dx-doc p.cl { padding-left: 44px; }
   .dx .eq span { display: block; margin: 0 0 2px; }
 }
