@@ -1,5 +1,4 @@
-# Short addresses that point to a section of another page.
-/privacy-policy  /terms#privacy  301
-/privacypolicy   /terms#privacy  301
-/privacy-policy/ /terms#privacy  301
-/privacypolicy/  /terms#privacy  301
+/privacy-policy   /terms           200
+/privacypolicy    /terms           200
+/privacy-policy/  /privacy-policy  301
+/privacypolicy/   /privacypolicy   301

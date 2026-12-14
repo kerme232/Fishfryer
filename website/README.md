@@ -35,8 +35,13 @@ numbers.
 
 Every push to the production branch then redeploys the site within a minute or two.
 
-`_redirects` sends `/privacy-policy` (and `/privacypolicy`) to the Privacy section of the
-Terms, for forms that ask for a privacy policy address.
+`_redirects` shows the Terms at `/privacy-policy` and `/privacypolicy`, opened at the Privacy
+section, for forms that ask for a privacy policy address.
+
+Links on the site have no `#` and no `.html`. Write `href="statistics"`, and to point at one
+part of a page add that part's id in `data-to`: `href="statistics" data-to="the-five-signals"`.
+`nav.js` does the scrolling and keeps the address clean; without it the link opens the page at
+the top.
 
 `_headers` sets a strict Content-Security-Policy and other security headers on every page, and
 `Cache-Control: no-cache`, so visitors always get the newest copy of each file.
@@ -53,6 +58,8 @@ a visitor or Cloudflare kept from before can't be used with the new page.
 - `docs.css`: the docs layout and its charcoal colours, used by `docs/` and `terms.html` on top
   of `site.css`.
 - `docs.js`: marks the heading in view under "On this page". Optional: the pages work without it.
+- `nav.js`: scrolls to the part a `data-to` link names, on the same page or after opening
+  another, and opens the privacy addresses at the Privacy section. Optional, like `docs.js`.
 - `demo.js`: the sample game. The board shows the position each note names as it scrolls past,
   and the script draws the chart and the full game score. No libraries. The board in `index.html`
   holds the first position as plain HTML, so it shows before the script runs.
