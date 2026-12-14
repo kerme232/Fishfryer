@@ -465,8 +465,12 @@ function showProgress() {
         : "Starting Stockfish…";
     } else {
       const left = total - done;
-      const t = run.times;
-      const per = t.length >= 3 ? (t[t.length - 1] - t[0]) / (t.length - 1) : null;
+      // Time per position: the larger of the average over the last ten and over the whole run.
+      // The opening goes quicker than the middlegame, and the last ten alone can be a quick
+      // stretch before slow ones; either way, better to say too much time than too little.
+      const all = run.times;
+      const t = all.slice(-11);
+      const per = t.length >= 3 ? Math.max((t[t.length - 1] - t[0]) / (t.length - 1), (all[all.length - 1] - all[0]) / (all.length - 1)) : null;
       const eta = per && left ? Math.max(1, Math.round((per * left) / 1000)) : null;
       text = `Checking position ${Math.min(done + 1, total)} of ${total} at depth ${depth}…${eta ? ` About ${eta < 60 ? `${eta} s` : `${Math.round(eta / 60)} min`} left.` : ""}`;
     }
