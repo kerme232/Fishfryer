@@ -68,8 +68,7 @@ a.brand:hover { color: var(--text); }
 .top-gh:hover { color: var(--text); }
 @media (max-width: 900px) { .top nav a:not(:last-child) { display: none; } }
 
-/* Buttons: one flat green one, and "Coming Soon" in see-through glass. "Coming Soon" isn't a
-   link, so it doesn't change on hover. */
+/* Buttons: one flat green one, and "Check a game" in see-through glass. */
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .btn {
   display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 8px;
@@ -305,7 +304,7 @@ a.btn.glass:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.19
 .spec code { display: block; margin-bottom: 4px; font: 14px/1.6 var(--mono); color: var(--text); overflow-wrap: anywhere; }
 .spec sup, .spec sub { font-size: 0.72em; }
 
-/* What it won't do: filled blocks, each with a tag; the live-game lock in the app's amber */
+/* What it won't do: filled blocks, each with a tag; finished games only, in amber */
 .nots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .not { padding: 24px 28px 28px; background: var(--card); border-radius: 12px; }
 .not.lock { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 48px; align-items: center; }
