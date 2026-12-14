@@ -120,7 +120,8 @@ test("months and games: only the linked account's finished standard games", asyn
   assert.equal(nov.status, 200);
   assert.deepEqual(nov.json.games.map((g) => g.url.split("/").pop()), ["2", "1"], "newest first, no chess960");
   const g = nov.json.games[1];
-  assert.deepEqual(Object.keys(g).sort(), ["black", "end", "pgn", "rated", "timeClass", "timeControl", "url", "white"]);
+  assert.deepEqual(Object.keys(g).sort(), ["black", "end_time", "pgn", "rated", "time_class", "time_control", "url", "uuid", "white"]);
+  assert.equal(g.uuid, "00000001-aaaa-4bbb-8ccc-000000000001");
   assert.deepEqual(g.white, { username: "Subject_A", rating: 1450, result: "win" });
   assert.match(g.pgn, /\[%clk 0:09:58\]/, "the clock times come along");
   assert.ok(mock.requests.every((r) => r.path.startsWith("/pub/player/subject_a/")), "never anyone else's games");

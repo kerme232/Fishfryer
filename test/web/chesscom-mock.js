@@ -6,6 +6,7 @@
 export function sampleData() {
   const game = (n, end, white, black, extra = {}) => ({
     url: `https://www.chess.com/game/live/${n}`,
+    uuid: `0000000${n}-aaaa-4bbb-8ccc-${String(n).padStart(12, "0")}`,
     pgn: `[Event "Live Chess"]\n[White "${white.username}"]\n[Black "${black.username}"]\n[Result "1-0"]\n\n1. e4 {[%clk 0:09:58]} 1... e5 {[%clk 0:09:57]} 2. Qh5 {[%clk 0:09:50]} 2... Nc6 {[%clk 0:09:40]} 3. Bc4 {[%clk 0:09:45]} 3... Nf6 {[%clk 0:09:30]} 4. Qxf7# {[%clk 0:09:41]} 1-0\n`,
     time_control: "600", end_time: end, rated: true, time_class: "rapid", rules: "chess",
     white, black, ...extra,

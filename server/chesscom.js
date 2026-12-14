@@ -76,13 +76,15 @@ const side = (p) => ({
   result: RESULT.test(p && p.result) ? p.result : "",
 });
 
-// One finished game, cut down to what a check needs.
+// One finished game, cut down to what a check needs. The field names stay chess.com's, the
+// shape the statistics code reads (website/app/forensics/pgn.js, parseGame).
 export function trimGame(g) {
   return {
     url: /^https:\/\/www\.chess\.com\//.test(g.url) ? g.url : "",
-    end: Number(g.end_time) || 0,
-    timeClass: String(g.time_class || ""),
-    timeControl: String(g.time_control || ""),
+    uuid: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(g.uuid) ? g.uuid : "",
+    end_time: Number(g.end_time) || 0,
+    time_class: String(g.time_class || ""),
+    time_control: String(g.time_control || ""),
     rated: g.rated !== false,
     white: side(g.white),
     black: side(g.black),
@@ -101,7 +103,7 @@ export async function monthGames(username, { year, month, current }) {
     .filter((g) => g && g.rules === "chess" && typeof g.pgn === "string" && g.pgn
       && [g.white && g.white.username, g.black && g.black.username].some((n) => String(n || "").toLowerCase() === me))
     .map(trimGame)
-    .sort((a, b) => b.end - a.end);
+    .sort((a, b) => b.end_time - a.end_time);
 }
 
 // { "<lowercase username>": "GM", ... } for the names asked about that hold a title.
