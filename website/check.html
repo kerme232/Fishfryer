@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check a game · FishFryer</title>
+  <meta name="description" content="Link your chess.com account and check your finished games: each player's moves and move times compared with what's typical for their rating.">
+  <meta name="theme-color" content="#1b1b1f">
+  <meta property="og:title" content="Check a game · FishFryer">
+  <meta property="og:description" content="Link your chess.com account and check your finished games: each player's moves and move times compared with what's typical for their rating.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fishfryer.org/check">
+  <meta property="og:image" content="https://fishfryer.org/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://fishfryer.org/check">
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="preload" href="fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css?v=20261214e">
+  <link rel="stylesheet" href="docs.css?v=20261214e">
+  <link rel="stylesheet" href="check.css?v=20261214e">
+  <script type="module" src="app/check/check.js?v=20261214d"></script>
+</head>
+<body class="dx ck">
+  <a class="skip" href="check" data-to="main">Skip to content</a>
+  <header class="dx-bar">
+    <a class="dx-brand" href="./"><img src="logo.png" alt="" width="26" height="26"><span>FishFryer</span></a>
+    <details class="dx-menu"><summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Menu</summary><nav aria-label="Main, menu"><ul class="ck-menu"><li><a href="./">Home</a></li><li><a href="docs/">Docs</a></li><li><a href="./" data-to="game">Sample game</a></li><li><a href="check" aria-current="page">Check a game</a></li><li><a href="terms">Terms</a></li><li><a href="https://github.com/kerme232/Fishfryer" rel="noopener">Source code<span class="ext" aria-hidden="true">↗</span></a></li></ul></nav></details>
+    <nav class="dx-top" aria-label="Main">
+      <a href="./">Home</a>
+      <a href="docs/">Docs</a>
+      <a href="./" data-to="game">Sample game</a>
+      <a href="check" aria-current="page">Check a game</a>
+      <a href="terms">Terms</a>
+    </nav>
+    <a class="dx-icon" href="https://github.com/kerme232/Fishfryer" rel="noopener" aria-label="FishFryer on GitHub"><svg class="gh" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
+  </header>
+
+  <main class="ck-main" id="main">
+    <div class="ck-head">
+      <h1>Check a game</h1>
+      <p class="ck-lede">Pick one of your finished chess.com games. Stockfish goes over every position on your computer, then each player's moves and move times are compared with what's typical for their rating.</p>
+    </div>
+
+    <p class="ck-status" id="status" role="status" aria-live="polite">Loading…</p>
+
+    <section class="ck-card ck-narrow" id="off" hidden aria-labelledby="off-h">
+      <h2 id="off-h">Not switched on yet</h2>
+      <p>Checking games isn't set up on this copy of the site yet. The rest of the site works as usual: the <a href="./">sample game</a> and the <a href="docs/">docs</a> show what a check looks like.</p>
+    </section>
+
+    <section class="ck-card ck-narrow" id="link" hidden aria-labelledby="link-h">
+      <h2 id="link-h">Link your chess.com account</h2>
+      <p>FishFryer checks the games of the account you link, and only once they're over. To show the account is yours, you put a short code on your chess.com profile for a moment.</p>
+      <form class="ck-start" id="startForm" novalidate>
+        <label for="username">Your chess.com username</label>
+        <div class="ck-row">
+          <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required aria-describedby="linkMsg">
+          <button class="btn" type="submit" id="startBtn">Get a code</button>
+        </div>
+      </form>
+      <div class="ck-code-step" id="codeStep" hidden>
+        <ol class="ck-steps">
+          <li><span class="ck-step-t">Copy your code</span>
+            <span class="ck-code-row"><code class="ck-code" id="code"></code><button class="btn quiet" type="button" id="copy">Copy</button></span></li>
+          <li><span class="ck-step-t">Put it on your profile</span>
+            On chess.com, open <a href="https://www.chess.com/settings" rel="noopener" target="_blank">Settings</a>, put the code in the <b>Location</b> field of your profile and save.</li>
+          <li><span class="ck-step-t">Come back and check</span>
+            <span class="ck-row"><button class="btn" type="button" id="checkLink">Check my profile</button><button class="btn quiet" type="button" id="restart">Use another name</button></span></li>
+        </ol>
+        <p class="ck-fine" id="codeFine">The code works for 30 minutes. chess.com can take a few minutes to show a change to a profile. Once your account is linked you can take the code off again.</p>
+      </div>
+      <p class="ck-msg" id="linkMsg" role="alert"></p>
+    </section>
+
+    <div class="ck-grid" id="linked" hidden>
+      <aside class="ck-side" aria-labelledby="games-h">
+        <div class="ck-who">
+          <p>Linked: <b id="who"></b></p>
+          <button class="btn quiet small" type="button" id="unlink">Unlink</button>
+        </div>
+        <h2 id="games-h">Your finished games</h2>
+        <label class="ck-label" for="month">Month</label>
+        <select id="month"></select>
+        <p class="ck-msg" id="gamesMsg" role="status"></p>
+        <ul class="ck-list" id="list"></ul>
+      </aside>
+
+      <section class="ck-game" id="gamePane" aria-label="The game">
+        <div class="ck-empty" id="empty">
+          <p>Pick a game from the list. Every check runs on your computer and takes a few minutes.</p>
+        </div>
+        <article id="game" hidden aria-labelledby="game-h">
+          <header class="ck-gh">
+            <h2 id="game-h" tabindex="-1"></h2>
+            <p class="ck-meta" id="meta"></p>
+            <p class="ck-opening" id="opening"></p>
+          </header>
+          <div class="ck-run">
+            <div class="ck-row">
+              <label class="ck-label" for="depth">Depth</label>
+              <select id="depth">
+                <option value="16">16, as calibrated</option>
+                <option value="18">18, about twice as long</option>
+                <option value="20">20, about four times as long</option>
+              </select>
+              <button class="btn" type="button" id="go">Check this game</button>
+              <button class="btn quiet" type="button" id="stop" hidden>Stop</button>
+            </div>
+            <div class="ck-meter" id="meter" role="progressbar" aria-label="Positions checked" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><i id="bar"></i></div>
+            <p class="ck-progress" id="progress"></p>
+            <p class="ck-msg" id="gameMsg" role="alert"></p>
+          </div>
+          <div class="ck-result" id="result"></div>
+          <details class="ck-moves" id="movesBox" hidden>
+            <summary>Every move</summary>
+            <p class="ck-fine" id="movesKey"></p>
+            <div class="ck-scroll"><table id="moves"><thead><tr><th scope="col">Move</th><th scope="col" class="num">Time</th><th scope="col" class="num">Lost</th><th scope="col" class="num">Top 3</th><th scope="col">Counted</th></tr></thead><tbody></tbody></table></div>
+          </details>
+          <div class="dx-note ck-read" id="howto"></div>
+        </article>
+      </section>
+    </div>
+
+    <footer class="dx-foot ck-foot">
+      <p>Only finished games: chess.com adds a game to an account's archive once it's over. FishFryer reads that archive through chess.com's public API and asks for nothing else.</p>
+      <p>FishFryer is free and open source under the <a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">GPL-3.0</a>. Not affiliated with or endorsed by Chess.com. <a href="terms">Terms</a></p>
+      <p>Stockfish (GPL-3.0) by the Stockfish developers. Fonts: Geist and Geist Mono by Vercel (SIL Open Font License).</p>
+    </footer>
+  </main>
+  <script src="nav.js?v=20261214c"></script>
+</body>
+</html>

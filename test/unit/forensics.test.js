@@ -1,15 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { changePoint, mulberry32, seedOf } from "../../forensics/cusum.js";
-import { typical, curveFor } from "../../forensics/baseline.js";
-import { CALIBRATION } from "../../forensics/calibration.js";
-import { FEATURES } from "../../forensics/movemodel.js";
-import { assessPlayer, assessAcross, combine, levelOf, rhoFor, vetoesFor, cleanTitle, VETO, STRONG_RATING } from "../../forensics/score.js";
-import { timing, timeGroups, longThinkLimit } from "../../forensics/timing.js";
-import { occupied, median, telling } from "../../forensics/moves.js";
-import { bookInfo, positionKey } from "../../forensics/book.js";
-import { parseGame } from "../../forensics/pgn.js";
-import { CURRENT_GAMES } from "../e2e/mock-api.js";
+import { changePoint, mulberry32, seedOf } from "../../website/app/forensics/cusum.js";
+import { typical, curveFor } from "../../website/app/forensics/baseline.js";
+import { CALIBRATION } from "../../website/app/forensics/calibration.js";
+import { FEATURES } from "../../website/app/forensics/movemodel.js";
+import { assessPlayer, assessAcross, combine, levelOf, rhoFor, vetoesFor, cleanTitle, VETO, STRONG_RATING } from "../../website/app/forensics/score.js";
+import { timing, timeGroups, longThinkLimit } from "../../website/app/forensics/timing.js";
+import { occupied, median, telling } from "../../website/app/forensics/moves.js";
+import { bookInfo, positionKey } from "../../website/app/forensics/book.js";
+import { parseGame } from "../../website/app/forensics/pgn.js";
+import { ITALIAN_GAME, FOOLS_MATE } from "../fixtures/book-games.js";
 
 // ---- CUSUM ------------------------------------------------------------------------------
 
@@ -269,7 +269,7 @@ test("small helpers", () => {
 });
 
 test("the opening book knows the Italian and Fool's Mate", async () => {
-  const [italian, fool] = CURRENT_GAMES.map((g) => parseGame(g));
+  const [italian, fool] = [ITALIAN_GAME, FOOLS_MATE].map((g) => parseGame(g));
   assert.deepEqual(await bookInfo(italian), { plies: 17, opening: "C54 Italian Game: Classical Variation, Giuoco Pianissimo, Main Line" });
   assert.equal((await bookInfo(fool)).opening, "A00 Barnes Opening: Fool's Mate");
   assert.equal(positionKey("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"), positionKey("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"));

@@ -1,17 +1,17 @@
 // Calibration, step 2: analyse every position of every collected game the same way the
-// extension does (engine/analyse.js), with a native build of the same Stockfish.
+// check page does (website/app/engine/analyse.js), with a native build of the same Stockfish.
 //
 //   node tools/calibrate/analyse.js <data folder> <stockfish binary> [depth=16] [workers=4] [input=games.jsonl]
 //
 // Writes one <data folder>/analysis-d<depth>/<id>.json per game ({ url, depth, positions }).
 // Games already there are skipped, so you can stop it and run it again.
-// MULTIPV (environment) keeps that many engine lines instead of the extension's 3, written to
+// MULTIPV (environment) keeps that many engine lines instead of FishFryer's 3, written to
 // analysis-d<depth>-pv<n>/. It's for testing whether more lines tell us more.
 
 import fs from "node:fs";
 import path from "node:path";
-import { parseGame, positionsOf } from "../../forensics/pgn.js";
-import { analyseGame, MULTIPV } from "../../engine/analyse.js";
+import { parseGame, positionsOf } from "../../website/app/forensics/pgn.js";
+import { analyseGame, MULTIPV } from "../../website/app/engine/analyse.js";
 import { NativeEngine } from "./native-engine.js";
 import { idOf } from "./data.js";
 
@@ -21,8 +21,6 @@ const depth = Number(depthArg);
 const multipv = Number(process.env.MULTIPV || MULTIPV);
 const out = path.join(dir, multipv === MULTIPV ? `analysis-d${depth}` : `analysis-d${depth}-pv${multipv}`);
 fs.mkdirSync(out, { recursive: true });
-
-const noLock = { waitUnlocked: async () => {} };
 
 const seen = new Set();
 const queue = [];
@@ -52,7 +50,7 @@ async function worker() {
       continue;
     }
     const fens = positionsOf(game);
-    const results = await analyseGame(fens, { engine, lock: noLock, depth, multipv });
+    const results = await analyseGame(fens, { engine, depth, multipv });
     fs.writeFileSync(path.join(out, `${job.id}.json`), JSON.stringify({ url: job.rec.url, depth, positions: results }));
     done++;
     positions += fens.length;

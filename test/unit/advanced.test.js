@@ -2,15 +2,15 @@
 // combining signals using measured correlations, rarity, and the performance rating.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { moveStats, TURNING, TOP_LINES } from "../../forensics/moves.js";
-import { FEATURES, featuresOf, chanceOf, expectedOf } from "../../forensics/movemodel.js";
-import { variety, expectedSpread, VARIETY_MOVES } from "../../forensics/timing.js";
+import { moveStats, TURNING, TOP_LINES } from "../../website/app/forensics/moves.js";
+import { FEATURES, featuresOf, chanceOf, expectedOf } from "../../website/app/forensics/movemodel.js";
+import { variety, expectedSpread, VARIETY_MOVES } from "../../website/app/forensics/timing.js";
 import {
   assessPlayer, assessAcross, combine, combineSignals, corrAt, rarity, upperTail, turningOf, performanceRating,
   TURNING_Z, TURNING_MIN, IPR_MIN, IPR_MAX,
-} from "../../forensics/score.js";
-import { mulberry32 } from "../../forensics/cusum.js";
-import { zText, rarityText, rarityShort, iprText, bits } from "../../ui/forensic-text.js";
+} from "../../website/app/forensics/score.js";
+import { mulberry32 } from "../../website/app/forensics/cusum.js";
+import { zText, rarityText, iprText, bits } from "../../website/app/check/words.js";
 
 const coef = (o) => FEATURES.map((f) => o[f] ?? 0);
 const CURVE = [[600, 130, 0.28, 0.3], [1000, 100, 0.33, 0.38], [1400, 75, 0.38, 0.46], [1800, 55, 0.43, 0.54], [2200, 38, 0.48, 0.62]];
@@ -126,10 +126,6 @@ test("rarity: the bell curve's upper tail, as 1 in N", () => {
   assert.equal(rarityText(rarity(2)), "1 in 44");
   assert.equal(rarityText(rarity(3)), "1 in 740");
   assert.equal(rarityText(rarity(6)), "under 1 in a million");
-  assert.equal(rarityShort(rarity(3)), "1 in 740");
-  assert.equal(rarityShort(rarity(4)), "1 in 32k");
-  assert.equal(rarityShort(rarity(6)), "1 in 1M+");
-  assert.equal(rarityShort(Infinity), "1 in 1M+");
   assert.equal(zText(-0.31), "−0.3");
   assert.equal(zText(0.01), "0.0");
 });

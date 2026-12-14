@@ -2,13 +2,13 @@
   "name": "fishfryer",
   "version": "1.0.0",
   "private": true,
-  "description": "FishFryer: coming soon.",
+  "description": "FishFryer: post-game fair-play statistics for finished chess.com games, at fishfryer.org.",
   "license": "GPL-3.0-only",
   "type": "module",
   "scripts": {
-    "test": "node --import ./test/switch-on.mjs --test \"test/unit/*.test.js\"",
-    "e2e": "node test/e2e/run.js",
-    "vendor": "node scripts/vendor.js"
+    "test": "node --test \"test/unit/*.test.js\"",
+    "vendor": "node scripts/vendor.js",
+    "web": "node --test \"test/web/*.test.js\""
   },
   "devDependencies": {
     "chess.js": "1.4.0",

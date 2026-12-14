@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseInfo, pickLines } from "../../engine/uci.js";
-import { terminalOf } from "../../engine/analyse.js";
-import { cpOf, clamp, winPercent, formatEval, MATE } from "../../forensics/evals.js";
-import { moveStats, sideTotals, sanOf, valueOf, OPENING_MOVES } from "../../forensics/moves.js";
-import { parseGame } from "../../forensics/pgn.js";
+import { parseInfo, pickLines } from "../../website/app/engine/uci.js";
+import { terminalOf } from "../../website/app/engine/analyse.js";
+import { cpOf, clamp, winPercent, formatEval, MATE } from "../../website/app/forensics/evals.js";
+import { moveStats, sideTotals, sanOf, valueOf, OPENING_MOVES } from "../../website/app/forensics/moves.js";
+import { parseGame } from "../../website/app/forensics/pgn.js";
 
 test("parseInfo reads UCI info lines", () => {
   const i = parseInfo("info depth 14 seldepth 21 multipv 2 score cp -35 nodes 222558 nps 619938 hashfull 43 time 359 pv c3b5 a6b5 a1a7");

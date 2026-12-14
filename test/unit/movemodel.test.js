@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FEATURES, featuresOf, baseSeconds, chanceOf, moveExpectations } from "../../forensics/movemodel.js";
-import { assessPlayer, assessAcross, expectationsOf, signalsOf } from "../../forensics/score.js";
+import { FEATURES, featuresOf, baseSeconds, chanceOf, moveExpectations } from "../../website/app/forensics/movemodel.js";
+import { assessPlayer, assessAcross, expectationsOf, signalsOf } from "../../website/app/forensics/score.js";
 import { fitLogistic, fitLogLinear } from "../../tools/calibrate/logit.js";
-import { mulberry32 } from "../../forensics/cusum.js";
+import { mulberry32 } from "../../website/app/forensics/cusum.js";
 
 const CURVE = [[600, 130, 0.28, 0.3], [1000, 100, 0.33, 0.38], [1400, 75, 0.38, 0.46], [1800, 55, 0.43, 0.54], [2200, 38, 0.48, 0.62]];
 // A hand-made per-move model. The top move is easier to find the further it leads the second

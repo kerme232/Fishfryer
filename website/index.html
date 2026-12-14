@@ -13,48 +13,66 @@
   <meta property="og:image" content="https://fishfryer.org/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="FishFryer: Smells like Stockfish? Fry it. Post-game fair-play statistics for chess.com, coming soon.">
+  <meta property="og:image:alt" content="FishFryer: Smells like Stockfish? Fry it. Next to it, a sample game's centipawns lost per move: 42.9 per move up to move 26, 0.8 per move from move 27.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://fishfryer.org/og.jpg">
   <link rel="canonical" href="https://fishfryer.org/">
   <link rel="icon" href="favicon.png" type="image/png">
   <link rel="preload" href="fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="site.css?v=20261214e">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="./" data-to="main">Skip to content</a>
 
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="./" aria-label="FishFryer home"><img src="logo.png" alt="" width="30" height="30"><span>FishFryer</span></a>
+      <a class="brand" href="./" aria-label="FishFryer home"><img src="logo.png" alt="" width="28" height="28"><span>FishFryer</span></a>
       <nav aria-label="Main">
-        <a href="#game">The sample game</a>
-        <a href="#method">Method</a>
-        <a href="#limits">What it won't do</a>
-        <a href="#questions">Questions</a>
+        <a href="check">Check a game</a>
+        <a href="./" data-to="game">Sample game</a>
+        <a href="./" data-to="method">Method</a>
+        <a href="./" data-to="limits">What it won't do</a>
+        <a href="./" data-to="questions">Questions</a>
         <a href="docs/">Docs</a>
       </nav>
-      <a class="btn-top" href="https://github.com/kerme232/Fishfryer" rel="noopener"><svg class="gh" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+      <span class="sep" aria-hidden="true"></span>
+      <a class="top-gh" href="https://github.com/kerme232/Fishfryer" rel="noopener" aria-label="FishFryer on GitHub"><svg class="gh" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
     </div>
   </header>
 
   <main id="main">
     <section class="hero" aria-labelledby="hero-h">
-      <div class="sky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="hero-in wrap">
-        <h1 id="hero-h">Smells like Stockfish?<br><em>Fry it.</em></h1>
-        <p class="lede">Twenty careless moves and fifteen perfect ones can average out to an ordinary-looking game. FishFryer runs Stockfish 19 on finished chess.com games, on your own computer, and scores every move against players of the same rating. A CUSUM change-point test then finds the move where a player's play changed and stayed changed.</p>
-        <div class="cta">
-          <span class="btn glass">Coming Soon</span>
-          <a class="btn" href="https://github.com/kerme232/Fishfryer" rel="noopener"><svg class="gh" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>Inspect GitHub Source</a>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <h1 id="hero-h">Smells like Stockfish? <em>Fry it.</em></h1>
+          <p class="lede">Twenty careless moves and fifteen perfect ones can average out to an ordinary-looking game. FishFryer runs Stockfish 19 on finished chess.com games, on your own computer, and finds the move where a player's play changed and stayed changed.</p>
+          <div class="cta">
+            <a class="btn glass" href="check">Check a game</a>
+            <a class="btn" href="https://github.com/kerme232/Fishfryer" rel="noopener"><svg class="gh" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>Inspect GitHub Source</a>
+          </div>
+          <p class="fine">Free and open source under GPL-3.0 · Not affiliated with Chess.com</p>
         </div>
-        <p class="fine">Free and open source under GPL-3.0 · Not affiliated with Chess.com</p>
-      </div>
-      <div class="ticker" aria-hidden="true">
-        <div class="track">
-          <span>Stockfish 19 NNUE</span><span>Depth 16 to 20, three lines</span><span>CUSUM change point</span><span>999-shuffle permutation test</span><span>Per-move model by rating</span><span>Calibrated on 1,207 honest player-games</span><span>Finished games only</span><span>Locks during live games</span><span>No accounts, no analytics</span><span>GPL-3.0</span>
-          <span>Stockfish 19 NNUE</span><span>Depth 16 to 20, three lines</span><span>CUSUM change point</span><span>999-shuffle permutation test</span><span>Per-move model by rating</span><span>Calibrated on 1,207 honest player-games</span><span>Finished games only</span><span>Locks during live games</span><span>No accounts, no analytics</span><span>GPL-3.0</span>
-        </div>
+
+        <figure class="case" aria-labelledby="case-cap">
+          <figcaption class="case-head" id="case-cap">
+            <span class="tag">Sample game</span>
+            <span class="who"><b>subject_a</b> 1450 <span class="vs">vs</span> opponent_b 1462</span>
+            <span class="tc">Rapid 10+0 · 1–0</span>
+          </figcaption>
+          <div class="plot" role="img" aria-label="White's 31 telling moves, moves 13 to 43. Top: centipawns lost on each, ragged up to move 26 and almost zero from move 27 on. Bottom: seconds spent on each; move 27 took 131.4 seconds, the rest about 4."><span class="pk pk-c" aria-hidden="true">Centipawns lost</span><i class="c" style="--h:0.225"></i><i class="c" style="--h:0.042"></i><i class="c" style="--h:0.45"></i><i class="c" style="--h:0.058"></i><i class="c" style="--h:0.283"></i><i class="c z" style="--h:0"></i><i class="c z" style="--h:0"></i><i class="c z" style="--h:0"></i><i class="c" style="--h:0.617"></i><i class="c" style="--h:0.467"></i><i class="c" style="--h:0.433"></i><i class="c z" style="--h:0"></i><i class="c cap" style="--h:1" data-v="235"></i><i class="c" style="--h:0.475"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a" style="--h:0.017"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a" style="--h:0.1"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><span class="pk pk-s" aria-hidden="true">Seconds</span><i class="s" style="--h:0.399"></i><i class="s" style="--h:0.469"></i><i class="s" style="--h:0.519"></i><i class="s" style="--h:0.364"></i><i class="s" style="--h:0.35"></i><i class="s" style="--h:0.388"></i><i class="s" style="--h:0.354"></i><i class="s" style="--h:0.412"></i><i class="s" style="--h:0.281"></i><i class="s" style="--h:0.487"></i><i class="s" style="--h:0.255"></i><i class="s" style="--h:0.261"></i><i class="s" style="--h:0.682"></i><i class="s" style="--h:0.617"></i><i class="s fz" style="--h:0.974" data-v="131.4 s"></i><i class="s" style="--h:0.329"></i><i class="s" style="--h:0.336"></i><i class="s" style="--h:0.325"></i><i class="s" style="--h:0.343"></i><i class="s" style="--h:0.332"></i><i class="s" style="--h:0.329"></i><i class="s" style="--h:0.317"></i><i class="s" style="--h:0.35"></i><i class="s" style="--h:0.321"></i><i class="s" style="--h:0.308"></i><i class="s" style="--h:0.347"></i><i class="s" style="--h:0.308"></i><i class="s" style="--h:0.332"></i><i class="s" style="--h:0.325"></i><i class="s" style="--h:0.336"></i><i class="s" style="--h:0.332"></i><span class="sband" aria-hidden="true" style="grid-column:15 / 32"><span>Shift<span class="lg"> from move 27</span> · p = 0.009</span></span><span class="tk" style="grid-column:1">13</span><span class="tk" style="grid-column:8">20</span><span class="tk" style="grid-column:15">27</span><span class="tk" style="grid-column:23">35</span><span class="tk" style="grid-column:31">43</span></div>
+          <dl class="halves">
+            <div><dt>Moves 13–26</dt><dd><b>42.9</b> centipawns lost per move</dd><dd><b>28.6%</b> engine's first choice</dd></div>
+            <div class="after"><dt>Moves 27–43</dt><dd><b>0.8</b> centipawns lost per move</dd><dd><b>82.4%</b> engine's first choice</dd></div>
+          </dl>
+          <div class="whole">
+            <p class="whole-k">The whole game, averaged</p>
+            <div class="fryer" role="img" aria-label="Combined score +1.8, on a scale where typical is below +2, unusual from +2 and very unusual from +3">
+              <div class="track"><span class="zone typical"></span><span class="zone unusual"></span><span class="zone very"></span><span class="pin" style="left:54.29%"><b>+1.8</b></span></div>
+              <div class="ticks" aria-hidden="true"><span style="left:28.57%">typical</span><span style="left:57.14%">+2<span class="lg"> unusual</span></span><span style="left:71.43%">+3<span class="lg"> very unusual</span></span></div>
+            </div>
+            <p class="whole-say"><span class="tag lvl">Typical</span> for a 1450, about 1 in 28. Spread over 31 moves, the change at move 27 averages out.</p>
+          </div>
+        </figure>
       </div>
     </section>
 
@@ -97,7 +115,7 @@
           <h3>Moves 1 to 12 <span>Not counted</span></h3>
           <p>Openings are learned by heart, so the first twelve moves don't count. Neither do book moves after them, forced moves, or positions where the game is already decided. The moves that are left are the telling moves.</p>
           <p class="rule"><span>telling if</span> move ≥ 13 · not in the book · legal moves &gt; 1 · 10% &lt; W &lt; 90%</p>
-          <p class="aside">W is the side to move's win chance, worked out from Stockfish's score (formula under <a href="#method">Method</a>).</p>
+          <p class="aside">W is the side to move's win chance, worked out from Stockfish's score (formula under <a href="./" data-to="method">Method</a>).</p>
         </article>
 
         <article class="note step" data-ply="49">
@@ -188,11 +206,11 @@
             <div><dt>Mean loss</dt><dd>19.8 cp</dd></div>
             <div><dt>Engine's first choice</dt><dd>58.1%</dd></div>
             <div><dt>Clock entropy</dt><dd>1.68 bits</dd></div>
-            <div><dt>Performance</dt><dd>1476–2400+</dd></div>
+            <div><dt>Performance</dt><dd>1573–2400+</dd></div>
             <div><dt>Combined z</dt><dd>+1.8</dd></div>
             <div><dt>Rarity</dt><dd>≈ 1 in 28</dd></div>
             <div><dt>Level</dt><dd>Typical</dd></div>
-            <div><dt>Black, same test</dt><dd>z +0.1</dd></div>
+            <div><dt>Black, same test</dt><dd>z +0.4</dd></div>
           </dl>
           <p>Clock entropy measures how varied the move times are. The performance range is the rating at which these moves would be typical; from one game it is too wide to say much.</p>
           <p class="score-h" id="scoreH" hidden>The full game, with seconds per move. Click a move to see it.</p>
@@ -202,72 +220,108 @@
     </div>
 
     <section class="band" id="method" aria-labelledby="method-h">
-      <div class="wrap split">
-        <div class="side">
+      <div class="wrap">
+        <div class="sec-head">
           <h2 id="method-h">Method</h2>
           <p>The settings and thresholds FishFryer uses, as they are in its source code, and what its calibration measured. The code and the full calibration notes are on <a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub</a>.</p>
         </div>
+        <!-- figures: drawn by tools/website/make-figures.cjs -->
+        <div class="mfigs">
+          <figure class="mf" aria-labelledby="mf-win">
+            <figcaption class="mf-head"><h3 id="mf-win">Win chance</h3><code>W(cp) = 50 + 50 · (2 / (1 + e<sup>−0.00368208·cp</sup>) − 1)</code></figcaption>
+            <div class="mf-plot wcp" role="img" aria-label="The win-chance curve: 50 at a score of 0, close to 100 at +1000 centipawns and close to 0 at −1000. From 0 to 100 centipawns it rises 9.1 points; from 700 to 800 only 2.1.">
+              <svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="hl" x="100" y="0" width="10" height="100"/><rect class="hl" x="170" y="0" width="10" height="100"/><line class="mid" x1="0" y1="50" x2="200" y2="50"/><path class="ln" d="M0,97.54 L2,97.36 L4,97.17 L6,96.96 L8,96.73 L10,96.49 L12,96.23 L14,95.96 L16,95.66 L18,95.34 L20,95.01 L22,94.64 L24,94.26 L26,93.85 L28,93.41 L30,92.94 L32,92.44 L34,91.91 L36,91.35 L38,90.75 L40,90.11 L42,89.43 L44,88.72 L46,87.96 L48,87.15 L50,86.31 L52,85.41 L54,84.47 L56,83.48 L58,82.44 L60,81.35 L62,80.21 L64,79.01 L66,77.76 L68,76.46 L70,75.11 L72,73.71 L74,72.26 L76,70.76 L78,69.21 L80,67.62 L82,65.99 L84,64.32 L86,62.61 L88,60.87 L90,59.1 L92,57.31 L94,55.5 L96,53.68 L98,51.84 L100,50 L102,48.16 L104,46.32 L106,44.5 L108,42.69 L110,40.9 L112,39.13 L114,37.39 L116,35.68 L118,34.01 L120,32.38 L122,30.79 L124,29.24 L126,27.74 L128,26.29 L130,24.89 L132,23.54 L134,22.24 L136,20.99 L138,19.79 L140,18.65 L142,17.56 L144,16.52 L146,15.53 L148,14.59 L150,13.69 L152,12.85 L154,12.04 L156,11.28 L158,10.57 L160,9.89 L162,9.25 L164,8.65 L166,8.09 L168,7.56 L170,7.06 L172,6.59 L174,6.15 L176,5.74 L178,5.36 L180,4.99 L182,4.66 L184,4.34 L186,4.04 L188,3.77 L190,3.51 L192,3.27 L194,3.04 L196,2.83 L198,2.64 L200,2.46"/></svg>
+              <span class="ya" style="top:0">100</span><span class="ya" style="top:50%">50</span><span class="ya" style="top:100%">0</span>
+              <span class="note-a">0 → 100 cp: +9.1</span>
+              <span class="note-b">700 → 800 cp: +2.1</span>
+            </div>
+            <div class="xa" aria-hidden="true"><span>−1000 cp</span><span>0</span><span>+1000 cp</span></div>
+            <p>Turns a score in centipawns into a win chance from 0 to 100. The same 100 centipawns are worth 9.1 points in a level position and 2.1 in a won one.</p>
+          </figure>
+          <figure class="mf" aria-labelledby="mf-tell">
+            <figcaption class="mf-head"><h3 id="mf-tell">Telling moves</h3><code>move ≥ 13 · not in the book · legal moves &gt; 1 · 10 &lt; W &lt; 90</code></figcaption>
+            <div class="mf-plot tell" role="img" aria-label="White's 44 moves in the sample game: moves 1 to 12 are the opening, 31 moves from 13 to 43 are telling, and move 44 isn't counted."><i class="">1</i><i class="">2</i><i class="">3</i><i class="">4</i><i class="">5</i><i class="">6</i><i class="">7</i><i class="">8</i><i class="">9</i><i class="">10</i><i class="">11</i><i class="">12</i><i class="t">13</i><i class="t">14</i><i class="t">15</i><i class="t">16</i><i class="t">17</i><i class="t">18</i><i class="t">19</i><i class="t">20</i><i class="t">21</i><i class="t">22</i><i class="t">23</i><i class="t">24</i><i class="t">25</i><i class="t">26</i><i class="t">27</i><i class="t">28</i><i class="t">29</i><i class="t">30</i><i class="t">31</i><i class="t">32</i><i class="t">33</i><i class="t">34</i><i class="t">35</i><i class="t">36</i><i class="t">37</i><i class="t">38</i><i class="t">39</i><i class="t">40</i><i class="t">41</i><i class="t">42</i><i class="t">43</i><i class="">44</i></div>
+            <ul class="mkey" aria-hidden="true"><li><i></i>Opening, 1–12</li><li><i class="t"></i>Telling, 13–43</li><li><i></i>Not counted, 44</li></ul>
+            <p>Only telling moves are scored, and with fewer than 8 there is no result. In the sample game, 31 of White's 44 moves are telling.</p>
+          </figure>
+          <figure class="mf" aria-labelledby="mf-freeze">
+            <figcaption class="mf-head"><h3 id="mf-freeze">Freeze</h3><code>t ≥ max(45 s, 4 × median t)</code></figcaption>
+            <div class="mf-plot frz" role="img" aria-label="Seconds White spent on each telling move, on a log scale, with the freeze limit at 45 seconds. Only move 27, at 131.4 seconds, goes past it." style="--n:31;--lim:0.76"><i class="" style="--h:0.4"></i><i class="" style="--h:0.47"></i><i class="" style="--h:0.52"></i><i class="" style="--h:0.36"></i><i class="" style="--h:0.35"></i><i class="" style="--h:0.39"></i><i class="" style="--h:0.35"></i><i class="" style="--h:0.41"></i><i class="" style="--h:0.28"></i><i class="" style="--h:0.49"></i><i class="" style="--h:0.26"></i><i class="" style="--h:0.26"></i><i class="" style="--h:0.68"></i><i class="" style="--h:0.62"></i><i class="fz" style="--h:0.97"></i><i class="" style="--h:0.33"></i><i class="" style="--h:0.34"></i><i class="" style="--h:0.32"></i><i class="" style="--h:0.34"></i><i class="" style="--h:0.33"></i><i class="" style="--h:0.33"></i><i class="" style="--h:0.32"></i><i class="" style="--h:0.35"></i><i class="" style="--h:0.32"></i><i class="" style="--h:0.31"></i><i class="" style="--h:0.35"></i><i class="" style="--h:0.31"></i><i class="" style="--h:0.33"></i><i class="" style="--h:0.32"></i><i class="" style="--h:0.34"></i><i class="" style="--h:0.33"></i>
+              <span class="lim"><span>45 s</span></span><span class="fzl" style="grid-column:15">27. Rd1 · 131.4 s</span>
+            </div>
+            <p>White's median after the opening is 4.4 s, so the limit here is 45 s. A freeze marks a place to look; it adds nothing to the score.</p>
+          </figure>
+          <figure class="mf" aria-labelledby="mf-shift" style="--k:45.16%">
+            <figcaption class="mf-head"><h3 id="mf-shift">Shift</h3><code>C(k) = Σ<sub>i≤k</sub> (x<sub>i</sub> − x̄) · k* = argmax |C(k)|</code></figcaption>
+            <div class="mf-plot cus" role="img" aria-label="The running total of White's centipawns lost minus their average, over 31 telling moves. It climbs to 323 after move 26, then falls steadily to zero by the last move.">
+              <svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="band" x="90.32" y="0" width="109.68" height="100"/><line class="mid" x1="0" y1="50" x2="200" y2="50"/><path class="ln" d="M0,50 L6.45,49.01 L12.9,51.06 L19.35,46.34 L25.81,48.12 L32.26,46.16 L38.71,48.9 L45.16,51.64 L51.61,54.38 L58.06,46.9 L64.52,41.91 L70.97,37.46 L77.42,40.2 L83.87,10.49 L90.32,5.36 L96.77,8.1 L103.23,10.84 L109.68,13.58 L116.13,16.04 L122.58,18.78 L129.03,21.52 L135.48,24.26 L141.94,27 L148.39,29.74 L154.84,32.48 L161.29,35.22 L167.74,36.3 L174.19,39.04 L180.65,41.78 L187.1,44.52 L193.55,47.26 L200,50"/></svg>
+              <i class="dot" style="top:5.36%"></i>
+              <span class="note-a" style="top:5.36%">k*: after move 26</span>
+              <span class="ya" style="top:50%">0</span>
+            </div>
+            <div class="xa" aria-hidden="true"><span>move 13</span><span class="g">shift from 27</span><span>43</span></div>
+            <p>The running total of each move's loss minus the average climbs while White plays loosely, and falls steadily from move 27. Shuffled 999 times, the same losses swung as far 8 times: p = 0.009. A shift also needs at least 8 telling moves after the change, averaging 15 centipawns lost or less.</p>
+          </figure>
+          <figure class="mf wide" aria-labelledby="mf-false">
+            <figcaption class="mf-head"><h3 id="mf-false">False alarms</h3><code>one game each from honest players · five-fold cross-validation</code></figcaption>
+            <div class="fa">
+              <div class="mf-plot dots" role="img" aria-label="1,164 dots, one per honest player's game. 17 are marked unusual or more, and one of them very unusual."><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="v"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i class="u"></i><i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="u"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <dl class="fa-n">
+                <div><dt><span class="sw u"></span>Unusual or more</dt><dd><b>17</b> of 1,164 games</dd><dd>1.46%, about 1 in 68</dd></div>
+                <div><dt><span class="sw v"></span>Very unusual</dt><dd><b>1</b> of 1,164</dd><dd>0.09%</dd></div>
+                <div><dt>How</dt><dd class="txt">Each game judged by a model fitted on other players' games, never its own. No tool has zero false alarms; this is how often they happen.</dd></div>
+              </dl>
+            </div>
+          </figure>
+        </div>
+        <!-- /figures -->
+        <h3 class="spec-h">Everything else</h3>
         <dl class="spec">
           <div><dt>Engine</dt><dd><code>Stockfish 19 · NNUE nn-1a298aa575a0 · 1 thread · 64 MB hash</code>Runs on your computer.</dd></div>
           <div><dt>Search</dt><dd><code>depth 16, 18 or 20 · MultiPV 3</code>Quick, standard or deep. Three lines per position show how far the best move is ahead of the next two.</dd></div>
-          <div><dt>Win chance</dt><dd><code>W(cp) = 50 + 50 · (2 / (1 + e<sup>−0.00368208·cp</sup>) − 1)</code>Turns a score in centipawns into a win chance from 0 to 100, so a pawn counts for more in a level position than in a won one.</dd></div>
-          <div><dt>Telling moves</dt><dd><code>move ≥ 13 · not in the book · legal moves &gt; 1 · 10 &lt; W &lt; 90</code>Only these are scored. With fewer than 8 there is no result.</dd></div>
           <div><dt>Only move</dt><dd><code>W(1st line) − W(2nd line) ≥ 15 · not obvious</code>Obvious: a recapture, one of two legal moves, or one of three or fewer ways out of check.</dd></div>
-          <div><dt>Freeze</dt><dd><code>t ≥ max(45 s, 4 × median t)</code>The median is over the player's moves after the opening. A freeze marks a place to look; it adds nothing to the score.</dd></div>
-          <div><dt>Shift</dt><dd><code>CUSUM on centipawns lost · ≥ 6 moves a side · 999 seeded shuffles · p &lt; 0.01 · later mean ≤ 15 cp over ≥ 8 moves</code>Set aside if the player blundered, missed a mate in one or premoved early in the better stretch, or if the opponent gave material away just before it.</dd></div>
           <div><dt>Signals</dt><dd><code>mean loss · first-choice share · top-three share · only moves found · move-time spread</code>Each becomes a z-score against a per-move model fitted for each time class: a logistic model for the chance of playing Stockfish's first choice and a log-linear model for the loss, from the gaps between the engine's three lines and the player's rating.</dd></div>
           <div><dt>Combined score</dt><dd><code>z = Σ z<sub>i</sub> / √(Σ<sub>i</sub> Σ<sub>j</sub> ρ<sub>ij</sub>) · unusual ≥ 2 · very unusual ≥ 3</code>ρ is the measured correlation between signals, so several moderate ones don't add up to more than they're worth. Rarity is 1 / P(Z ≥ z).</dd></div>
           <div><dt>Clock entropy</dt><dd><code>log₂(σ · √(2πe)) bits · σ = SD of ln(t + 0.1)</code>Over moves after the opening made with time in hand, compared with what is typical for the rating, the number of moves and the time control.</dd></div>
           <div><dt>Not judged</dt><dd><code>rating ≥ 2100 · titled · fewer than 8 telling moves</code>Strong players often play engine-like chess, and there are too few games up there to set typical values.</dd></div>
           <div><dt>Calibration</dt><dd><code>1,207 honest player-games · 23,372 telling moves · 320 players with several games</code>From chess.com's public API: bullet, blitz, rapid and daily, ten 200-point bands from 200 to 2199, eight players per band with their four latest games, all at depth 16 with three lines.</dd></div>
-          <div><dt>False alarms</dt><dd><code>unusual or more 1.46% (1 in 68) · very unusual 0.09% (1 in 1,110)</code>One game each from honest players, judged by a model fitted on other players' games (five-fold cross-validation, 1,164 games).</dd></div>
           <div><dt>Performance range</dt><dd><code>one game: median width 1,987 points · own rating inside 92.5%</code>Narrows as more of a player's games are pooled.</dd></div>
         </dl>
       </div>
     </section>
 
     <section class="band alt" id="limits" aria-labelledby="limits-h">
-      <div class="wrap split">
-        <div class="side">
+      <div class="wrap">
+        <div class="sec-head">
           <h2 id="limits-h">What FishFryer won't do</h2>
           <p>It shows how a game compares with typical play at the same rating, and how rare that is. It never says that anyone cheated.</p>
         </div>
-        <div>
-          <dl class="list">
-            <dt>Run during a live game</dt>
-            <dd>While a live chess.com game is in progress on your computer, FishFryer locks: the engine stops at once, even mid-search, and nothing resumes until the game is over. It never shows arrows, hints or evaluations for a game in progress. If it isn't sure, it locks.</dd>
-            <dt>Hold everyone to one standard</dt>
-            <dd>A 1200 and a 2000 are each compared with players of their own rating. Players rated 2100 or more, and titled players, aren't judged at all.</dd>
-            <dt>Count moves that say nothing</dt>
-            <dd>Book moves, moves 1 to 12, forced moves and decided positions don't count. A shift is set aside when the player blundered inside it, missed a mate in one, premoved, or the opponent simply gave material away. With too few counted moves there is no result.</dd>
-            <dt>Export or report anything</dt>
-            <dd>There's no share button. FishFryer never files, posts, copies or exports anything, and chess.com doesn't allow public cheating accusations. If the numbers worry you, use Report on the player's chess.com profile. It goes to chess.com's Fair Play team, who have far more data.</dd>
-            <dt>Treat your own games differently</dt>
-            <dd>Your games get exactly the same numbers as anyone else's, and FishFryer gives no tips on making play look less engine-like.</dd>
-          </dl>
-          <p class="caveat">No tool has zero false alarms. Among thousands of honest players a few games will always look unusual by chance, and strong preparation, a good day or a simple position can all do it. FishFryer measures how often that happens with randomly chosen players and shows how rare a result is. One game proves nothing; across many games, the rarer the pattern, the more it says.</p>
+        <div class="nots">
+          <div class="not lock">
+            <div><span class="tag warn">Finished games only</span><h3>Look at a game in progress</h3><p>FishFryer reads the games of the account you link from chess.com's archive of finished games, and chess.com adds a game there only once it's over. A game in progress can't be picked, and FishFryer never shows arrows, hints or evaluations for any game.</p></div>
+            <div class="lockline" aria-hidden="true"><span class="on"><b>Game in progress</b>not in the archive yet</span><span><b>Game over</b>chess.com adds it to the archive</span><span><b>Then</b>it can be checked</span></div>
+          </div>
+          <div class="not"><span class="tag">By rating</span><h3>Hold everyone to one standard</h3><p>A 1200 and a 2000 are each compared with players of their own rating. Players rated 2100 or more, and titled players, aren't judged at all.</p></div>
+          <div class="not"><span class="tag">Telling moves only</span><h3>Count moves that say nothing</h3><p>Book moves, moves 1 to 12, forced moves and decided positions don't count. A shift is set aside when the player blundered inside it, missed a mate in one, premoved, or the opponent simply gave material away. With too few counted moves there is no result.</p></div>
+          <div class="not"><span class="tag">No export</span><h3>Export or report anything</h3><p>There's no share button. FishFryer never files, posts, copies or exports anything, and chess.com doesn't allow public cheating accusations. If the numbers worry you, use Report on the player's chess.com profile. It goes to chess.com's Fair Play team, who have far more data.</p></div>
+          <div class="not"><span class="tag">Same numbers</span><h3>Treat your own games differently</h3><p>Your games get exactly the same numbers as anyone else's, and FishFryer gives no tips on making play look less engine-like.</p></div>
         </div>
+        <p class="caveat">No tool has zero false alarms. Among thousands of honest players a few games will always look unusual by chance, and strong preparation, a good day or a simple position can all do it. FishFryer measures how often that happens with randomly chosen players and shows how rare a result is. One game proves nothing; across many games, the rarer the pattern, the more it says.</p>
       </div>
     </section>
 
     <section class="band" id="questions" aria-labelledby="questions-h">
-      <div class="wrap split">
-        <div class="side">
+      <div class="wrap">
+        <div class="sec-head">
           <h2 id="questions-h">Questions</h2>
         </div>
-        <dl class="list qa">
-          <dt>Is FishFryer a cheat detector?</dt>
-          <dd>No. It shows statistics about finished games and how rare they are. Only chess.com's Fair Play team can decide that someone cheated, and they see far more than any outside tool.</dd>
-          <dt>Does it work during a game?</dt>
-          <dd>No. It only reads finished games, and it locks while a live chess.com game is in progress on your computer.</dd>
-          <dt>Does anything leave my computer?</dt>
-          <dd>No. Stockfish 19 runs on your computer. The only requests go to chess.com's public data API, to read finished games. There are no accounts, no analytics and no servers of our own.</dd>
-          <dt>Can I see how the numbers are worked out?</dt>
-          <dd>Yes. Every statistic is in the source code on <a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub</a>, along with how its thresholds were calibrated.</dd>
-          <dt>Is it made by chess.com?</dt>
-          <dd>No. FishFryer is an independent open-source project, not affiliated with or endorsed by Chess.com.</dd>
-          <dt>When is it coming out?</dt>
-          <dd>It isn't out yet. To hear when it is, open the project on <a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub</a>, click Watch, choose Custom and tick Releases.</dd>
+        <dl class="qa">
+          <div><dt>Is FishFryer a cheat detector?</dt><dd>No. It shows statistics about finished games and how rare they are. Only chess.com's Fair Play team can decide that someone cheated, and they see far more than any outside tool.</dd></div>
+          <div><dt>Does it work during a game?</dt><dd>No. It only reads finished games: chess.com adds a game to an account's archive once it's over, and FishFryer reads nothing else.</dd></div>
+          <div><dt>What does FishFryer keep about me?</dt><dd>The chess.com username you link, in a cookie on your computer for 30 days or until you unlink. While you link, the code is kept for up to 30 minutes. Stockfish 19 runs on your computer and the results stay there. To link the account and list its games, the site reads your public chess.com profile and game archive from chess.com's public data API. No analytics, no ads, no database. The details are under Privacy in the <a href="terms" data-to="privacy">Terms</a>.</dd></div>
+          <div><dt>Can I see how the numbers are worked out?</dt><dd>Yes. Every statistic is in the source code on <a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub</a>, along with how its thresholds were calibrated.</dd></div>
+          <div><dt>Is it made by chess.com?</dt><dd>No. FishFryer is an independent open-source project, not affiliated with or endorsed by Chess.com.</dd></div>
+          <div><dt>How do I start?</dt><dd>Open <a href="check">Check a game</a> and link your chess.com account: you put a short code on your chess.com profile for a moment, to show the account is yours. Then pick any of its finished games. A check takes a few minutes.</dd></div>
         </dl>
       </div>
     </section>
@@ -281,16 +335,17 @@
           <p>Post-game fair-play statistics for finished chess.com games. Free and open source.</p>
         </div>
         <nav class="foot-cols" aria-label="Footer">
-          <div><p>Site</p><ul><li><a href="#game">The sample game</a></li><li><a href="#method">Method</a></li><li><a href="#limits">What it won't do</a></li><li><a href="#questions">Questions</a></li></ul></div>
+          <div><p>Site</p><ul><li><a href="check">Check a game</a></li><li><a href="./" data-to="game">The sample game</a></li><li><a href="./" data-to="method">Method</a></li><li><a href="./" data-to="limits">What it won't do</a></li><li><a href="./" data-to="questions">Questions</a></li></ul></div>
           <div><p>Docs</p><ul><li><a href="docs/">Documentation</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/docs/calibration.md" rel="noopener">Calibration notes</a></li><li><a href="https://github.com/kerme232/Fishfryer" rel="noopener">Source code</a></li><li><a href="https://github.com/kerme232/Fishfryer/issues" rel="noopener">Report a problem</a></li></ul></div>
-          <div><p>Legal</p><ul><li><a href="terms.html">Terms of Service</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">License: GPL-3.0</a></li></ul></div>
+          <div><p>Legal</p><ul><li><a href="terms">Terms of Service</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">License: GPL-3.0</a></li></ul></div>
         </nav>
       </div>
       <p class="credits">Not affiliated with or endorsed by Chess.com. Stockfish (GPL-3.0) by the Stockfish developers. Chess pieces: mpchess by Maxime Chupin (GPL-3.0). Fonts: Geist and Geist Mono by Vercel (SIL Open Font License).</p>
     </div>
   </footer>
 
-  <script src="demo-data.js"></script>
-  <script src="demo.js"></script>
+  <script src="demo-data.js?v=20261214c"></script>
+  <script src="demo.js?v=20261214c"></script>
+  <script src="nav.js?v=20261214c"></script>
 </body>
 </html>

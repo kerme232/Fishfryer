@@ -19,21 +19,21 @@
 // (tools/calibrate/collect.js with GAMES=30). We never fit on them. They show how levels and
 // patterns behave over many games of one player (up to 30), honest and with a little engine help.
 //
-// --write saves forensics/calibration.js (the model) and tools/calibrate/results.json (counts
+// --write saves website/app/forensics/calibration.js (the model) and tools/calibrate/results.json (counts
 // and rates only, no usernames or game links).
 
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseGame } from "../../forensics/pgn.js";
-import { moveStats, telling } from "../../forensics/moves.js";
-import { bookInfo } from "../../forensics/book.js";
-import { assessPlayer, assessAcross, signalsOf, combine, expectationsOf, performanceRating, STRONG_RATING, MIN_MOVES } from "../../forensics/score.js";
-import { variety, expectedSpread } from "../../forensics/timing.js";
-import { typical } from "../../forensics/baseline.js";
-import { FEATURES, featuresOf, baseSeconds, chanceOf, expectedOf } from "../../forensics/movemodel.js";
+import { parseGame } from "../../website/app/forensics/pgn.js";
+import { moveStats, telling } from "../../website/app/forensics/moves.js";
+import { bookInfo } from "../../website/app/forensics/book.js";
+import { assessPlayer, assessAcross, signalsOf, combine, expectationsOf, performanceRating, STRONG_RATING, MIN_MOVES } from "../../website/app/forensics/score.js";
+import { variety, expectedSpread } from "../../website/app/forensics/timing.js";
+import { typical } from "../../website/app/forensics/baseline.js";
+import { FEATURES, featuresOf, baseSeconds, chanceOf, expectedOf } from "../../website/app/forensics/movemodel.js";
 import { fitLogistic, fitLogLinear, logLoss } from "./logit.js";
-import { seedOf, mulberry32 } from "../../forensics/cusum.js";
+import { seedOf, mulberry32 } from "../../website/app/forensics/cusum.js";
 import { idOf, readJsonl } from "./data.js";
 
 const args = process.argv.slice(2);
@@ -225,7 +225,7 @@ const MIN_MODEL_MOVES = Number(process.env.MIN_MODEL_MOVES || 3000);
 const rnd = (xs, d = 4) => xs.map((x) => round(x, d));
 
 // Per time class: the chance of the top move (logistic) and the expected loss (log-linear) from
-// the position and the rating (forensics/movemodel.js), fitted on honest players' telling moves.
+// the position and the rating (website/app/forensics/movemodel.js), fitted on honest players' telling moves.
 function fitMoveModels(rows) {
   const top = {};
   const top3 = {};
@@ -254,7 +254,7 @@ function fitMoveModels(rows) {
   return Object.keys(top).length ? { features: FEATURES.length, top, top3, loss } : null;
 }
 
-// Per time class: the typical spread of move times (variety in forensics/timing.js) from the
+// Per time class: the typical spread of move times (variety in website/app/forensics/timing.js) from the
 // rating, the number of moves and the time control, by least squares on honest players' games.
 const CLOCK_COLUMNS = (r) => [1, (r.rating - 1200) / 400, Math.log(r.variety.moves), Math.log(r.game.timeControl.base + 40 * (r.game.timeControl.inc || 0))];
 const MIN_CLOCK_GAMES = Number(process.env.MIN_CLOCK_GAMES || 150);
@@ -466,7 +466,7 @@ function fitModel(rows, { verbose = false, positions = true } = {}) {
   const games = mean(pooled.map((p) => p.games));
   const rhoGrowth = round(Math.max(0, Math.min(0.95 - rho, (rhoPooled - rho) / (1 - 1 / games))), 3);
 
-  // The same for every pair of signals, used to combine them (corrAt in forensics/score.js).
+  // The same for every pair of signals, used to combine them (corrAt in website/app/forensics/score.js).
   // Pairs with too few games to tell keep the single rho. Growth is never negative, because a
   // lower correlation would make honest players' combined numbers look more unusual.
   const IDS = ["loss", "top", "top3", "only", "clock"];
@@ -676,7 +676,7 @@ const cvPooled = cv.positions.pooled;
 const cvEngine = cv.positions.engine;
 const cvWeak = {};
 const cvSelective = Object.fromEntries(SELECTIVE.map((k) => [k, { games: {}, pooled: {} }]));
-// Checks the performance rating (forensics/score.js) on honest players' games: how often
+// Checks the performance rating (website/app/forensics/score.js) on honest players' games: how often
 // their real rating falls inside the range, and how far off the estimate is.
 const iprCheck = { games: 0, inside: 0, errors: [], widths: [], open: 0 };
 const iprPooled = { games: 0, inside: 0, errors: [], widths: [], open: 0 };
@@ -961,7 +961,7 @@ export const CALIBRATION = ${JSON.stringify({
     performanceRating: results.performanceRating,
   }, null, 2)};
 `;
-  fs.writeFileSync(path.join(ROOT, "forensics/calibration.js"), body);
+  fs.writeFileSync(path.join(ROOT, "website/app/forensics/calibration.js"), body);
   const { diagnostics, ...pub } = results;
   const strip = (o) => {
     if (!o || typeof o !== "object") return;
@@ -971,5 +971,5 @@ export const CALIBRATION = ${JSON.stringify({
   };
   strip(pub);
   fs.writeFileSync(path.join(ROOT, "tools/calibrate/results.json"), `${JSON.stringify({ ...pub, diagnostics }, null, 1)}\n`);
-  console.log("\nWrote forensics/calibration.js and tools/calibrate/results.json");
+  console.log("\nWrote website/app/forensics/calibration.js and tools/calibrate/results.json");
 }
