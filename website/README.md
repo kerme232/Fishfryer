@@ -1,7 +1,7 @@
 # fishfryer.org
 
-Static files for the FishFryer website: `index.html`, one page that walks through a sample game
-next to a board that follows the text. No build step, no external requests: fonts, chess pieces and scripts are
+Static files for the FishFryer website: `index.html`, one page with a title over green smoke,
+then a walk through a sample game next to a board that follows the text. No build step, no external requests: fonts, chess pieces and scripts are
 all in this folder.
 
 ## Deploy on Cloudflare Pages
@@ -27,4 +27,5 @@ Every push to the production branch then redeploys the site within a minute or t
   moves played by Stockfish with human-like sampling, then analysed and scored by FishFryer's own
   code, so every number in the demo is real FishFryer output for that game.
 - `pieces/`: the mpchess pieces by Maxime Chupin (GPL-3.0), the same set the app uses.
-- `fonts/`: Newsreader and Public Sans, latin subsets (SIL Open Font License 1.1, texts included).
+- `fonts/`: Public Sans, latin subset (SIL Open Font License 1.1, text included).
+- `noise.png`: the grain over the green smoke at the top of the page.

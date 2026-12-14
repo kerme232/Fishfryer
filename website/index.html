@@ -18,7 +18,6 @@
   <meta name="twitter:image" content="https://fishfryer.org/og.jpg">
   <link rel="canonical" href="https://fishfryer.org/">
   <link rel="icon" href="favicon.png" type="image/png">
-  <link rel="preload" href="fonts/Newsreader.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/PublicSans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
 </head>
@@ -29,28 +28,36 @@
     <div class="wrap">
       <a class="brand" href="/" aria-label="FishFryer home"><img src="logo.png" alt="" width="30" height="30"><span>FishFryer</span></a>
       <nav aria-label="Main">
-        <ul>
-          <li class="opt"><a href="#game">The sample game</a></li>
-          <li class="opt"><a href="#limits">What it won't do</a></li>
-          <li class="opt"><a href="#questions">Questions</a></li>
-          <li><a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub</a></li>
-        </ul>
+        <a href="#game">The sample game</a>
+        <a href="#limits">What it won't do</a>
+        <a href="#questions">Questions</a>
       </nav>
+      <a class="btn-top" href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub</a>
     </div>
   </header>
 
   <main id="main">
-    <div class="story wrap">
-      <div class="intro step" data-ply="52">
-        <h1>Smells like Stockfish? Fry&nbsp;it.</h1>
+    <section class="hero" aria-labelledby="hero-h">
+      <div class="sky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="hero-in wrap">
+        <p class="pill"><span class="dot"></span>Post-game fair-play statistics for chess.com</p>
+        <h1 id="hero-h">Smells like Stockfish?<br><em>Fry it.</em></h1>
         <p class="lede">Twenty careless moves and fifteen perfect ones can average out to an ordinary-looking game. FishFryer runs Stockfish on finished chess.com games, on your own computer, and finds the move where a player's play changed and stayed changed.</p>
         <div class="cta">
           <span class="btn glass">Coming Soon</span>
-          <a class="btn" href="https://github.com/kerme232/Fishfryer" rel="noopener">Inspect GitHub Source</a>
+          <a class="btn" href="https://github.com/kerme232/Fishfryer" rel="noopener">Inspect GitHub Source <span class="arr" aria-hidden="true">→</span></a>
         </div>
-        <p class="fine">Free and open source under GPL-3.0. Not affiliated with Chess.com.</p>
+        <p class="fine">Free and open source under GPL-3.0 · Not affiliated with Chess.com</p>
       </div>
+      <div class="ticker" aria-hidden="true">
+        <div class="track">
+          <span>Stockfish 19 on your computer</span><span>Finished games only</span><span>Locks during live games</span><span>No accounts</span><span>No analytics</span><span>No exports</span><span>Same numbers for your own games</span><span>Free and open source</span>
+          <span>Stockfish 19 on your computer</span><span>Finished games only</span><span>Locks during live games</span><span>No accounts</span><span>No analytics</span><span>No exports</span><span>Same numbers for your own games</span><span>Free and open source</span>
+        </div>
+      </div>
+    </section>
 
+    <div class="story wrap">
       <aside class="stage" id="demo" aria-label="Sample game, made-up players">
         <div class="stage-in">
           <div class="player"><span><b id="nameTop">opponent_b</b> <span class="rt" id="ratingTop">1462</span></span><span class="clk" id="clkTop">4:35.7</span></div>
@@ -73,9 +80,11 @@
       </aside>
 
       <div class="notes" id="game">
-        <h2>How FishFryer reads a game</h2>
-        <p>The game on the board is made up. Stockfish played both sides, with human-like mistakes for White until move 26 and at full strength after that, and FishFryer's own code scored it. White, subject_a, rated 1450, is the player being checked. Every number is compared with what typical players of the same rating do in the same time control.</p>
-        <p class="hint">The board follows these notes as you scroll. The arrow buttons, and the arrow keys, step through every move.</p>
+        <div class="step" data-ply="52">
+          <h2>How FishFryer reads a game</h2>
+          <p>The game on the board is made up. Stockfish played both sides, with human-like mistakes for White until move 26 and at full strength after that, and FishFryer's own code scored it. White, subject_a, rated 1450, is the player being checked. Every number is compared with what typical players of the same rating do in the same time control.</p>
+          <p class="hint">The board follows these notes as you scroll. The arrow buttons, and the arrow keys, step through every move.</p>
+        </div>
 
         <article class="note step" data-ply="24">
           <h3>Moves 1 to 12 <span>Not counted</span></h3>
@@ -174,7 +183,7 @@
   <footer class="foot">
     <div class="wrap">
       <p class="sig"><img src="logo.png" alt="" width="22" height="22"><span>FishFryer</span> · <a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">GPL-3.0</a> · <a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub</a></p>
-      <p class="credits">Not affiliated with or endorsed by Chess.com. Stockfish (GPL-3.0) by the Stockfish developers. Chess pieces: mpchess by Maxime Chupin (GPL-3.0). Fonts: Newsreader and Public Sans (SIL Open Font License).</p>
+      <p class="credits">Not affiliated with or endorsed by Chess.com. Stockfish (GPL-3.0) by the Stockfish developers. Chess pieces: mpchess by Maxime Chupin (GPL-3.0). Font: Public Sans (SIL Open Font License).</p>
     </div>
   </footer>
 
