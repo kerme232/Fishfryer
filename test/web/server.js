@@ -108,8 +108,9 @@ export async function startSite({ root = WEBSITE, functions = FUNCTIONS, env = {
       const chunks = [];
       for await (const c of req) chunks.push(c);
       let urlPath = new URL(req.url, base).pathname;
-      const send = (status, headers, data) => {
-        const h = Object.fromEntries(headersFor(headerBlocks, urlPath));
+      // Like Cloudflare Pages, _headers applies to files only, not to what functions answer.
+      const send = (status, headers, data, fromFunction = false) => {
+        const h = fromFunction ? {} : Object.fromEntries(headersFor(headerBlocks, urlPath));
         res.writeHead(status, { ...h, ...headers });
         res.end(req.method === "HEAD" ? undefined : data);
       };
@@ -119,7 +120,7 @@ export async function startSite({ root = WEBSITE, functions = FUNCTIONS, env = {
           const r = await runFunction(found, req, chunks.length ? Buffer.concat(chunks) : undefined, env, base);
           const headers = {};
           r.headers.forEach((v, k) => { headers[k] = k === "set-cookie" ? r.headers.getSetCookie() : v; });
-          return send(r.status, headers, Buffer.from(await r.arrayBuffer()));
+          return send(r.status, headers, Buffer.from(await r.arrayBuffer()), true);
         }
       }
       const rule = redirects.find((r) => r.from === urlPath);
