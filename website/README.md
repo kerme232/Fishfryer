@@ -1,13 +1,18 @@
 # fishfryer.org
 
-Static files for the FishFryer website: `index.html`, one page with a title over green smoke,
-then a walk through a sample game next to a board that follows the text, then a Method section
-with the engine settings, thresholds and calibration figures. No build step, no external
-requests: fonts, chess pieces and scripts are all in this folder.
+Static files for the FishFryer website. No build step, no external requests: fonts, chess
+pieces and scripts are all in this folder.
 
-The figures in the notes and under Method are typed into `index.html` by hand, from the source
-code (`engine/`, `forensics/`) and `docs/calibration.md` on the `main` branch, and the sample game's numbers
-from `demo-data.js`. If a threshold or the calibration changes, change the page too.
+- `index.html`: the home page. A title over green smoke, then a walk through a sample game next
+  to a board that follows the text, then Method, What it won't do and Questions.
+- `docs.html`: the docs, the whole method section by section, with a contents list.
+- `terms.html`: the Terms of Service.
+
+The figures on the home page and in the docs are typed in by hand, from the source code
+(`engine/`, `forensics/`, `api/`) and `docs/calibration.md` on the `main` branch, and the sample
+game's numbers from `demo-data.js`. If a threshold or the calibration changes, change the pages
+too. The docs describe the rules for setting a shift aside in words only, without their
+numbers.
 
 ## Deploy on Cloudflare Pages
 
@@ -22,7 +27,7 @@ Every push to the production branch then redeploys the site within a minute or t
 
 ## Files
 
-- `site.css`: the page's styles.
+- `site.css`: the styles for all three pages.
 - `demo.js`: the sample game. The board shows the position each note names as it scrolls past,
   and the script draws the chart and the full game score. No libraries. The board in `index.html`
   holds the first position as plain HTML, so it shows before the script runs.
@@ -32,6 +37,6 @@ Every push to the production branch then redeploys the site within a minute or t
   moves played by Stockfish with human-like sampling, then analysed and scored by FishFryer's own
   code, so every number in the demo is real FishFryer output for that game.
 - `pieces/`: the mpchess pieces by Maxime Chupin (GPL-3.0), the same set the app uses.
-- `fonts/`: Public Sans, latin subset (SIL Open Font License 1.1, text included). Formulas and
-  numbers use the visitor's own monospace font.
+- `fonts/`: Geist and Geist Mono by Vercel, variable weights (SIL Open Font License 1.1, text in
+  `OFL-Geist.txt`), from the `geist` npm package, version 1.10.0.
 - `noise.png`: the grain over the green smoke at the top of the page.
