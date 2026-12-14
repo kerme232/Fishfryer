@@ -50,7 +50,8 @@
 <h2 id="engine-and-search">Engine and search</h2>
 <p class="rule"><span>engine</span>Stockfish 19 · NNUE nn-1a298aa575a0 · 1 thread · 64 MB hash</p>
 <p class="rule"><span>search</span>depth 16, 18 or 20 · MultiPV 3</p>
-<p>Every position is searched to one of three depths (quick, standard or deep) with three lines, so FishFryer knows the best move, the next two, and how far apart they are. Scores are in centipawns (cp), hundredths of a pawn, from the point of view of the side to move, and capped at ±1000.</p>
+<p>Every position is searched to depth 16, 18 or 20, picked on the check page, with three lines, so FishFryer knows the best move, the next two, and how far apart they are. Scores are in centipawns (cp), hundredths of a pawn, from the point of view of the side to move, and capped at ±1000.</p>
+<p>Each check starts a fresh engine and goes from the first position to the last, as the calibration did, so checking a game again at the same depth gives the same numbers.</p>
 <p>A centipawn means more in a level position than in a won one, so differences between lines are measured in <strong>win chance</strong>, from 0 to 100:</p>
 <div class="eq" role="group" aria-label="Win chance formula"><p>W(cp) = 50 + 50 · (2 / (1 + e<sup>−0.00368208·cp</sup>) − 1)</p></div>
 <p>For each move played, FishFryer records:</p>
