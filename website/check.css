@@ -1,0 +1,204 @@
+/* The check page (check.html), on top of site.css and docs.css. The docs' top bar, then the page:
+   one column, or two once an account is linked, its games on the left and the game on the
+   right. As in the docs, parts are told apart by space and shade, not lines. Each player's
+   result reuses the home page's result panel (.case, .plot, .halves, .whole, .fryer). */
+
+body.ck { --faint: #8b8b92; --bad: #f19a92; }
+.ck [hidden] { display: none !important; } /* .btn and others set display, which would beat hidden */
+.ck .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ck :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+/* The top bar: the name is always there, the links on the right */
+.ck .dx-bar .dx-brand { display: flex; }
+.ck .dx-top { margin-left: auto; }
+.ck-menu { list-style: none; margin: 0; padding: 8px 0 0; }
+.ck-menu a { display: block; padding: 8px 0; font-size: 15px; line-height: 24px; color: var(--text); text-decoration: none; }
+.ck-menu a[aria-current="page"] { color: var(--green); }
+.ck-menu .ext { font-size: 11px; margin-left: 4px; color: var(--faint); }
+
+.ck-main { width: min(100% - 64px, 1240px); margin: 0 auto; padding: 48px 0 72px; }
+.ck-head h1 { margin: 0; font: 600 32px/40px var(--sans); letter-spacing: -0.02em; color: var(--text); }
+.ck-lede { max-width: 46em; margin: 12px 0 0; font-size: 16px; line-height: 1.6; color: var(--dim); }
+.ck-status { margin: 24px 0 0; padding: 12px 16px; border-radius: 8px; background: var(--soft); font-size: 14.5px; line-height: 1.6; color: var(--text); }
+.ck-status .btn { margin-left: 8px; vertical-align: middle; }
+.ck h2 { margin: 0; font: 600 20px/28px var(--sans); letter-spacing: -0.01em; color: var(--text); }
+
+.ck-card { margin-top: 32px; padding: 28px 28px 24px; border-radius: 12px; background: var(--side); }
+.ck-narrow { max-width: 640px; }
+.ck-card > p { margin: 10px 0 0; font-size: 15px; line-height: 1.65; color: var(--text); }
+
+/* Fields and buttons */
+.ck label, .ck-label { display: block; margin: 20px 0 6px; font: 500 13.5px/20px var(--sans); color: var(--dim); }
+.ck-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ck input[type="text"], .ck select {
+  height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--soft); color: var(--text); font: 15px var(--sans);
+}
+.ck input[type="text"] { flex: 1 1 220px; min-width: 0; }
+.ck input[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--bad); }
+.ck select {
+  padding-right: 38px; appearance: none; -webkit-appearance: none; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%2398989f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center;
+}
+.ck select:disabled { cursor: default; opacity: 0.6; }
+.ck button.btn { border: 0; cursor: pointer; }
+.ck button.btn:disabled { cursor: default; opacity: 0.6; }
+.btn.quiet { background: var(--soft); color: var(--text); box-shadow: none; }
+.btn.quiet:hover { background: #2a2b31; color: var(--text); }
+.btn.small { height: 32px; padding: 0 12px; font-size: 13.5px; }
+
+.ck-fine { margin: 8px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--dim); }
+.ck-msg { margin: 12px 0 0; font-size: 14.5px; line-height: 1.6; color: var(--dim); }
+.ck-msg:empty { display: none; }
+.ck-msg.bad { color: var(--bad); }
+
+/* Linking: three numbered steps, the code large enough to read off */
+.ck-steps { list-style: none; margin: 24px 0 0; padding: 0; counter-reset: step; }
+.ck-steps > li { position: relative; padding: 0 0 22px 44px; font-size: 15px; line-height: 1.6; color: var(--text); counter-increment: step; }
+.ck-steps > li::before {
+  content: counter(step); position: absolute; left: 0; top: -1px; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--soft); color: var(--green); font: 600 13px/28px var(--mono); text-align: center;
+}
+.ck-step-t { display: block; margin-bottom: 6px; font-weight: 600; }
+.ck-code-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ck-code { padding: 10px 16px; border-radius: 8px; background: var(--bg); font: 600 22px/1.2 var(--mono); letter-spacing: 0.06em; color: var(--text); user-select: all; }
+.ck-code-step .ck-fine { margin-top: 0; }
+
+/* Linked: the games on the left, the game on the right */
+.ck-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 40px; margin-top: 32px; align-items: start; }
+.ck-side { position: sticky; top: 88px; max-height: calc(100svh - 112px); overflow-y: auto; padding: 20px; border-radius: 12px; background: var(--side); }
+.ck-who { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.ck-who p { margin: 0; font-size: 14px; color: var(--dim); }
+.ck-who b { font-weight: 600; color: var(--text); }
+.ck-side h2 { font-size: 16px; line-height: 24px; }
+.ck-side .ck-label { margin-top: 12px; }
+.ck-side select { width: 100%; }
+.ck-side .ck-msg { font-size: 13.5px; }
+.ck-list { list-style: none; margin: 10px -8px 0; padding: 0; }
+.ck-list[aria-busy="true"] { opacity: 0.5; }
+.ck-g {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr); grid-template-areas: "res opp" "res sub"; column-gap: 12px;
+  width: 100%; padding: 8px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.ck-g:hover { background: var(--soft); }
+.ck-g[aria-current="true"] { background: #26272d; }
+.ck-g[aria-current="true"] .opp { color: var(--green); }
+.ck-g .res { grid-area: res; align-self: center; width: 28px; height: 28px; border-radius: 6px; background: var(--soft); color: var(--dim); font: 600 12px/28px var(--mono); text-align: center; }
+.ck-g .res.win { background: rgba(61, 214, 140, 0.12); color: var(--green); }
+.ck-g .res.loss { background: rgba(220, 60, 61, 0.14); color: var(--bad); }
+.ck-g .opp { grid-area: opp; overflow: hidden; font-size: 14.5px; line-height: 20px; white-space: nowrap; text-overflow: ellipsis; }
+.ck-g .vs { color: var(--faint); }
+.ck-g .rt { font: 13px var(--mono); color: var(--dim); }
+.ck-g .sub { grid-area: sub; font: 12.5px/18px var(--mono); color: var(--faint); }
+
+.ck-game { min-width: 0; }
+.ck-empty { padding: 56px 24px; border-radius: 12px; background: var(--side); text-align: center; }
+.ck-empty p { margin: 0 auto; max-width: 30em; font-size: 15px; color: var(--dim); }
+.ck-gh h2 { font-size: 24px; line-height: 32px; letter-spacing: -0.02em; outline: none; overflow-wrap: anywhere; }
+.ck-gh .rt { font: 500 15px var(--mono); color: var(--dim); }
+.ck-gh .vs { font-weight: 400; color: var(--faint); }
+.ck-meta, .ck-opening { margin: 6px 0 0; font-size: 14px; line-height: 1.6; color: var(--dim); }
+.ck-opening:empty { display: none; }
+
+/* Running the engine */
+.ck-run { margin-top: 20px; padding: 18px 20px; border-radius: 12px; background: var(--side); }
+.ck-run .ck-label { margin: 0 4px 0 0; }
+.ck-meter { height: 6px; margin-top: 16px; overflow: hidden; border-radius: 3px; background: var(--soft); }
+.ck-meter i { display: block; width: 0; height: 100%; background: var(--green-fill); transition: width 0.3s; }
+.ck-progress { margin: 10px 0 0; font-size: 14px; line-height: 1.6; color: var(--dim); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .ck-meter i { transition: none; } }
+
+/* Each player's result: the home page's panel, filled instead of outlined */
+.ck-result { display: grid; gap: 24px; margin-top: 24px; }
+.ck .case { background: var(--side); border: 0; }
+.ck .case-head { padding-bottom: 4px; border-bottom: 0; }
+.ck .case-head .ttl { margin-left: 8px; background: #6b5520; color: #fde7b0; }
+.ck .halves { padding-top: 0; border-top: 0; }
+.ck .whole { margin-top: 28px; padding-top: 0; border-top: 0; }
+.ck .whole-say { color: var(--text); }
+.ck .case.waiting .whole-say { margin-top: 14px; color: var(--dim); }
+.ck-z { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: var(--dim); }
+.plot.noclock { grid-template-rows: auto 112px auto; }
+.plot.noclock .sband { grid-row: 1 / 3; }
+.plot.noclock .tk { grid-row: 3; }
+.plot i.s.r[data-v]::after { left: auto; right: 100%; margin: 0 6px 0 0; }
+
+.tag.lvl-typical { background: var(--line); }
+.tag.lvl-unusual { background: #6b5520; color: #fde7b0; }
+.tag.lvl-very-unusual { background: #74302a; color: #ffd9d4; }
+.tag.lvl-none { background: var(--soft); color: var(--dim); }
+.tag.k-only { background: rgba(231, 102, 36, 0.18); color: var(--only-ink); }
+.tag.k-only.missed { background: var(--soft); color: var(--dim); }
+.tag.k-freeze { background: rgba(76, 156, 240, 0.18); color: var(--freeze-ink); }
+.tag.k-shift { background: rgba(61, 214, 140, 0.14); color: var(--green); }
+.tag.k-flat { background: rgba(251, 179, 21, 0.14); color: #fcd57a; }
+
+/* The statistics against what's typical: shaded rows, no lines */
+.ck-sig { width: 100%; margin-top: 24px; border-collapse: collapse; font-size: 14px; line-height: 20px; }
+.ck-sig th, .ck-sig td { padding: 8px 12px; border: 0; text-align: left; vertical-align: top; }
+.ck-sig thead th { font-size: 13px; font-weight: 500; color: var(--dim); }
+.ck-sig tbody tr:nth-child(2n + 1) { background: var(--soft); }
+.ck-sig tbody th { font-weight: 500; color: var(--text); }
+.ck-sig tbody tr.extra th { color: var(--dim); }
+.ck-sig td { font: 13.5px/20px var(--mono); color: var(--text); white-space: nowrap; }
+.ck-sig td.typ { color: var(--dim); }
+.ck-sig td.hi { color: var(--warn); }
+.ck-sig .vnote { display: block; font: 12px/18px var(--sans); color: var(--dim); white-space: normal; }
+
+.ck-kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0 0; }
+.ck-kv div { padding: 12px 14px; border-radius: 8px; background: var(--soft); }
+.ck-kv dt { font-size: 12.5px; line-height: 18px; color: var(--dim); }
+.ck-kv dd { margin: 6px 0 0; font: 600 16px/1.3 var(--mono); color: var(--text); }
+.ck .case > .ck-fine { margin-top: 16px; }
+
+.ck-notes { margin: 20px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.6; color: var(--text); }
+.ck-notes li + li { margin-top: 8px; }
+.ck-notes li::marker { color: var(--faint); }
+.ck-notes .pattern { margin-left: -18px; list-style: none; }
+.ck-notes .pattern .tag { margin-right: 4px; }
+
+/* Every move, folded away */
+.ck-moves { margin-top: 24px; border-radius: 12px; background: var(--side); }
+.ck-moves summary { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; list-style: none; cursor: pointer; font: 600 15px/24px var(--sans); color: var(--text); }
+.ck-moves summary::-webkit-details-marker { display: none; }
+.ck-moves summary::after { content: ""; width: 7px; height: 7px; margin-right: 4px; border: solid var(--dim); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform 0.15s; }
+.ck-moves[open] summary::after { transform: rotate(45deg) translate(-2px, -1px); }
+.ck-moves > .ck-fine { margin: 0 0 12px; padding: 0 20px; }
+.ck-scroll { overflow-x: auto; padding: 0 8px 12px; }
+.ck-moves table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 20px; }
+.ck-moves th, .ck-moves td { padding: 6px 12px; border: 0; text-align: left; white-space: nowrap; }
+.ck-moves th.num, .ck-moves td.num { text-align: right; font-family: var(--mono); }
+.ck-moves thead th { font-weight: 500; color: var(--dim); }
+.ck-moves tbody tr:nth-child(4n + 1), .ck-moves tbody tr:nth-child(4n + 2) { background: var(--soft); }
+.ck-moves tr.off td { color: var(--faint); }
+.ck-moves td.mv .n { font: 12.5px var(--mono); color: var(--faint); }
+.ck-moves td.mv .tag { margin-left: 8px; }
+.ck-moves td.r1 { color: var(--green); }
+.ck-moves td.why { color: var(--dim); }
+
+.ck-read { margin-top: 24px; }
+.ck-foot { max-width: 760px; margin-top: 72px; }
+
+/* Smaller screens: one column, the games above the game */
+@media (max-width: 1079px) {
+  .ck-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .ck-side { position: static; max-height: none; }
+  .ck-list { max-height: 380px; overflow-y: auto; }
+  .ck-game { scroll-margin-top: 80px; }
+}
+@media (max-width: 959px) {
+  .ck-main { width: min(100% - 40px, 1240px); padding-top: 32px; }
+}
+@media (max-width: 720px) {
+  .ck-kv { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .ck-head h1 { font-size: 28px; line-height: 36px; }
+  .ck-card { padding: 22px 18px 18px; }
+  .ck-run { padding: 16px; }
+  .ck-code { font-size: 19px; }
+  .ck-steps > li { padding-left: 38px; }
+  .ck-sig th, .ck-sig td { padding: 7px 8px; }
+  .ck-sig td { white-space: normal; }
+  .ck-gh h2 { font-size: 21px; line-height: 28px; }
+}
