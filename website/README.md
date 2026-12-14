@@ -5,8 +5,13 @@ pieces and scripts are all in this folder.
 
 - `index.html`: the home page. A title over green smoke, then a walk through a sample game next
   to a board that follows the text, then Method, What it won't do and Questions.
-- `docs.html`: the docs, the whole method section by section, with a contents list.
-- `terms.html`: the Terms of Service.
+- `docs/`: the docs, six short pages (Introduction, Engine analysis, Statistics, Patterns,
+  Limits and calibration, Reference) in a docs layout: the page list on the left, the page in
+  the middle, its headings on the right.
+- `terms.html`: the Terms of Service, in the same layout as the docs.
+
+The docs pages and `terms.html` repeat the same page list, top bar and footer. A change to any
+of those has to be made in all seven files.
 
 The figures on the home page and in the docs are typed in by hand, from the source code
 (`engine/`, `forensics/`, `api/`) and `docs/calibration.md` on the `main` branch, and the sample
@@ -27,7 +32,10 @@ Every push to the production branch then redeploys the site within a minute or t
 
 ## Files
 
-- `site.css`: the styles for all three pages.
+- `site.css`: the styles for every page.
+- `docs.css`: the docs layout and its charcoal colours, used by `docs/` and `terms.html` on top
+  of `site.css`.
+- `docs.js`: marks the heading in view under "On this page". Optional: the pages work without it.
 - `demo.js`: the sample game. The board shows the position each note names as it scrolls past,
   and the script draws the chart and the full game score. No libraries. The board in `index.html`
   holds the first position as plain HTML, so it shows before the script runs.

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Terms of Service · FishFryer</title>
   <meta name="description" content="The terms for using the FishFryer website and the rules that apply to using FishFryer on chess.com games.">
-  <meta name="theme-color" content="#0a0a0a">
-  <meta property="og:title" content="FishFryer Terms of Service">
-  <meta property="og:description" content="The terms for the FishFryer website and how FishFryer is meant to be used.">
+  <meta name="theme-color" content="#1b1b1f">
+  <meta property="og:title" content="Terms of Service · FishFryer">
+  <meta property="og:description" content="The terms for using the FishFryer website and the rules that apply to using FishFryer on chess.com games.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://fishfryer.org/terms">
   <meta property="og:image" content="https://fishfryer.org/og.jpg">
@@ -16,96 +16,53 @@
   <link rel="icon" href="favicon.png" type="image/png">
   <link rel="preload" href="fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="docs.css">
 </head>
-<body>
+<body class="dx">
   <a class="skip" href="#main">Skip to content</a>
-
-  <header class="top solid">
-    <div class="wrap">
-      <a class="brand" href="./" aria-label="FishFryer home"><img src="logo.png" alt="" width="30" height="30"><span>FishFryer</span></a>
-      <nav aria-label="Main">
-        <a href="./#game">The sample game</a>
-        <a href="./#method">Method</a>
-        <a href="./#limits">What it won't do</a>
-        <a href="./#questions">Questions</a>
-        <a href="docs.html">Docs</a>
-      </nav>
-      <a class="btn-top" href="https://github.com/kerme232/Fishfryer" rel="noopener"><svg class="gh" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
-    </div>
-  </header>
-
-  <div class="page wrap">
-    <nav class="toc" aria-label="Contents">
-      <p>Terms of Service</p>
-      <ul>
-        <li><a href="#scope">What these terms cover</a></li>
-        <li><a href="#who">Who runs FishFryer</a></li>
-        <li><a href="#license">The software license</a></li>
-        <li><a href="#purpose">What FishFryer is for</a></li>
-        <li><a href="#fair">Using FishFryer fairly</a></li>
-        <li><a href="#chesscom">chess.com data</a></li>
-        <li><a href="#data">Your data</a></li>
-        <li><a href="#warranty">No warranty</a></li>
-        <li><a href="#liability">Limitation of liability</a></li>
-        <li><a href="#names">Names and trademarks</a></li>
-        <li><a href="#changes">Changes</a></li>
-        <li><a href="#contact">Contact</a></li>
-      </ul>
-    </nav>
-
-    <details class="toc-m">
-      <summary>On this page</summary>
-      <nav aria-label="Contents, short list">
-        <p>Terms of Service</p>
-        <ul>
-          <li><a href="#scope">What these terms cover</a></li>
-          <li><a href="#who">Who runs FishFryer</a></li>
-          <li><a href="#license">The software license</a></li>
-          <li><a href="#purpose">What FishFryer is for</a></li>
-          <li><a href="#fair">Using FishFryer fairly</a></li>
-          <li><a href="#chesscom">chess.com data</a></li>
-          <li><a href="#data">Your data</a></li>
-          <li><a href="#warranty">No warranty</a></li>
-          <li><a href="#liability">Limitation of liability</a></li>
-          <li><a href="#names">Names and trademarks</a></li>
-          <li><a href="#changes">Changes</a></li>
-          <li><a href="#contact">Contact</a></li>
-        </ul>
-      </nav>
-    </details>
-
-    <main class="doc legal" id="main">
-      <div class="doc-head">
-        <p class="kicker">Last updated 14 December 2026</p>
-        <h1>Terms of Service</h1>
-        <p class="lede">These terms are written to be read. In short: FishFryer is free, comes with no warranty, works only on finished games, and its numbers are statistics, never proof. Never use them to accuse anyone in public.</p>
+  <div class="dx-shell">
+    <aside class="dx-side" aria-label="Docs">
+      <div class="dx-side-in">
+        <a class="dx-brand" href="docs/"><img src="logo.png" alt="" width="26" height="26"><span>FishFryer Docs</span></a>
+        <nav aria-label="Docs pages"><details class="dx-group" open><summary>Guide</summary><ul><li><a href="docs/">Introduction</a></li><li><a href="docs/analysis.html">Engine analysis</a></li><li><a href="docs/statistics.html">Statistics</a></li><li><a href="docs/patterns.html">Patterns</a></li><li><a href="docs/calibration.html">Limits and calibration</a></li><li><a href="docs/reference.html">Reference</a></li></ul></details><details class="dx-group" open><summary>Legal</summary><ul><li><a href="terms.html" aria-current="page">Terms of Service</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">License: GPL-3.0<span class="ext" aria-hidden="true">↗</span></a></li></ul></details><details class="dx-group" open><summary>Project</summary><ul><li><a href="./">Home page</a></li><li><a href="./#game">The sample game</a></li><li><a href="https://github.com/kerme232/Fishfryer" rel="noopener">Source code<span class="ext" aria-hidden="true">↗</span></a></li><li><a href="https://github.com/kerme232/Fishfryer/issues" rel="noopener">Report a problem<span class="ext" aria-hidden="true">↗</span></a></li></ul></details></nav>
       </div>
+    </aside>
+    <div class="dx-main">
+      <header class="dx-bar">
+        <a class="dx-brand" href="docs/"><img src="logo.png" alt="" width="26" height="26"><span>FishFryer Docs</span></a>
+        <details class="dx-menu"><summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Menu</summary><nav aria-label="Docs pages, menu"><details class="dx-group" open><summary>Guide</summary><ul><li><a href="docs/">Introduction</a></li><li><a href="docs/analysis.html">Engine analysis</a></li><li><a href="docs/statistics.html">Statistics</a></li><li><a href="docs/patterns.html">Patterns</a></li><li><a href="docs/calibration.html">Limits and calibration</a></li><li><a href="docs/reference.html">Reference</a></li></ul></details><details class="dx-group" open><summary>Legal</summary><ul><li><a href="terms.html" aria-current="page">Terms of Service</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">License: GPL-3.0<span class="ext" aria-hidden="true">↗</span></a></li></ul></details><details class="dx-group" open><summary>Project</summary><ul><li><a href="./">Home page</a></li><li><a href="./#game">The sample game</a></li><li><a href="https://github.com/kerme232/Fishfryer" rel="noopener">Source code<span class="ext" aria-hidden="true">↗</span></a></li><li><a href="https://github.com/kerme232/Fishfryer/issues" rel="noopener">Report a problem<span class="ext" aria-hidden="true">↗</span></a></li></ul></details></nav></details>
+        <nav class="dx-top" aria-label="Main">
+          <a href="./">Home</a>
+          <a href="docs/">Docs</a>
+          <a href="./#game">Sample game</a>
+          <a href="terms.html" aria-current="page">Terms</a>
+        </nav>
+        <span class="dx-sep" aria-hidden="true"></span>
+        <a class="dx-icon" href="https://github.com/kerme232/Fishfryer" rel="noopener" aria-label="FishFryer on GitHub"><svg class="gh" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
+      </header>
+      <div class="dx-body">
+        <main class="dx-doc" id="main">
+          <h1>Terms of Service</h1>
+<p class="updated">Last updated 14 December 2026</p>
 
-      <section id="scope" aria-labelledby="scope-h">
-        <h2 id="scope-h">1. What these terms cover</h2>
-        <p>These terms cover the website at fishfryer.org. By using the website you agree to them; if you don't, please don't use it.</p>
+<p>These terms are written to be read. In short: FishFryer is free, comes with no warranty, works only on finished games, and its numbers are statistics, never proof. <strong>Never use them to accuse anyone in public.</strong></p>
+
+<h2 id="what-these-terms-cover">1. What these terms cover</h2>
+<p>These terms cover the website at fishfryer.org. By using the website you agree to them; if you don't, please don't use it.</p>
         <p>They also explain how the FishFryer software is meant to be used, and the chess.com rules that already apply to anyone who uses it. Your rights to run, copy, change and share the software itself come from its license, described in section 3.</p>
-      </section>
 
-      <section id="who" aria-labelledby="who-h">
-        <h2 id="who-h">2. Who runs FishFryer</h2>
-        <p>FishFryer is an independent open-source project, developed in the open on <a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub</a>. "We" in these terms means the project's maintainers. FishFryer is not affiliated with, endorsed by or sponsored by Chess.com, LLC, or by the Stockfish project.</p>
-      </section>
+<h2 id="who-runs-fishfryer">2. Who runs FishFryer</h2>
+<p>FishFryer is an independent open-source project, developed in the open on <a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub</a>. "We" in these terms means the project's maintainers. FishFryer is not affiliated with, endorsed by or sponsored by Chess.com, LLC, or by the Stockfish project.</p>
 
-      <section id="license" aria-labelledby="license-h">
-        <h2 id="license-h">3. The software license</h2>
-        <p>FishFryer's source code is licensed under the <a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">GNU General Public License, version 3</a> (GPL-3.0). It includes Stockfish, also under GPL-3.0, and other open-source parts under their own licenses, which are named in the source code. Nothing in these terms takes away any right the GPL gives you. If these terms and the GPL ever conflict about the software, the GPL wins.</p>
-      </section>
+<h2 id="the-software-license">3. The software license</h2>
+<p>FishFryer's source code is licensed under the <a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">GNU General Public License, version 3</a> (GPL-3.0). It includes Stockfish, also under GPL-3.0, and other open-source parts under their own licenses, which are named in the source code. Nothing in these terms takes away any right the GPL gives you. If these terms and the GPL ever conflict about the software, the GPL wins.</p>
 
-      <section id="purpose" aria-labelledby="purpose-h">
-        <h2 id="purpose-h">4. What FishFryer is for</h2>
-        <p>FishFryer shows statistics about finished chess.com games: how a player's moves and move times compare with typical players of the same rating, and how rare the difference is. It is meant for looking back at games after they are over.</p>
+<h2 id="what-fishfryer-is-for">4. What FishFryer is for</h2>
+<p>FishFryer shows statistics about finished chess.com games: how a player's moves and move times compare with typical players of the same rating, and how rare the difference is. It is meant for looking back at games after they are over.</p>
         <p>Its results are statistics, never verdicts. A rare result can come from preparation, a good day, a simple position or plain chance, and some honest players will always get one. Only chess.com can decide whether someone broke its rules.</p>
-      </section>
 
-      <section id="fair" aria-labelledby="fair-h">
-        <h2 id="fair-h">5. Using FishFryer fairly</h2>
-        <p>chess.com's own rules apply to you whenever you play or look at games there. Under those rules, and as the purpose of this project, we ask that you:</p>
+<h2 id="using-fishfryer-fairly">5. Using FishFryer fairly</h2>
+<p>chess.com's own rules apply to you whenever you play or look at games there. Under those rules, and as the purpose of this project, we ask that you:</p>
         <ul>
           <li><strong>Use it only on finished games.</strong> Never use FishFryer, or a changed copy of it, for help during a game that you or anyone else is playing. FishFryer is built to stop while a live chess.com game is in progress.</li>
           <li><strong>Never accuse anyone in public.</strong> chess.com doesn't allow public cheating accusations. Don't post FishFryer's numbers as proof that someone cheated, and don't use them to harass, shame or threaten anyone. If you're worried about a player, use Report on their chess.com profile.</li>
@@ -113,61 +70,41 @@
           <li><strong>Follow chess.com's terms.</strong> That includes chess.com's Terms of Service, its Fair Play Policy and the rules for its public data. Don't use FishFryer to overload chess.com's servers or to collect data in ways those rules don't allow.</li>
         </ul>
         <p>You are responsible for how you use FishFryer and for anything you do based on its results.</p>
-      </section>
 
-      <section id="chesscom" aria-labelledby="chesscom-h">
-        <h2 id="chesscom-h">6. chess.com data</h2>
-        <p>FishFryer reads finished games and public profiles from chess.com's public Published-Data API. That data comes from chess.com and its members and stays subject to chess.com's terms. FishFryer analyses it on your computer and doesn't send it to us or to anyone else.</p>
+<h2 id="chess-com-data">6. chess.com data</h2>
+<p>FishFryer reads finished games and public profiles from chess.com's public Published-Data API. That data comes from chess.com and its members and stays subject to chess.com's terms. FishFryer analyses it on your computer and doesn't send it to us or to anyone else.</p>
         <p>We have no control over chess.com's API. If chess.com changes or limits it, parts of FishFryer may stop working.</p>
-      </section>
 
-      <section id="data" aria-labelledby="data-h">
-        <h2 id="data-h">7. Your data</h2>
-        <p>FishFryer has no accounts and no analytics, and we run no servers that receive your data. The website sets no cookies, has no forms and loads nothing from other sites. It is hosted by Cloudflare, which handles the technical data any website request involves, such as IP addresses, to deliver and protect the site.</p>
-      </section>
+<h2 id="your-data">7. Your data</h2>
+<p>FishFryer has no accounts and no analytics, and we run no servers that receive your data. The website sets no cookies, has no forms and loads nothing from other sites. It is hosted by Cloudflare, which handles the technical data any website request involves, such as IP addresses, to deliver and protect the site.</p>
 
-      <section id="warranty" aria-labelledby="warranty-h">
-        <h2 id="warranty-h">8. No warranty</h2>
-        <p>The website and the software are provided "as is", without warranty of any kind, express or implied, including any warranty of merchantability, fitness for a particular purpose or accuracy. We don't promise that FishFryer's results are correct, complete or suited to any decision. Engine analysis can be wrong, typical values are estimates, and every statistical test has false alarms. Sections 15 and 16 of the GPL-3.0 say the same for the software.</p>
-      </section>
+<h2 id="no-warranty">8. No warranty</h2>
+<p>The website and the software are provided "as is", without warranty of any kind, express or implied, including any warranty of merchantability, fitness for a particular purpose or accuracy. We don't promise that FishFryer's results are correct, complete or suited to any decision. Engine analysis can be wrong, typical values are estimates, and every statistical test has false alarms. Sections 15 and 16 of the GPL-3.0 say the same for the software.</p>
 
-      <section id="liability" aria-labelledby="liability-h">
-        <h2 id="liability-h">9. Limitation of liability</h2>
-        <p>To the fullest extent the law allows, the maintainers and contributors of FishFryer are not liable for any damages arising from the use of, or inability to use, the website or the software. That includes decisions made on the basis of its results, any action chess.com takes on any account, and any loss of data, reputation or opportunity. Some places don't allow these limits; where they don't, they apply as far as the law allows.</p>
-      </section>
+<h2 id="limitation-of-liability">9. Limitation of liability</h2>
+<p>To the fullest extent the law allows, the maintainers and contributors of FishFryer are not liable for any damages arising from the use of, or inability to use, the website or the software. That includes decisions made on the basis of its results, any action chess.com takes on any account, and any loss of data, reputation or opportunity. Some places don't allow these limits; where they don't, they apply as far as the law allows.</p>
 
-      <section id="names" aria-labelledby="names-h">
-        <h2 id="names-h">10. Names and trademarks</h2>
-        <p>Chess.com is a trademark of Chess.com, LLC. Stockfish is the name of the Stockfish project. These names appear on this site only to describe what FishFryer works with, and don't suggest any partnership or endorsement.</p>
-      </section>
+<h2 id="names-and-trademarks">10. Names and trademarks</h2>
+<p>Chess.com is a trademark of Chess.com, LLC. Stockfish is the name of the Stockfish project. These names appear on this site only to describe what FishFryer works with, and don't suggest any partnership or endorsement.</p>
 
-      <section id="changes" aria-labelledby="changes-h">
-        <h2 id="changes-h">11. Changes</h2>
-        <p>We may update these terms. The date at the top shows when they last changed, and every earlier version is in the project's history on GitHub. If you keep using the website after a change, the new terms apply.</p>
-      </section>
+<h2 id="changes">11. Changes</h2>
+<p>We may update these terms. The date at the top shows when they last changed, and every earlier version is in the project's history on GitHub. If you keep using the website after a change, the new terms apply.</p>
 
-      <section id="contact" aria-labelledby="contact-h">
-        <h2 id="contact-h">12. Contact</h2>
-        <p>Questions about these terms, or about FishFryer: <a href="https://github.com/kerme232/Fishfryer/issues" rel="noopener">open an issue on GitHub</a>.</p>
-      </section>
-    </main>
-  </div>
-
-  <footer class="foot">
-    <div class="wrap">
-      <div class="foot-grid">
-        <div class="foot-about">
-          <a class="brand" href="./" aria-label="FishFryer home"><img src="logo.png" alt="" width="26" height="26"><span>FishFryer</span></a>
-          <p>Post-game fair-play statistics for finished chess.com games. Free and open source.</p>
-        </div>
-        <nav class="foot-cols" aria-label="Footer">
-          <div><p>Site</p><ul><li><a href="./#game">The sample game</a></li><li><a href="./#method">Method</a></li><li><a href="./#limits">What it won't do</a></li><li><a href="./#questions">Questions</a></li></ul></div>
-          <div><p>Docs</p><ul><li><a href="docs.html">How FishFryer works</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/docs/calibration.md" rel="noopener">Calibration notes</a></li><li><a href="https://github.com/kerme232/Fishfryer" rel="noopener">Source code</a></li><li><a href="https://github.com/kerme232/Fishfryer/issues" rel="noopener">Report a problem</a></li></ul></div>
-          <div><p>Legal</p><ul><li><a href="terms.html">Terms of Service</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">License: GPL-3.0</a></li></ul></div>
-        </nav>
+<h2 id="contact">12. Contact</h2>
+<p>Questions about these terms, or about FishFryer: <a href="https://github.com/kerme232/Fishfryer/issues" rel="noopener">open an issue on GitHub</a>.</p>
+          <nav class="dx-pager" aria-label="Previous and next page"><a class="prev" href="docs/reference.html"><small>Previous page</small><b>Reference</b></a></nav>
+          <footer class="dx-foot">
+            <p>FishFryer is free and open source under the <a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">GPL-3.0</a>. Not affiliated with or endorsed by Chess.com.</p>
+            <p>Stockfish (GPL-3.0) by the Stockfish developers. Fonts: Geist and Geist Mono by Vercel (SIL Open Font License).</p>
+          </footer>
+        </main>
+        <aside class="dx-outline" aria-label="On this page">
+          <p>On this page</p>
+          <ul><li><a href="#what-these-terms-cover">1. What these terms cover</a></li><li><a href="#who-runs-fishfryer">2. Who runs FishFryer</a></li><li><a href="#the-software-license">3. The software license</a></li><li><a href="#what-fishfryer-is-for">4. What FishFryer is for</a></li><li><a href="#using-fishfryer-fairly">5. Using FishFryer fairly</a></li><li><a href="#chess-com-data">6. chess.com data</a></li><li><a href="#your-data">7. Your data</a></li><li><a href="#no-warranty">8. No warranty</a></li><li><a href="#limitation-of-liability">9. Limitation of liability</a></li><li><a href="#names-and-trademarks">10. Names and trademarks</a></li><li><a href="#changes">11. Changes</a></li><li><a href="#contact">12. Contact</a></li></ul>
+        </aside>
       </div>
-      <p class="credits">Not affiliated with or endorsed by Chess.com. Stockfish (GPL-3.0) by the Stockfish developers. Chess pieces: mpchess by Maxime Chupin (GPL-3.0). Fonts: Geist and Geist Mono by Vercel (SIL Open Font License).</p>
     </div>
-  </footer>
+  </div>
+  <script src="docs.js"></script>
 </body>
 </html>

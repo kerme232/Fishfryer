@@ -254,52 +254,6 @@ h2 { font-size: clamp(32px, 3.3vw, 48px); font-weight: 400; line-height: 1.08; l
 .foot a:hover { color: var(--text); }
 .foot .credits { margin: 24px 0 0; line-height: 1.6; }
 
-/* Docs and Terms: a header bar, contents on the left, the text on the right */
-.top.solid { position: relative; border-bottom: 1px solid var(--line); background: var(--bg); }
-.top nav a[aria-current="page"] { color: var(--green); }
-.page { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: clamp(40px, 6vw, 96px); padding: 64px 0 128px; align-items: start; }
-.toc { position: sticky; top: 24px; max-height: calc(100svh - 48px); overflow: auto; font-size: 14px; padding-bottom: 8px; }
-.toc p { margin: 24px 0 8px; font: 400 12px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); }
-.toc p:first-child { margin-top: 0; }
-.toc ul { list-style: none; margin: 0; padding: 0; }
-.toc a { display: block; padding: 5px 0 5px 14px; border-left: 1px solid var(--line2); color: var(--dim); text-decoration: none; line-height: 1.4; }
-.toc a:hover { color: var(--text); border-left-color: var(--green); }
-.toc-m { display: none; }
-.doc { max-width: 46em; min-width: 0; }
-.doc-head { padding-bottom: 40px; border-bottom: 1px solid var(--line); }
-.kicker { margin: 0 0 20px; font: 400 13px/1.4 var(--mono); color: var(--green); }
-.doc h1 { font-size: clamp(40px, 4.4vw, 60px); }
-.doc .lede { margin: 22px 0 0; font-size: 18.5px; line-height: 1.6; color: var(--body); }
-.callout { margin: 28px 0 0; padding: 16px 20px; border: 1px solid var(--line2); border-radius: 14px; background: var(--card); color: var(--dim); font-size: 15.5px; }
-.doc section { padding-top: 64px; scroll-margin-top: 8px; }
-.doc h2 { font-size: clamp(26px, 2.5vw, 34px); margin-bottom: 20px; }
-.doc h3 { font-size: 19px; font-weight: 500; letter-spacing: -0.01em; margin: 32px 0 10px; }
-.doc ul { margin: 0 0 1em; padding-left: 1.25em; }
-.doc li { margin: 8px 0; padding-left: 4px; }
-.doc li::marker { color: var(--faint); }
-.doc strong { font-weight: 500; color: var(--text); }
-.doc em { font-style: normal; color: var(--text); }
-.doc :not(pre) > code { font: 0.88em var(--mono); color: var(--text); background: var(--raise); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
-.doc .rule { margin: 0 0 12px; }
-.doc .rule + p:not(.rule) { margin-top: 20px; }
-.doc .spec { margin: 24px 0 28px; }
-.doc .spec div:first-child { padding-top: 18px; border-top: 1px solid var(--line); }
-.doc .spec div:last-child { border-bottom: 1px solid var(--line); }
-.doc .spec code { display: block; font-size: 14px; background: none; border: 0; padding: 0; border-radius: 0; }
-.doc .cmp { max-width: none; }
-.doc .cmp td { white-space: normal; }
-.doc .cmp td:empty::after { content: "–"; color: var(--faint); }
-.files th { font: 14px/1.4 var(--mono); }
-.files th a { color: var(--text); text-decoration: none; }
-.files th a:hover { color: var(--green); }
-.files td { font: 15px/1.5 var(--sans); color: var(--dim); }
-.gloss { display: grid; grid-template-columns: 180px minmax(0, 1fr); margin: 0; }
-.gloss dt, .gloss dd { padding: 14px 0; border-top: 1px solid var(--line); }
-.gloss dt { font-size: 15.5px; font-weight: 500; padding-right: 20px; }
-.gloss dd { margin: 0; color: var(--dim); font-size: 15.5px; }
-.legal section { padding-top: 48px; }
-.legal h2 { font-size: 24px; font-weight: 500; letter-spacing: -0.02em; }
-
 /* Narrower screens: one column, and the board stays at the top while the notes go by */
 @media (max-width: 960px) {
   .story { display: block; }
@@ -321,16 +275,6 @@ h2 { font-size: clamp(32px, 3.3vw, 48px); font-weight: 400; line-height: 1.08; l
   .readout .mv { white-space: nowrap; }
   .split { grid-template-columns: 1fr; }
   .band { padding: 72px 0 80px; }
-  .page { display: block; padding-top: 40px; }
-  .toc { display: none; }
-  .toc-m { display: block; margin-bottom: 40px; border: 1px solid var(--line2); border-radius: 14px; background: var(--card); }
-  .toc-m summary { cursor: pointer; padding: 14px 20px; font: 400 13px/1.4 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); }
-  .toc-m summary::marker { color: var(--green); }
-  .toc-m[open] summary { border-bottom: 1px solid var(--line); }
-  .toc-m nav { padding: 4px 20px 18px; font-size: 15px; }
-  .toc-m nav p { margin: 18px 0 6px; font: 400 12px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); }
-  .toc-m ul { list-style: none; margin: 0; padding: 0; }
-  .toc-m a { display: block; padding: 6px 0 6px 14px; border-left: 1px solid var(--line2); color: var(--dim); text-decoration: none; }
   .foot-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {
@@ -348,8 +292,5 @@ h2 { font-size: clamp(32px, 3.3vw, 48px); font-weight: 400; line-height: 1.08; l
   .cmp th, .cmp td { padding-right: 8px; }
   .cmp td { font-size: 13px; }
   .eq span { display: block; margin: 0 0 4px; }
-  .gloss { grid-template-columns: 1fr; }
-  .gloss dd { border-top: 0; padding-top: 0; }
   .foot-cols { grid-template-columns: repeat(2, auto); justify-content: start; gap: 32px 56px; }
-  .doc .lede { font-size: 17.5px; }
 }

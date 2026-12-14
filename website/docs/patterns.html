@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patterns · FishFryer docs</title>
+  <meta name="description" content="The shift test, when a shift is set aside, pause then shift, hard moves at a steady pace, turning points across games and long thinks.">
+  <meta name="theme-color" content="#1b1b1f">
+  <meta property="og:title" content="Patterns · FishFryer docs">
+  <meta property="og:description" content="The shift test, when a shift is set aside, pause then shift, hard moves at a steady pace, turning points across games and long thinks.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fishfryer.org/docs/patterns">
+  <meta property="og:image" content="https://fishfryer.org/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://fishfryer.org/docs/patterns">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="preload" href="../fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../docs.css">
+</head>
+<body class="dx">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="dx-shell">
+    <aside class="dx-side" aria-label="Docs">
+      <div class="dx-side-in">
+        <a class="dx-brand" href="./"><img src="../logo.png" alt="" width="26" height="26"><span>FishFryer Docs</span></a>
+        <nav aria-label="Docs pages"><details class="dx-group" open><summary>Guide</summary><ul><li><a href="./">Introduction</a></li><li><a href="analysis.html">Engine analysis</a></li><li><a href="statistics.html">Statistics</a></li><li><a href="patterns.html" aria-current="page">Patterns</a></li><li><a href="calibration.html">Limits and calibration</a></li><li><a href="reference.html">Reference</a></li></ul></details><details class="dx-group" open><summary>Legal</summary><ul><li><a href="../terms.html">Terms of Service</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">License: GPL-3.0<span class="ext" aria-hidden="true">↗</span></a></li></ul></details><details class="dx-group" open><summary>Project</summary><ul><li><a href="../">Home page</a></li><li><a href="../#game">The sample game</a></li><li><a href="https://github.com/kerme232/Fishfryer" rel="noopener">Source code<span class="ext" aria-hidden="true">↗</span></a></li><li><a href="https://github.com/kerme232/Fishfryer/issues" rel="noopener">Report a problem<span class="ext" aria-hidden="true">↗</span></a></li></ul></details></nav>
+      </div>
+    </aside>
+    <div class="dx-main">
+      <header class="dx-bar">
+        <a class="dx-brand" href="./"><img src="../logo.png" alt="" width="26" height="26"><span>FishFryer Docs</span></a>
+        <details class="dx-menu"><summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Menu</summary><nav aria-label="Docs pages, menu"><details class="dx-group" open><summary>Guide</summary><ul><li><a href="./">Introduction</a></li><li><a href="analysis.html">Engine analysis</a></li><li><a href="statistics.html">Statistics</a></li><li><a href="patterns.html" aria-current="page">Patterns</a></li><li><a href="calibration.html">Limits and calibration</a></li><li><a href="reference.html">Reference</a></li></ul></details><details class="dx-group" open><summary>Legal</summary><ul><li><a href="../terms.html">Terms of Service</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">License: GPL-3.0<span class="ext" aria-hidden="true">↗</span></a></li></ul></details><details class="dx-group" open><summary>Project</summary><ul><li><a href="../">Home page</a></li><li><a href="../#game">The sample game</a></li><li><a href="https://github.com/kerme232/Fishfryer" rel="noopener">Source code<span class="ext" aria-hidden="true">↗</span></a></li><li><a href="https://github.com/kerme232/Fishfryer/issues" rel="noopener">Report a problem<span class="ext" aria-hidden="true">↗</span></a></li></ul></details></nav></details>
+        <nav class="dx-top" aria-label="Main">
+          <a href="../">Home</a>
+          <a href="./" aria-current="page">Docs</a>
+          <a href="../#game">Sample game</a>
+          <a href="../terms.html">Terms</a>
+        </nav>
+        <span class="dx-sep" aria-hidden="true"></span>
+        <a class="dx-icon" href="https://github.com/kerme232/Fishfryer" rel="noopener" aria-label="FishFryer on GitHub"><svg class="gh" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
+      </header>
+      <div class="dx-body">
+        <main class="dx-doc" id="main">
+          <h1>Patterns</h1>
+
+<p>Patterns are reported on their own, next to the level, and never change it. Each one looks at something a single number for the whole game would average away.</p>
+
+<h2 id="the-shift-test">The shift test</h2>
+<p>Twenty careless moves and fifteen perfect ones can average out to an ordinary-looking game. The shift test looks for <strong>the move where a player's play changed and stayed changed</strong>. It runs a CUSUM change-point test on the centipawns lost on each telling move, x<sub>1</sub> to x<sub>n</sub>, each capped at 300 so one blunder doesn't decide it:</p>
+<div class="eq" role="group" aria-label="The change-point test, as formulas">
+  <p>C(k) = Σ<sub>i≤k</sub> (x<sub>i</sub> − x̄)</p>
+  <p>k* = argmax |C(k)| <span>at least 6 moves on each side</span></p>
+  <p>p = (1 + s) / (1 + 999) <span>s of 999 shuffles swung as far</span></p>
+</div>
+<p>The running total C(k) drifts away from zero and turns back where the level changes, so the change point k* is the move where it is furthest from zero. To rule out chance, the same moves are shuffled 999 times and the test is run on each shuffle. It's a permutation test, so it assumes nothing about how losses are spread. The shuffles are seeded from the game, so the same game always gets the same answer.</p>
+<table>
+  <caption>A shift is reported when all of these hold</caption>
+  <thead><tr><th scope="col">Check</th><th scope="col">Needs</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Chance</th><td class="num">p &lt; 0.01</td></tr>
+    <tr><th scope="row">Direction</th><td>The later stretch is the better one</td></tr>
+    <tr><th scope="row">Mean loss after</th><td class="num">≤ 15 cp</td></tr>
+    <tr><th scope="row">Telling moves after</th><td class="num">≥ 8</td></tr>
+    <tr><th scope="row">Reasons to set it aside</th><td>None</td></tr>
+  </tbody>
+</table>
+<p>The <a href="../#game">sample game</a> on the home page walks through one shift, move by move.</p>
+
+<h2 id="when-a-shift-is-set-aside">When a shift is set aside</h2>
+<p>FishFryer would rather say nothing than flag an honest player. A shift that passes the test is still set aside, and shown as set aside with the reason, when <strong>the first moves of the better stretch show a human at the board</strong>: a big unforced mistake, a missed mate in one, or a premove. It is also set aside when, early in the game and just before the stretch, the opponent gave away a lot of material, because good moves are easy against a player who has collapsed.</p>
+<p>Only that window is checked. A mistake elsewhere in the game never clears a shift or taints one.</p>
+
+<h2 id="pause-then-shift">Pause, then shift</h2>
+<p>A shift that starts right after a long think in a worse position. It is the same shift, reported with the pause that came before it.</p>
+
+<h2 id="hard-moves-at-a-steady-pace">Hard moves at a steady pace</h2>
+<p>People think longer when only one move works and it isn't obvious, and they miss many of those moves. Finding nearly all of them, at the same even pace as easy moves, is unusual. Moves in time trouble, premoves, the opening and forced moves are left out.</p>
+
+<h2 id="turning-points-across-games">Turning points across games</h2>
+<p>Over many games, finding far more <a href="analysis.html#turning-points">turning points</a> than is typical for the rating, over enough of them to mean something. One game says almost nothing here.</p>
+
+<h2 id="long-thinks">Long thinks</h2>
+<p class="rule"><span>freeze if</span>t ≥ max(45 s, 4 × median t)</p>
+<p>The median is over the player's moves after the opening. Long thinks are normal, so <strong>a freeze adds nothing to any score</strong>. It marks a place to look on the move list.</p>
+
+          <nav class="dx-pager" aria-label="Previous and next page"><a class="prev" href="statistics.html"><small>Previous page</small><b>Statistics</b></a><a class="next" href="calibration.html"><small>Next page</small><b>Limits and calibration</b></a></nav>
+          <footer class="dx-foot">
+            <p>FishFryer is free and open source under the <a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">GPL-3.0</a>. Not affiliated with or endorsed by Chess.com.</p>
+            <p>Stockfish (GPL-3.0) by the Stockfish developers. Fonts: Geist and Geist Mono by Vercel (SIL Open Font License).</p>
+          </footer>
+        </main>
+        <aside class="dx-outline" aria-label="On this page">
+          <p>On this page</p>
+          <ul><li><a href="#the-shift-test">The shift test</a></li><li><a href="#when-a-shift-is-set-aside">When a shift is set aside</a></li><li><a href="#pause-then-shift">Pause, then shift</a></li><li><a href="#hard-moves-at-a-steady-pace">Hard moves at a steady pace</a></li><li><a href="#turning-points-across-games">Turning points across games</a></li><li><a href="#long-thinks">Long thinks</a></li></ul>
+        </aside>
+      </div>
+    </div>
+  </div>
+  <script src="../docs.js"></script>
+</body>
+</html>

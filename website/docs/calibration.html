@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Limits and calibration · FishFryer docs</title>
+  <meta name="description" content="Who FishFryer doesn&#x27;t judge, the honest players&#x27; games every threshold was measured on, and how often honest players get an unusual result.">
+  <meta name="theme-color" content="#1b1b1f">
+  <meta property="og:title" content="Limits and calibration · FishFryer docs">
+  <meta property="og:description" content="Who FishFryer doesn&#x27;t judge, the honest players&#x27; games every threshold was measured on, and how often honest players get an unusual result.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fishfryer.org/docs/calibration">
+  <meta property="og:image" content="https://fishfryer.org/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://fishfryer.org/docs/calibration">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="preload" href="../fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../docs.css">
+</head>
+<body class="dx">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="dx-shell">
+    <aside class="dx-side" aria-label="Docs">
+      <div class="dx-side-in">
+        <a class="dx-brand" href="./"><img src="../logo.png" alt="" width="26" height="26"><span>FishFryer Docs</span></a>
+        <nav aria-label="Docs pages"><details class="dx-group" open><summary>Guide</summary><ul><li><a href="./">Introduction</a></li><li><a href="analysis.html">Engine analysis</a></li><li><a href="statistics.html">Statistics</a></li><li><a href="patterns.html">Patterns</a></li><li><a href="calibration.html" aria-current="page">Limits and calibration</a></li><li><a href="reference.html">Reference</a></li></ul></details><details class="dx-group" open><summary>Legal</summary><ul><li><a href="../terms.html">Terms of Service</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">License: GPL-3.0<span class="ext" aria-hidden="true">↗</span></a></li></ul></details><details class="dx-group" open><summary>Project</summary><ul><li><a href="../">Home page</a></li><li><a href="../#game">The sample game</a></li><li><a href="https://github.com/kerme232/Fishfryer" rel="noopener">Source code<span class="ext" aria-hidden="true">↗</span></a></li><li><a href="https://github.com/kerme232/Fishfryer/issues" rel="noopener">Report a problem<span class="ext" aria-hidden="true">↗</span></a></li></ul></details></nav>
+      </div>
+    </aside>
+    <div class="dx-main">
+      <header class="dx-bar">
+        <a class="dx-brand" href="./"><img src="../logo.png" alt="" width="26" height="26"><span>FishFryer Docs</span></a>
+        <details class="dx-menu"><summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Menu</summary><nav aria-label="Docs pages, menu"><details class="dx-group" open><summary>Guide</summary><ul><li><a href="./">Introduction</a></li><li><a href="analysis.html">Engine analysis</a></li><li><a href="statistics.html">Statistics</a></li><li><a href="patterns.html">Patterns</a></li><li><a href="calibration.html" aria-current="page">Limits and calibration</a></li><li><a href="reference.html">Reference</a></li></ul></details><details class="dx-group" open><summary>Legal</summary><ul><li><a href="../terms.html">Terms of Service</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">License: GPL-3.0<span class="ext" aria-hidden="true">↗</span></a></li></ul></details><details class="dx-group" open><summary>Project</summary><ul><li><a href="../">Home page</a></li><li><a href="../#game">The sample game</a></li><li><a href="https://github.com/kerme232/Fishfryer" rel="noopener">Source code<span class="ext" aria-hidden="true">↗</span></a></li><li><a href="https://github.com/kerme232/Fishfryer/issues" rel="noopener">Report a problem<span class="ext" aria-hidden="true">↗</span></a></li></ul></details></nav></details>
+        <nav class="dx-top" aria-label="Main">
+          <a href="../">Home</a>
+          <a href="./" aria-current="page">Docs</a>
+          <a href="../#game">Sample game</a>
+          <a href="../terms.html">Terms</a>
+        </nav>
+        <span class="dx-sep" aria-hidden="true"></span>
+        <a class="dx-icon" href="https://github.com/kerme232/Fishfryer" rel="noopener" aria-label="FishFryer on GitHub"><svg class="gh" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
+      </header>
+      <div class="dx-body">
+        <main class="dx-doc" id="main">
+          <h1>Limits and calibration</h1>
+
+<p>Some players aren't judged at all, and every typical value FishFryer uses was measured on games of honest players. This page says who is left out, how the measuring was done, and how often honest players get an unusual result anyway.</p>
+
+<h2 id="who-isnt-judged">Who isn't judged</h2>
+<ul>
+  <li><strong>Players rated 2100 or more.</strong> Strong players often play engine-like chess, and the typical values up there rest on very few games.</li>
+  <li><strong>Titled players</strong>, for the same reason.</li>
+  <li><strong>Players with no rating</strong> in the game, since there is nothing to compare with.</li>
+  <li><strong>Anyone with fewer than 8 telling moves</strong> in the game.</li>
+</ul>
+<p>None of these get a level, signals or patterns. The result says which reason applies.</p>
+
+<h2 id="the-calibration-games">The calibration games</h2>
+<p>The typical values, the spreads, the correlations and the per-move models were all measured on real games from chess.com's public API.</p>
+<table>
+  <tbody>
+    <tr><th scope="row">Player-games</th><td class="num">1,207</td></tr>
+    <tr><th scope="row">Telling moves</th><td class="num">23,372</td></tr>
+    <tr><th scope="row">Players with several games</th><td class="num">320</td></tr>
+    <tr><th scope="row">Analysis</th><td class="num">depth 16, 3 lines</td></tr>
+  </tbody>
+</table>
+<p>For each time class (bullet, blitz, rapid and daily) and each 200-point rating band from 200 to 2199, eight players were picked who had at least four rated games of that time class in their last two months, and their four latest games were kept. The search started from random players in the public lists of ten countries and from opponents found in those games. Every game counts twice, once for each player.</p>
+<p>Accounts chess.com has closed, for any reason, and titled players were left out. Some players who use an engine and haven't been caught are surely still in the sample, which makes the false-alarm rates below a little too high, if anything.</p>
+
+<h2 id="false-alarms">False alarms</h2>
+<table>
+  <caption>How often honest players reach each level</caption>
+  <thead><tr><th scope="col">Level</th><th scope="col">Games</th><th scope="col">About</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Unusual or more</th><td class="num">1.46%</td><td class="num">1 in 68</td></tr>
+    <tr><th scope="row">Very unusual</th><td class="num">0.09%</td><td class="num">1 in 1,110</td></tr>
+  </tbody>
+</table>
+<p>Measured on one game each from honest players, every game judged by a model fitted on other players' games (five-fold cross-validation, 1,164 games). <strong>No tool has zero false alarms.</strong> Among thousands of honest players, a few games will always look unusual by chance.</p>
+<p>The full notes, with the scripts to repeat every step, are in <a href="https://github.com/kerme232/Fishfryer/blob/main/docs/calibration.md" rel="noopener">docs/calibration.md</a>.</p>
+
+          <nav class="dx-pager" aria-label="Previous and next page"><a class="prev" href="patterns.html"><small>Previous page</small><b>Patterns</b></a><a class="next" href="reference.html"><small>Next page</small><b>Reference</b></a></nav>
+          <footer class="dx-foot">
+            <p>FishFryer is free and open source under the <a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">GPL-3.0</a>. Not affiliated with or endorsed by Chess.com.</p>
+            <p>Stockfish (GPL-3.0) by the Stockfish developers. Fonts: Geist and Geist Mono by Vercel (SIL Open Font License).</p>
+          </footer>
+        </main>
+        <aside class="dx-outline" aria-label="On this page">
+          <p>On this page</p>
+          <ul><li><a href="#who-isnt-judged">Who isn't judged</a></li><li><a href="#the-calibration-games">The calibration games</a></li><li><a href="#false-alarms">False alarms</a></li></ul>
+        </aside>
+      </div>
+    </div>
+  </div>
+  <script src="../docs.js"></script>
+</body>
+</html>

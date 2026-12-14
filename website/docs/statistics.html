@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Statistics · FishFryer docs</title>
+  <meta name="description" content="The five signals, the per-move model, the combined score and levels, several games and the performance range.">
+  <meta name="theme-color" content="#1b1b1f">
+  <meta property="og:title" content="Statistics · FishFryer docs">
+  <meta property="og:description" content="The five signals, the per-move model, the combined score and levels, several games and the performance range.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fishfryer.org/docs/statistics">
+  <meta property="og:image" content="https://fishfryer.org/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://fishfryer.org/docs/statistics">
+  <link rel="icon" href="../favicon.png" type="image/png">
+  <link rel="preload" href="../fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../docs.css">
+</head>
+<body class="dx">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="dx-shell">
+    <aside class="dx-side" aria-label="Docs">
+      <div class="dx-side-in">
+        <a class="dx-brand" href="./"><img src="../logo.png" alt="" width="26" height="26"><span>FishFryer Docs</span></a>
+        <nav aria-label="Docs pages"><details class="dx-group" open><summary>Guide</summary><ul><li><a href="./">Introduction</a></li><li><a href="analysis.html">Engine analysis</a></li><li><a href="statistics.html" aria-current="page">Statistics</a></li><li><a href="patterns.html">Patterns</a></li><li><a href="calibration.html">Limits and calibration</a></li><li><a href="reference.html">Reference</a></li></ul></details><details class="dx-group" open><summary>Legal</summary><ul><li><a href="../terms.html">Terms of Service</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">License: GPL-3.0<span class="ext" aria-hidden="true">↗</span></a></li></ul></details><details class="dx-group" open><summary>Project</summary><ul><li><a href="../">Home page</a></li><li><a href="../#game">The sample game</a></li><li><a href="https://github.com/kerme232/Fishfryer" rel="noopener">Source code<span class="ext" aria-hidden="true">↗</span></a></li><li><a href="https://github.com/kerme232/Fishfryer/issues" rel="noopener">Report a problem<span class="ext" aria-hidden="true">↗</span></a></li></ul></details></nav>
+      </div>
+    </aside>
+    <div class="dx-main">
+      <header class="dx-bar">
+        <a class="dx-brand" href="./"><img src="../logo.png" alt="" width="26" height="26"><span>FishFryer Docs</span></a>
+        <details class="dx-menu"><summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Menu</summary><nav aria-label="Docs pages, menu"><details class="dx-group" open><summary>Guide</summary><ul><li><a href="./">Introduction</a></li><li><a href="analysis.html">Engine analysis</a></li><li><a href="statistics.html" aria-current="page">Statistics</a></li><li><a href="patterns.html">Patterns</a></li><li><a href="calibration.html">Limits and calibration</a></li><li><a href="reference.html">Reference</a></li></ul></details><details class="dx-group" open><summary>Legal</summary><ul><li><a href="../terms.html">Terms of Service</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">License: GPL-3.0<span class="ext" aria-hidden="true">↗</span></a></li></ul></details><details class="dx-group" open><summary>Project</summary><ul><li><a href="../">Home page</a></li><li><a href="../#game">The sample game</a></li><li><a href="https://github.com/kerme232/Fishfryer" rel="noopener">Source code<span class="ext" aria-hidden="true">↗</span></a></li><li><a href="https://github.com/kerme232/Fishfryer/issues" rel="noopener">Report a problem<span class="ext" aria-hidden="true">↗</span></a></li></ul></details></nav></details>
+        <nav class="dx-top" aria-label="Main">
+          <a href="../">Home</a>
+          <a href="./" aria-current="page">Docs</a>
+          <a href="../#game">Sample game</a>
+          <a href="../terms.html">Terms</a>
+        </nav>
+        <span class="dx-sep" aria-hidden="true"></span>
+        <a class="dx-icon" href="https://github.com/kerme232/Fishfryer" rel="noopener" aria-label="FishFryer on GitHub"><svg class="gh" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
+      </header>
+      <div class="dx-body">
+        <main class="dx-doc" id="main">
+          <h1>Statistics</h1>
+
+<p>Each player's telling moves become five numbers. Each one is compared with what typical players of the same rating would do on those same moves, and the five are then combined into one score and a level.</p>
+
+<h2 id="the-five-signals">The five signals</h2>
+<p>Each signal becomes a z-score: how many standard deviations more engine-like than typical the player's number is. Positive means more engine-like.</p>
+<dl class="dx-terms">
+  <dt>Mean loss</dt><dd><code>Σ loss / n</code><br>Centipawns lost per telling move.</dd>
+  <dt>First choice</dt><dd><code>moves with rank 1 / n</code><br>How often the engine's first choice was played.</dd>
+  <dt>Top three</dt><dd><code>moves with rank ≤ 3 / n</code><br>How often one of the engine's three lines was played. This still picks up a weaker engine, or a player who picks the engine's second choice.</dd>
+  <dt>Only moves found</dt><dd><code>only moves found / only moves faced</code><br>Over the only moves that weren't obvious.</dd>
+  <dt>Move-time variety</dt><dd><code>clock entropy = log₂(σ · √(2πe)) bits, σ = SD of ln(t + 0.1)</code><br>How varied the move times are. People mix quick replies with long thinks; moves relayed from an engine tend to come at an even pace. Measured on moves after the opening made with time in hand, in live games only, and only with at least 10 such moves.</dd>
+</dl>
+<p>The spread allowed around each typical value was measured, and it covers three things: chance from move to move, good and bad days, and how strong a player really is next to their rating (a new account, a fast improver, someone better at slow games). The last one doesn't shrink with more games, so <strong>no number of games can make a strong but honest player look like an engine</strong>.</p>
+
+<h2 id="the-per-move-model">The per-move model</h2>
+<p>One typical value per rating treats every move alike. A game full of recaptures and obvious replies gives anyone a high first-choice share, and a sharp game gives anyone a low one. So <strong>each telling move gets its own expectations</strong>, from the player's rating and the position:</p>
+<ul>
+  <li>how far the best move is ahead of the second and the third, in win chance;</li>
+  <li>how many legal moves there are, and whether the move is obvious;</li>
+  <li>whether the best move takes a piece, and how decided the game is;</li>
+  <li>the time left on the clock, and how far into the game it is;</li>
+  <li>whether the position is a turning point.</li>
+</ul>
+<p>Three models use these features, each fitted per time class (bullet, blitz, rapid, daily) on games of honest players: a logistic model for the chance of playing the engine's first choice, a second logistic model for the chance of playing one of its first three, and a log-linear model for the centipawns a typical player loses on the move.</p>
+<p>Summed over a game, the chances give the expected number of first choices, and chance alone spreads that number by Σ p(1 − p). A hard move found counts for a lot, and an obvious one for little.</p>
+
+<h2 id="combined-score-and-levels">Combined score and levels</h2>
+<p>The signals go together: a player who loses little also plays the first choice more often. So they are combined allowing for how closely they are correlated, and several moderate ones don't add up to more than they're worth:</p>
+<div class="eq" role="group" aria-label="Combined score formula">
+  <p>z = Σ<sub>i</sub> z<sub>i</sub> / √(Σ<sub>i</sub> Σ<sub>j</sub> ρ<sub>ij</sub>)</p>
+  <p>rarity = 1 / P(Z ≥ z) <span>"about 1 in N" ordinary players</span></p>
+</div>
+<p>ρ<sub>ij</sub> is the correlation between signals i and j, measured on honest players' games.</p>
+<table>
+  <thead><tr><th scope="col">Level</th><th scope="col">Combined z</th><th scope="col">Rarity at the lower edge</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Typical for this rating</th><td class="num">below 2</td><td class="num">–</td></tr>
+    <tr><th scope="row">Unusual for this rating</th><td class="num">2 to 3</td><td class="num">about 1 in 44</td></tr>
+    <tr><th scope="row">Very unusual for this rating</th><td class="num">3 or more</td><td class="num">about 1 in 741</td></tr>
+  </tbody>
+</table>
+<p>The rarity comes from the normal curve. How often honest players actually reach each level was measured too, and is a little lower: see <a href="calibration.html#false-alarms">False alarms</a>.</p>
+
+<h2 id="several-games">Several games</h2>
+<p>A player can be scored over several games at once. The counts are pooled, so a hundred telling moves weigh more than ten. Games without a level (too few telling moves, no rating) are left out of the score. If any game puts the player among those who <a href="calibration.html#who-isnt-judged">aren't judged</a>, the whole set isn't judged.</p>
+<p>Over several games the signals are treated as more closely correlated than in one, because the same player's true strength runs through all of them. That keeps a strong honest player from climbing the levels just by adding games.</p>
+
+<h2 id="performance-range">Performance range</h2>
+<p>The performance range is <strong>the rating at which these moves would be exactly typical</strong>, judged on the moves alone (mean loss, first-choice and top-three shares, only moves found, each against these exact positions), and the range of ratings around it where they would still be ordinary variation, a z-score from −2 to 2. It runs from 200 to 2400 in steps of 10, and anything past 2400, above the ratings the calibration measured, shows as 2400+.</p>
+<p>From one game the range is wide: in the calibration its median width was 1,987 points, and the player's own rating was inside it 92.5% of the time. It narrows as more of a player's games are pooled.</p>
+
+          <nav class="dx-pager" aria-label="Previous and next page"><a class="prev" href="analysis.html"><small>Previous page</small><b>Engine analysis</b></a><a class="next" href="patterns.html"><small>Next page</small><b>Patterns</b></a></nav>
+          <footer class="dx-foot">
+            <p>FishFryer is free and open source under the <a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">GPL-3.0</a>. Not affiliated with or endorsed by Chess.com.</p>
+            <p>Stockfish (GPL-3.0) by the Stockfish developers. Fonts: Geist and Geist Mono by Vercel (SIL Open Font License).</p>
+          </footer>
+        </main>
+        <aside class="dx-outline" aria-label="On this page">
+          <p>On this page</p>
+          <ul><li><a href="#the-five-signals">The five signals</a></li><li><a href="#the-per-move-model">The per-move model</a></li><li><a href="#combined-score-and-levels">Combined score and levels</a></li><li><a href="#several-games">Several games</a></li><li><a href="#performance-range">Performance range</a></li></ul>
+        </aside>
+      </div>
+    </div>
+  </div>
+  <script src="../docs.js"></script>
+</body>
+</html>
