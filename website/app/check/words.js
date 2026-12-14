@@ -1,9 +1,9 @@
 // Words and numbers for the check page: clocks, dates, levels, the rows of statistics, patterns
-// and notes. They follow the earlier version's pages, with one rule on top: the page says what
-// happened in the game, never the exact limits behind setting a shift aside, a turning point, a
-// long think or flat timing. The docs describe those in words only.
+// and notes. The page says what happened in the game, never the exact limits behind setting a
+// shift aside, a turning point, a long think or flat timing. The docs describe those in words
+// only.
 
-import { LEVELS, MIN_MOVES, STRONG_RATING, rarity } from "../forensics/score.js";
+import { LEVELS, MIN_MOVES, STRONG_RATING, IPR_MIN, IPR_MAX, rarity } from "../forensics/score.js";
 import { CALIBRATION } from "../forensics/calibration.js";
 
 export function el(tag, props = {}, ...children) {
@@ -121,6 +121,18 @@ export const bitsText = (b) => (b === null || b === undefined || !Number.isFinit
 export const EVEN_BITS = 0.5;
 export const bitsWords = (b) => (b !== null && b !== undefined && Number.isFinite(b) && b < EVEN_BITS ? "very even move times" : "");
 export const BITS_TITLE = `Move-time variety is a logarithm, so it can go below zero: the more alike the move times, the lower it goes. Below ${EVEN_BITS} bits the move times were very even.`;
+
+// The performance range (score.js, performanceRating) as words: value "1450", "2400+" or "<200",
+// range "1180–1720". narrow: the range is under IPR_SHOW_WIDTH points wide, so the middle value
+// means something. From one game it rarely is.
+export const IPR_SHOW_WIDTH = 1000;
+export function iprText(ipr) {
+  if (!ipr) return { value: "–", range: "", narrow: false };
+  const value = ipr.above ? `${IPR_MAX}+` : ipr.below ? `<${IPR_MIN}` : String(ipr.rating);
+  const range = `${ipr.lowOpen ? `<${IPR_MIN}` : ipr.low}–${ipr.highOpen ? `${IPR_MAX}+` : ipr.high}`;
+  const narrow = !ipr.lowOpen && !ipr.highOpen && ipr.high - ipr.low <= IPR_SHOW_WIDTH;
+  return { value, range, narrow };
+}
 
 // ---- levels ----------------------------------------------------------------------------
 
