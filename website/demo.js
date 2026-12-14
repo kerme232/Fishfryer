@@ -134,19 +134,19 @@
     }
     svg("text", { x: 0, y: 13 }, chart).textContent = "Centipawns lost";
     svg("text", { x: 0, y: T_T - 10 }, chart).textContent = "Seconds spent";
-    for (const y of [CPL_B, T_B]) svg("line", { x1: 0, x2: w, y1: y + 0.5, y2: y + 0.5, stroke: "rgba(214,232,222,0.16)" }, chart);
+    for (const y of [CPL_B, T_B]) svg("line", { x1: 0, x2: w, y1: y + 0.5, y2: y + 0.5, stroke: "rgba(255,255,255,0.14)" }, chart);
     whites.forEach(({ p }, k) => {
       const x = xMid(k) - barW / 2;
       const off = !p.telling;
       if (p.loss !== null && p.loss > 0) {
         const h = Math.max(2, (Math.min(300, p.loss) / 300) * (CPL_B - CPL_T));
-        svg("rect", { x, y: CPL_B - h, width: barW, height: h, rx: 1, fill: off ? "#3a4741" : "#c8d0ca" }, chart);
+        svg("rect", { x, y: CPL_B - h, width: barW, height: h, rx: 1, fill: off ? "#3a3a3a" : "#d4d4d4" }, chart);
         if (p.marks.includes("only")) svg("circle", { cx: xMid(k), cy: CPL_B - h - 7, r: 3.5, fill: "#e76624" }, chart);
       } else if (p.marks.includes("only")) svg("circle", { cx: xMid(k), cy: CPL_B - 7, r: 3.5, fill: "#e76624" }, chart);
       if (p.spent !== null) {
         const h = Math.max(2, (Math.log10(1 + p.spent) / tMax) * (T_B - T_T));
         const fz = p.marks.includes("freeze");
-        svg("rect", { x, y: T_B - h, width: barW, height: h, rx: 1, fill: fz ? "#4c9cf0" : off ? "#3a4741" : "#8d9992" }, chart);
+        svg("rect", { x, y: T_B - h, width: barW, height: h, rx: 1, fill: fz ? "#4c9cf0" : off ? "#3a3a3a" : "#8a8a8a" }, chart);
         if (fz) svg("text", { x: xMid(k) + barW / 2 + 5, y: T_B - h + 10, style: "fill:#9cc8f7" }, chart).textContent = `${secs(p.spent)} s`;
       }
     });
@@ -154,7 +154,7 @@
       if (n > whites.length) continue;
       svg("text", { x: xMid(n - 1), y: H - 4, "text-anchor": n === 1 ? "start" : "middle" }, chart).textContent = n === 1 ? "Move 1" : n;
     }
-    cursor = svg("line", { y1: CPL_T - 8, y2: T_B + 2, stroke: "#eef2ed", "stroke-width": 1.5, opacity: 0.9 }, chart);
+    cursor = svg("line", { y1: CPL_T - 8, y2: T_B + 2, stroke: "#fafafa", "stroke-width": 1.5, opacity: 0.9 }, chart);
     drawCursor();
   }
   function drawCursor() {
