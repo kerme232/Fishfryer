@@ -13,7 +13,7 @@
   <meta property="og:image" content="https://fishfryer.org/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="FishFryer: Smells like Stockfish? Fry it. Post-game fair-play statistics for chess.com, coming soon.">
+  <meta property="og:image:alt" content="FishFryer: Smells like Stockfish? Fry it. Next to it, a sample game's centipawns lost per move: 42.9 per move up to move 26, 0.8 per move from move 27.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://fishfryer.org/og.jpg">
   <link rel="canonical" href="https://fishfryer.org/">
@@ -26,35 +26,52 @@
 
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="./" aria-label="FishFryer home"><img src="logo.png" alt="" width="30" height="30"><span>FishFryer</span></a>
+      <a class="brand" href="./" aria-label="FishFryer home"><img src="logo.png" alt="" width="28" height="28"><span>FishFryer</span></a>
       <nav aria-label="Main">
-        <a href="#game">The sample game</a>
+        <a href="#game">Sample game</a>
         <a href="#method">Method</a>
         <a href="#limits">What it won't do</a>
         <a href="#questions">Questions</a>
         <a href="docs/">Docs</a>
       </nav>
-      <a class="btn-top" href="https://github.com/kerme232/Fishfryer" rel="noopener"><svg class="gh" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>GitHub</a>
+      <span class="sep" aria-hidden="true"></span>
+      <a class="top-gh" href="https://github.com/kerme232/Fishfryer" rel="noopener" aria-label="FishFryer on GitHub"><svg class="gh" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></a>
     </div>
   </header>
 
   <main id="main">
     <section class="hero" aria-labelledby="hero-h">
-      <div class="sky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="hero-in wrap">
-        <h1 id="hero-h">Smells like Stockfish?<br><em>Fry it.</em></h1>
-        <p class="lede">Twenty careless moves and fifteen perfect ones can average out to an ordinary-looking game. FishFryer runs Stockfish 19 on finished chess.com games, on your own computer, and scores every move against players of the same rating. A CUSUM change-point test then finds the move where a player's play changed and stayed changed.</p>
-        <div class="cta">
-          <span class="btn glass">Coming Soon</span>
-          <a class="btn" href="https://github.com/kerme232/Fishfryer" rel="noopener"><svg class="gh" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>Inspect GitHub Source</a>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <h1 id="hero-h">Smells like Stockfish? <em>Fry it.</em></h1>
+          <p class="lede">Twenty careless moves and fifteen perfect ones can average out to an ordinary-looking game. FishFryer runs Stockfish 19 on finished chess.com games, on your own computer, and finds the move where a player's play changed and stayed changed.</p>
+          <div class="cta">
+            <span class="btn glass">Coming Soon</span>
+            <a class="btn" href="https://github.com/kerme232/Fishfryer" rel="noopener"><svg class="gh" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>Inspect GitHub Source</a>
+          </div>
+          <p class="fine">Free and open source under GPL-3.0 · Not affiliated with Chess.com</p>
         </div>
-        <p class="fine">Free and open source under GPL-3.0 · Not affiliated with Chess.com</p>
-      </div>
-      <div class="ticker" aria-hidden="true">
-        <div class="track">
-          <span>Stockfish 19 NNUE</span><span>Depth 16 to 20, three lines</span><span>CUSUM change point</span><span>999-shuffle permutation test</span><span>Per-move model by rating</span><span>Calibrated on 1,207 honest player-games</span><span>Finished games only</span><span>Locks during live games</span><span>No accounts, no analytics</span><span>GPL-3.0</span>
-          <span>Stockfish 19 NNUE</span><span>Depth 16 to 20, three lines</span><span>CUSUM change point</span><span>999-shuffle permutation test</span><span>Per-move model by rating</span><span>Calibrated on 1,207 honest player-games</span><span>Finished games only</span><span>Locks during live games</span><span>No accounts, no analytics</span><span>GPL-3.0</span>
-        </div>
+
+        <figure class="case" aria-labelledby="case-cap">
+          <figcaption class="case-head" id="case-cap">
+            <span class="tag">Sample game</span>
+            <span class="who"><b>subject_a</b> 1450 <span class="vs">vs</span> opponent_b 1462</span>
+            <span class="tc">Rapid 10+0 · 1–0</span>
+          </figcaption>
+          <div class="plot" role="img" aria-label="White's 31 telling moves, moves 13 to 43. Top: centipawns lost on each, ragged up to move 26 and almost zero from move 27 on. Bottom: seconds spent on each; move 27 took 131.4 seconds, the rest about 4."><span class="pk pk-c" aria-hidden="true">Centipawns lost</span><i class="c" style="--h:0.225"></i><i class="c" style="--h:0.042"></i><i class="c" style="--h:0.45"></i><i class="c" style="--h:0.058"></i><i class="c" style="--h:0.283"></i><i class="c z" style="--h:0"></i><i class="c z" style="--h:0"></i><i class="c z" style="--h:0"></i><i class="c" style="--h:0.617"></i><i class="c" style="--h:0.467"></i><i class="c" style="--h:0.433"></i><i class="c z" style="--h:0"></i><i class="c cap" style="--h:1" data-v="235"></i><i class="c" style="--h:0.475"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a" style="--h:0.017"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a" style="--h:0.1"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><i class="c a z" style="--h:0"></i><span class="pk pk-s" aria-hidden="true">Seconds</span><i class="s" style="--h:0.399"></i><i class="s" style="--h:0.469"></i><i class="s" style="--h:0.519"></i><i class="s" style="--h:0.364"></i><i class="s" style="--h:0.35"></i><i class="s" style="--h:0.388"></i><i class="s" style="--h:0.354"></i><i class="s" style="--h:0.412"></i><i class="s" style="--h:0.281"></i><i class="s" style="--h:0.487"></i><i class="s" style="--h:0.255"></i><i class="s" style="--h:0.261"></i><i class="s" style="--h:0.682"></i><i class="s" style="--h:0.617"></i><i class="s fz" style="--h:0.974" data-v="131.4 s"></i><i class="s" style="--h:0.329"></i><i class="s" style="--h:0.336"></i><i class="s" style="--h:0.325"></i><i class="s" style="--h:0.343"></i><i class="s" style="--h:0.332"></i><i class="s" style="--h:0.329"></i><i class="s" style="--h:0.317"></i><i class="s" style="--h:0.35"></i><i class="s" style="--h:0.321"></i><i class="s" style="--h:0.308"></i><i class="s" style="--h:0.347"></i><i class="s" style="--h:0.308"></i><i class="s" style="--h:0.332"></i><i class="s" style="--h:0.325"></i><i class="s" style="--h:0.336"></i><i class="s" style="--h:0.332"></i><span class="sband" aria-hidden="true" style="grid-column:15 / 32"><span>Shift<span class="lg"> from move 27</span> · p = 0.009</span></span><span class="tk" style="grid-column:1">13</span><span class="tk" style="grid-column:8">20</span><span class="tk" style="grid-column:15">27</span><span class="tk" style="grid-column:23">35</span><span class="tk" style="grid-column:31">43</span></div>
+          <dl class="halves">
+            <div><dt>Moves 13–26</dt><dd><b>42.9</b> centipawns lost per move</dd><dd><b>28.6%</b> engine's first choice</dd></div>
+            <div class="after"><dt>Moves 27–43</dt><dd><b>0.8</b> centipawns lost per move</dd><dd><b>82.4%</b> engine's first choice</dd></div>
+          </dl>
+          <div class="whole">
+            <p class="whole-k">The whole game, averaged</p>
+            <div class="fryer" role="img" aria-label="Combined score +1.8, on a scale where typical is below +2, unusual from +2 and very unusual from +3">
+              <div class="track"><span class="zone typical"></span><span class="zone unusual"></span><span class="zone very"></span><span class="pin" style="left:54.29%"><b>+1.8</b></span></div>
+              <div class="ticks" aria-hidden="true"><span style="left:28.57%">typical</span><span style="left:57.14%">+2<span class="lg"> unusual</span></span><span style="left:71.43%">+3<span class="lg"> very unusual</span></span></div>
+            </div>
+            <p class="whole-say"><span class="tag lvl">Typical</span> for a 1450, about 1 in 28. Spread over 31 moves, the change at move 27 averages out.</p>
+          </div>
+        </figure>
       </div>
     </section>
 
@@ -234,16 +251,11 @@
         </div>
         <div>
           <dl class="list">
-            <dt>Run during a live game</dt>
-            <dd>While a live chess.com game is in progress on your computer, FishFryer locks: the engine stops at once, even mid-search, and nothing resumes until the game is over. It never shows arrows, hints or evaluations for a game in progress. If it isn't sure, it locks.</dd>
-            <dt>Hold everyone to one standard</dt>
-            <dd>A 1200 and a 2000 are each compared with players of their own rating. Players rated 2100 or more, and titled players, aren't judged at all.</dd>
-            <dt>Count moves that say nothing</dt>
-            <dd>Book moves, moves 1 to 12, forced moves and decided positions don't count. A shift is set aside when the player blundered inside it, missed a mate in one, premoved, or the opponent simply gave material away. With too few counted moves there is no result.</dd>
-            <dt>Export or report anything</dt>
-            <dd>There's no share button. FishFryer never files, posts, copies or exports anything, and chess.com doesn't allow public cheating accusations. If the numbers worry you, use Report on the player's chess.com profile. It goes to chess.com's Fair Play team, who have far more data.</dd>
-            <dt>Treat your own games differently</dt>
-            <dd>Your games get exactly the same numbers as anyone else's, and FishFryer gives no tips on making play look less engine-like.</dd>
+            <div><dt>Run during a live game</dt><dd>While a live chess.com game is in progress on your computer, FishFryer locks: the engine stops at once, even mid-search, and nothing resumes until the game is over. It never shows arrows, hints or evaluations for a game in progress. If it isn't sure, it locks.</dd></div>
+            <div><dt>Hold everyone to one standard</dt><dd>A 1200 and a 2000 are each compared with players of their own rating. Players rated 2100 or more, and titled players, aren't judged at all.</dd></div>
+            <div><dt>Count moves that say nothing</dt><dd>Book moves, moves 1 to 12, forced moves and decided positions don't count. A shift is set aside when the player blundered inside it, missed a mate in one, premoved, or the opponent simply gave material away. With too few counted moves there is no result.</dd></div>
+            <div><dt>Export or report anything</dt><dd>There's no share button. FishFryer never files, posts, copies or exports anything, and chess.com doesn't allow public cheating accusations. If the numbers worry you, use Report on the player's chess.com profile. It goes to chess.com's Fair Play team, who have far more data.</dd></div>
+            <div><dt>Treat your own games differently</dt><dd>Your games get exactly the same numbers as anyone else's, and FishFryer gives no tips on making play look less engine-like.</dd></div>
           </dl>
           <p class="caveat">No tool has zero false alarms. Among thousands of honest players a few games will always look unusual by chance, and strong preparation, a good day or a simple position can all do it. FishFryer measures how often that happens with randomly chosen players and shows how rare a result is. One game proves nothing; across many games, the rarer the pattern, the more it says.</p>
         </div>
@@ -256,18 +268,12 @@
           <h2 id="questions-h">Questions</h2>
         </div>
         <dl class="list qa">
-          <dt>Is FishFryer a cheat detector?</dt>
-          <dd>No. It shows statistics about finished games and how rare they are. Only chess.com's Fair Play team can decide that someone cheated, and they see far more than any outside tool.</dd>
-          <dt>Does it work during a game?</dt>
-          <dd>No. It only reads finished games, and it locks while a live chess.com game is in progress on your computer.</dd>
-          <dt>Does anything leave my computer?</dt>
-          <dd>No. Stockfish 19 runs on your computer. The only requests go to chess.com's public data API, to read finished games. There are no accounts, no analytics and no servers of our own.</dd>
-          <dt>Can I see how the numbers are worked out?</dt>
-          <dd>Yes. Every statistic is in the source code on <a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub</a>, along with how its thresholds were calibrated.</dd>
-          <dt>Is it made by chess.com?</dt>
-          <dd>No. FishFryer is an independent open-source project, not affiliated with or endorsed by Chess.com.</dd>
-          <dt>When is it coming out?</dt>
-          <dd>It isn't out yet. To hear when it is, open the project on <a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub</a>, click Watch, choose Custom and tick Releases.</dd>
+          <div><dt>Is FishFryer a cheat detector?</dt><dd>No. It shows statistics about finished games and how rare they are. Only chess.com's Fair Play team can decide that someone cheated, and they see far more than any outside tool.</dd></div>
+          <div><dt>Does it work during a game?</dt><dd>No. It only reads finished games, and it locks while a live chess.com game is in progress on your computer.</dd></div>
+          <div><dt>Does anything leave my computer?</dt><dd>No. Stockfish 19 runs on your computer. The only requests go to chess.com's public data API, to read finished games. There are no accounts, no analytics and no servers of our own.</dd></div>
+          <div><dt>Can I see how the numbers are worked out?</dt><dd>Yes. Every statistic is in the source code on <a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub</a>, along with how its thresholds were calibrated.</dd></div>
+          <div><dt>Is it made by chess.com?</dt><dd>No. FishFryer is an independent open-source project, not affiliated with or endorsed by Chess.com.</dd></div>
+          <div><dt>When is it coming out?</dt><dd>It isn't out yet. To hear when it is, open the project on <a href="https://github.com/kerme232/Fishfryer" rel="noopener">GitHub</a>, click Watch, choose Custom and tick Releases.</dd></div>
         </dl>
       </div>
     </section>
