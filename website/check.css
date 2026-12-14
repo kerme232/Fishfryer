@@ -198,7 +198,17 @@ body.ck { --faint: #8b8b92; --bad: #f19a92; }
   .ck-run { padding: 16px; }
   .ck-code { font-size: 19px; }
   .ck-steps > li { padding-left: 38px; }
-  .ck-sig th, .ck-sig td { padding: 7px 8px; }
+  /* The statistics, one stacked block per row: the name, then the numbers with small captions */
+  .ck-sig, .ck-sig tbody { display: block; }
+  .ck-sig thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ck-sig tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 12px; padding: 10px 12px; }
+  .ck-sig th, .ck-sig td { padding: 0; }
+  .ck-sig tbody th { grid-column: 1 / -1; }
   .ck-sig td { white-space: normal; }
+  .ck-sig td:empty { display: none; }
+  .ck-sig td::before { content: attr(data-label); display: block; font: 11.5px/16px var(--sans); color: var(--faint); }
+  .ck-sig.own tr { grid-template-columns: minmax(0, 1fr) auto; }
+  .ck-sig.own tbody th { grid-column: auto; }
+  .ck-sig.own td::before { content: none; }
   .ck-gh h2 { font-size: 21px; line-height: 28px; }
 }

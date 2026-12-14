@@ -97,11 +97,15 @@ function signals(a, rating) {
   if (compare) head.append(el("th", { scope: "col", textContent: `Typical at ${rating}` }), el("th", { scope: "col", textContent: "vs typical", title: "Standard deviations more engine-like than typical (+) or less (−). +2 or more is unusual, +3 or more very unusual. Blank: not part of the combined score." }));
   const body = rows.map((r) => {
     const hi = compare && r.z !== null && r.z >= 2;
+    // data-label: on a phone each row is stacked, with these as small captions.
     const cells = [
       el("th", { scope: "row", textContent: r.label, title: r.title }),
-      el("td", { className: hi ? "hi" : "" }, el("span", { className: "v", textContent: r.value }), r.note ? el("span", { className: "vnote", textContent: r.note }) : ""),
+      el("td", { className: hi ? "hi" : "", dataset: { label: "This game" } }, el("span", { className: "v", textContent: r.value }), r.note ? el("span", { className: "vnote", textContent: r.note }) : ""),
     ];
-    if (compare) cells.push(el("td", { className: "typ", textContent: r.typical }), el("td", { className: `num${hi ? " hi" : ""}`, textContent: sdText(r.z) }));
+    if (compare) {
+      cells.push(el("td", { className: "typ", dataset: { label: `Typical at ${rating}` }, textContent: r.typical }),
+        el("td", { className: `num${hi ? " hi" : ""}`, dataset: { label: "vs typical" }, textContent: sdText(r.z) }));
+    }
     return el("tr", { className: r.z === null ? "extra" : "" }, ...cells);
   });
   return el("table", { className: `ck-sig${compare ? "" : " own"}` }, el("thead", {}, head), el("tbody", {}, ...body));
