@@ -81,7 +81,8 @@ in Cloudflare:
 1. Make a long random password, 48 characters or more (a password manager can make one).
 2. In the Pages project: Settings → Variables and Secrets → Add. Type: Secret. Name:
    `SESSION_SECRET`. Value: the password. Add it for Production and for Preview.
-3. Deployments → the newest one → Retry deployment, so the secret takes effect.
+3. Publish the site again, so the secret takes effect: a deployment only sees the secrets that
+   were saved before it started. Any push to the production branch starts a new one.
 
 Without it every `/api/` address answers that signing in isn't set up yet. Keep the secret in
 Cloudflare only. Changing it unlinks every account.
