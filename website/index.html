@@ -102,26 +102,23 @@
       <div class="notes" id="game">
         <div class="step" data-ply="52">
           <h2>How FishFryer reads a game</h2>
-          <p>The game on the board is made up. Stockfish played both sides, with human-like mistakes for White until move 26 and at full strength after that, and FishFryer's own code scored it. White, subject_a, rated 1450, is the player being checked. Every number is compared with what typical players of the same rating do in the same time control.</p>
+          <p>The game on the board is made up: Stockfish played both sides, making mistakes for White until move 26 and playing at full strength after that. White, rated 1450, is the player being checked.</p>
           <dl class="data">
             <div><dt>Time control</dt><dd>Rapid, 10+0</dd></div>
             <div><dt>Result</dt><dd>1–0</dd></div>
             <div><dt>White's moves</dt><dd>44</dd></div>
             <div><dt>Telling moves</dt><dd>31</dd></div>
           </dl>
-          <p class="hint">The board follows these notes as you scroll. The arrow buttons, and the arrow keys, step through every move.</p>
         </div>
 
         <article class="note step" data-ply="24">
           <h3>Moves 1 to 12 <span>Not counted</span></h3>
-          <p>Openings are learned by heart, so the first twelve moves don't count. Neither do book moves after them, forced moves, or positions where the game is already decided. The moves that are left are the telling moves.</p>
-          <p class="rule"><span>telling if</span> move ≥ 13 · not in the book · legal moves &gt; 1 · 10% &lt; W &lt; 90%</p>
-          <p class="aside">W is the side to move's win chance, worked out from Stockfish's score (formula under <a href="./" data-to="method">Method</a>).</p>
+          <p>The first twelve moves don't count, and neither do book moves after them, forced moves, or positions where the game is already decided. The moves that are left are the telling moves.</p>
         </article>
 
         <article class="note step" data-ply="49">
           <h3>Moves 13 to 26 <span>43 centipawns lost per move</span></h3>
-          <p>White plays like a 1450: some good moves, some loose ones. At 25.&nbsp;Rf1 only one move kept the balance, and White missed it, losing 235 centipawns, more than two pawns. Most moves take between 2 and 13 seconds. That one took 30.</p>
+          <p>White plays like a 1450: some good moves, some loose ones. At 25.&nbsp;Rf1 only one move kept the balance, and White missed it, losing 235 centipawns. Most moves take between 2 and 13 seconds. That one took 30.</p>
           <dl class="data">
             <div><dt>Telling moves</dt><dd>14</dd></div>
             <div><dt>Mean loss</dt><dd>42.9 cp</dd></div>
@@ -133,21 +130,18 @@
         <article class="note step" data-ply="53">
           <h3>27. Rd1 <span>131.4 seconds</span></h3>
           <p>Then White stops for more than two minutes, the longest think of the game. FishFryer calls a think a freeze when it lasts at least 45 seconds and at least four times the player's median time after the opening.</p>
-          <p class="rule"><span>freeze if</span> t ≥ max(45 s, 4 × median t)</p>
           <dl class="data">
             <div><dt>This move</dt><dd>131.4 s</dd></div>
             <div><dt>White's median</dt><dd>4.4 s</dd></div>
             <div><dt>Limit</dt><dd>45 s</dd></div>
             <div><dt>Ratio</dt><dd>29.9×</dd></div>
           </dl>
-          <p>Long thinks are normal. A freeze says nothing on its own; it marks a place to look.</p>
         </article>
 
         <article class="note step" data-ply="85">
           <h3>Moves 27 to 43 <span>1 centipawn lost per move</span></h3>
           <p>From the long think on, White plays the engine's first choice 14 times in 17 moves and loses 1 centipawn per move on average, down from 43. Every move takes about four seconds, in quiet positions and sharp ones alike.</p>
-          <table class="cmp">
-            <caption>White's telling moves before and after the change point</caption>
+          <table class="cmp" aria-label="White's telling moves before and after the change point">
             <thead><tr><th scope="col"></th><th scope="col">Moves 13–26</th><th scope="col">Moves 27–43</th></tr></thead>
             <tbody>
               <tr><th scope="row">Telling moves</th><td>14</td><td>17</td></tr>
@@ -160,10 +154,9 @@
           <div class="eq" role="group" aria-label="The change-point test, as formulas">
             <p>C(k) = Σ<sub>i≤k</sub> (x<sub>i</sub> − x̄)</p>
             <p>k* = argmax |C(k)|, at least 6 moves on each side</p>
-            <p>p = (1 + 8) / (1 + 999) = 0.009 <span>8 of 999 shuffles swung as far</span></p>
+            <p>p = (1 + 8) / (1 + 999) = 0.009</p>
           </div>
-          <table class="cmp checks">
-            <caption>What a shift needs, and this game</caption>
+          <table class="cmp checks" aria-label="What a shift needs, and this game">
             <thead><tr><th scope="col"></th><th scope="col">Needs</th><th scope="col">Here</th></tr></thead>
             <tbody>
               <tr><th scope="row">p</th><td>&lt; 0.01</td><td>0.009</td></tr>
@@ -172,7 +165,6 @@
               <tr><th scope="row">Reasons to set it aside</th><td>none</td><td>none</td></tr>
             </tbody>
           </table>
-          <p>All four hold, so FishFryer reports a shift for moves 27 to 43.</p>
           <figure class="fig" id="fig" hidden>
             <ul class="key" aria-hidden="true">
               <li><i class="k-shift"></i>Shift</li>
@@ -181,15 +173,13 @@
               <li><i class="k-off"></i>Not counted</li>
             </ul>
             <div class="chart" id="chartBox"><svg id="chart" role="img" aria-label="White's centipawns lost and seconds spent on each move. Losses drop to almost nothing from move 27, right after a 131.4-second think."></svg></div>
-            <figcaption>White's 44 moves. Top: centipawns lost on each move, cut off at 300. Bottom: seconds spent, on a log scale. Click the chart to see that position.</figcaption>
           </figure>
         </article>
 
         <article class="note step" data-ply="83">
           <h3>41. Kb4 and 42. Bd3 <span>Two only moves, about 4 seconds each</span></h3>
           <p>Stockfish searches every position with three lines. When the best line is at least 15 win-chance points ahead of the second, only one move keeps the balance, and finding it says more than finding one of several good moves. Obvious ones don't count: a recapture, one of two legal moves, or one of three or fewer ways out of check.</p>
-          <table class="cmp">
-            <caption>White's only moves</caption>
+          <table class="cmp" aria-label="White's only moves">
             <thead><tr><th scope="col">Move</th><th scope="col">Gap</th><th scope="col">Played</th><th scope="col">Time</th></tr></thead>
             <tbody>
               <tr><th scope="row">25. Rf1</th><td>208 cp</td><td>Missed, −235&nbsp;cp</td><td>29.6 s</td></tr>
@@ -197,12 +187,11 @@
               <tr><th scope="row">42. Bd3</th><td>253 cp</td><td>Found</td><td>4.4 s</td></tr>
             </tbody>
           </table>
-          <p class="aside">Gap: how far Stockfish's first line is ahead of its second, in centipawns.</p>
         </article>
 
         <article class="note step last" data-ply="87">
           <h3>The whole game <span>Typical for a 1450</span></h3>
-          <p>Averaged over all 31 telling moves, White's play still looks typical for the rating: a combined z-score of +1.8, which about 1 in 28 ordinary players reach. FishFryer calls a game unusual from z&nbsp;=&nbsp;2 and very unusual from z&nbsp;=&nbsp;3. A single accuracy number for this game would show nothing unusual.</p>
+          <p>Averaged over all 31 telling moves, White's play still looks typical for the rating: a combined z-score of +1.8, which about 1 in 28 ordinary players reach. FishFryer calls a game unusual from z&nbsp;=&nbsp;2 and very unusual from z&nbsp;=&nbsp;3.</p>
           <dl class="data">
             <div><dt>Mean loss</dt><dd>19.8 cp</dd></div>
             <div><dt>Engine's first choice</dt><dd>58.1%</dd></div>
@@ -213,8 +202,6 @@
             <div><dt>Level</dt><dd>Typical</dd></div>
             <div><dt>Black, same test</dt><dd>z +0.4</dd></div>
           </dl>
-          <p>Clock entropy measures how varied the move times are. The performance range is the rating at which these moves would be typical; from one game it is too wide to say much.</p>
-          <p class="score-h" id="scoreH" hidden>The full game, with seconds per move. Click a move to see it.</p>
           <p class="score" id="score"></p>
         </article>
       </div>

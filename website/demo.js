@@ -107,9 +107,8 @@
     dt.append(`t ${secs(p.spent)}\u00a0s`, m);
   }
 
-  // The chart and the game score need this script, so the page shows them only now.
+  // The chart needs this script, so the page shows it only now.
   $("fig").hidden = false;
-  $("scoreH").hidden = false;
 
   // Chart of White's moves, drawn at the size it is shown so the text stays readable
   const whites = P.map((p, i) => ({ p, ply: i + 1 })).filter((x) => x.p.c === "w");
