@@ -359,7 +359,6 @@ a.btn.glass:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.19
 .not p { margin: 0; max-width: 48em; }
 .tag.warn { background: var(--warn); color: #1f1d1b; }
 @media (prefers-reduced-motion: reduce) { .not::before, .not::after { transition: none; } }
-.caveat { margin: 36px 0 0; max-width: 52em; color: var(--dim); }
 
 /* Questions: two columns, no lines */
 .qa { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px clamp(40px, 6vw, 88px); margin: 0; counter-reset: q; }
