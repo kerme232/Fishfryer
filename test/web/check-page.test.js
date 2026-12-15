@@ -103,6 +103,34 @@ test("a copy of the site without a usable secret says checking isn't switched on
   }
 });
 
+test("linking: the page looks for the code by itself, quietly, until it's there", async () => {
+  const v = await visit();
+  try {
+    const { page } = v;
+    await visible(page, "#link");
+    await page.fill("#username", "subject_a");
+    await page.click("#startBtn");
+    await visible(page, "#codeStep");
+    const code = await page.textContent("#code");
+    const looks = () => mock.requests.filter((r) => r.path === "/pub/player/subject_a").length;
+    const first = looks();
+    await page.waitForTimeout(11000);
+    assert.ok(looks() > first, "it looked at the profile by itself");
+    assert.equal(await text(page, "#linkMsg"), "", "and said nothing while the code isn't there");
+    assert.equal(await page.isHidden("#linked"), true);
+
+    mock.data.profiles.subject_a.location = `Somewhere ${code}`;
+    await page.waitForSelector("#linked:not([hidden])", { timeout: 15000 });
+    assert.equal(await text(page, "#who"), "Subject_A");
+    const after = looks();
+    await page.waitForTimeout(11000);
+    assert.equal(looks(), after, "and stopped looking once linked");
+    assert.deepEqual(v.errors, []);
+  } finally {
+    await v.close();
+  }
+});
+
 test("linking: a code to put on the profile, kept over a reload, then the account's games", async () => {
   const v = await visit();
   try {

@@ -122,6 +122,84 @@ function codeStep(s) {
   $("code").textContent = s.code;
   $("username").value = s.username;
   $("copy").focus();
+  lookByItself(s);
+}
+
+// While the code is out, the page looks for it on the profile by itself: every AUTO_SECONDS
+// while the page is in view, and at once when the person comes back to it from chess.com.
+// The server keeps chess.com's answer for 30 seconds, so chess.com is asked at most twice a
+// minute however often this looks. It stops once the account is linked or the code runs out.
+const AUTO_SECONDS = 10;
+let autoUntil = 0;
+let autoTimer = 0;
+
+function lookByItself(s) {
+  autoUntil = s.until;
+  lookAgain();
+}
+
+function stopLooking() {
+  autoUntil = 0;
+  clearTimeout(autoTimer);
+}
+
+function lookAgain(ms = AUTO_SECONDS * 1000) {
+  clearTimeout(autoTimer);
+  if (autoUntil) autoTimer = setTimeout(autoLook, ms);
+}
+
+async function autoLook() {
+  if (!autoUntil) return;
+  if (Date.now() > autoUntil) {
+    stopLooking();
+    forget();
+    showLink("That code has run out. Start again to get a new one.");
+    return;
+  }
+  if (!document.hidden) await lookForCode(false);
+  lookAgain();
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (autoUntil && !document.hidden) lookAgain(0);
+});
+
+// One look at the profile at a time. byHand: the person pressed "Check now", so the page says
+// how it went; the page's own looks only speak up once the account is linked or the code has
+// run out.
+let looking = false;
+let loud = false;
+
+async function lookForCode(byHand) {
+  if (byHand) {
+    loud = true;
+    busy($("checkLink"), true, "Checking…");
+    message("linkMsg", "");
+  }
+  if (looking) return;
+  looking = true;
+  try {
+    const r = await api.checkLink();
+    if (r.username) {
+      stopLooking();
+      forget();
+      showLinked(r.username, { justLinked: true });
+    } else if (loud) {
+      message("linkMsg", r.message || "The code isn't on your profile yet. Try again shortly.");
+    }
+  } catch (err) {
+    if (err.status === 400) {
+      stopLooking();
+      forget();
+      showLink(err.message);
+    } else if (loud) {
+      message("linkMsg", err.message, true);
+    }
+  } finally {
+    if (loud) busy($("checkLink"), false);
+    looking = false;
+    loud = false;
+  }
 }
 
 $("startForm").addEventListener("submit", async (e) => {
@@ -164,30 +242,10 @@ $("copy").addEventListener("click", async () => {
   }
 });
 
-$("checkLink").addEventListener("click", async () => {
-  busy($("checkLink"), true, "Checking…");
-  message("linkMsg", "");
-  try {
-    const r = await api.checkLink();
-    if (!r.username) {
-      message("linkMsg", r.message || "The code isn't on your profile yet. Try again shortly.");
-      return;
-    }
-    forget();
-    showLinked(r.username, { justLinked: true });
-  } catch (err) {
-    if (err.status === 400) {
-      forget();
-      showLink(err.message);
-    } else {
-      message("linkMsg", err.message, true);
-    }
-  } finally {
-    busy($("checkLink"), false);
-  }
-});
+$("checkLink").addEventListener("click", () => lookForCode(true));
 
 $("restart").addEventListener("click", () => {
+  stopLooking();
   forget();
   message("linkMsg", "");
   $("codeStep").hidden = true;
