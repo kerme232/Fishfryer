@@ -111,7 +111,7 @@ a.btn.glass:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.19
 .hero .fine { margin: 16px 0 0; font-size: 13.5px; color: var(--dim); }
 
 /* The result panel. Bars: one per telling move, in a 31-column grid. */
-.case { margin: 0; padding: 20px 24px 22px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.case { margin: 0; padding: 20px 24px 22px; background: linear-gradient(165deg, #202024 0%, var(--card) 45%); border-radius: 12px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
 .case-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-bottom: 16px; border-bottom: 1px solid var(--line); font-size: 14.5px; color: var(--dim); }
 .case-head b { color: var(--text); font-weight: 600; }
 .case-head .vs { color: var(--faint); margin: 0 2px; }
@@ -152,6 +152,7 @@ a.btn.glass:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.19
 .ticks > span:first-child { transform: translateX(-50%); padding-left: 0; }
 .whole-say { margin: 16px 0 0; font-size: 14.5px; line-height: 1.5; color: var(--dim); }
 .whole-say .tag { margin-right: 2px; }
+.case-head > .tag:first-child { padding: 0; background: none; font: 500 12px/20px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--green); }
 @media (max-width: 1080px) {
   .hero-grid { grid-template-columns: minmax(0, 1fr); }
 }
