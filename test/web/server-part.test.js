@@ -171,8 +171,33 @@ test("signing out, and a copy of the site without a secret", async () => {
     const me = await w.call("/api/me");
     assert.equal(me.status, 503);
     assert.match(me.json.error, /isn't set up/);
+    assert.equal(me.json.reason, "missing");
     assert.equal((await w.call("/api/link/start", { method: "POST", body: { username: "subject_a" } })).status, 503);
   } finally {
     await bare.close();
+  }
+});
+
+test("a secret that's too short, or a name that's almost right, is named as the reason", async () => {
+  for (const [env, reason] of [
+    [{ SESSION_SECRET: "x".repeat(31) }, "short"],
+    [{ "SESSION_SECRET ": "x".repeat(48) }, "name"],
+    [{ session_secret: "x".repeat(48) }, "name"],
+  ]) {
+    const site = await startSite({ env });
+    try {
+      const me = await visitor(site.url).call("/api/me");
+      assert.equal(me.status, 503);
+      assert.equal(me.json.reason, reason);
+      assert.doesNotMatch(JSON.stringify(me.json), /xxxx/);
+    } finally {
+      await site.close();
+    }
+  }
+  const ok = await startSite({ env: { SESSION_SECRET: "x".repeat(32) } });
+  try {
+    assert.equal((await visitor(ok.url).call("/api/me")).json.username, null);
+  } finally {
+    await ok.close();
   }
 });

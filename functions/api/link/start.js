@@ -1,6 +1,6 @@
 // POST /api/link/start { username }: the first step of linking a chess.com account. Answers
 // with a code to put in the Location field of that account's profile, for 30 minutes.
-import { secretOf, seal, cookie, json, fail, sameOrigin, LINK_COOKIE, LINK_SECONDS, NOT_SET_UP } from "../../../server/session.js";
+import { secretOf, seal, cookie, json, fail, sameOrigin, LINK_COOKIE, LINK_SECONDS, notSetUp } from "../../../server/session.js";
 import { profile, validUsername, ChessComError } from "../../../server/chesscom.js";
 
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I
@@ -12,7 +12,7 @@ export function newCode() {
 
 export async function onRequestPost({ request, env }) {
   const secret = secretOf(env);
-  if (!secret) return fail(503, NOT_SET_UP);
+  if (!secret) return notSetUp(env);
   if (!sameOrigin(request)) return fail(403, "This request has to come from fishfryer.org.");
   let body = {};
   try { body = await request.json(); } catch { /* answered below */ }

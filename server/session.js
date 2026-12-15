@@ -18,10 +18,21 @@ const unb64url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, 
 
 const keyOf = (secret) => crypto.subtle.importKey("raw", te.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 
+export const SECRET_MIN = 32;
+
+// Why this copy of the site can't sign anything, or null when it can: "missing" (no
+// SESSION_SECRET), "short" (fewer than SECRET_MIN characters) or "name" (a variable whose
+// name is SESSION_SECRET with a space or a different case). Never says anything about the value.
+export function secretProblem(env) {
+  const s = env && env.SESSION_SECRET;
+  if (typeof s === "string" && s.length > 0) return s.length >= SECRET_MIN ? null : "short";
+  const near = env && Object.keys(env).some((k) => k !== "SESSION_SECRET" && k.trim().toUpperCase() === "SESSION_SECRET");
+  return near ? "name" : "missing";
+}
+
 // The secret, or null when this copy of the site has none (sign-in is then off).
 export function secretOf(env) {
-  const s = env && env.SESSION_SECRET;
-  return typeof s === "string" && s.length >= 32 ? s : null;
+  return secretProblem(env) ? null : env.SESSION_SECRET;
 }
 
 export async function seal(data, secret) {
@@ -84,9 +95,12 @@ export async function userOf(request, env) {
 export const NOT_SET_UP = "Signing in isn't set up on this copy of the site yet.";
 export const NOT_LINKED = "Link your chess.com account first.";
 
+// The 503 answer of a copy of the site without a usable secret, with the reason for its owner.
+export const notSetUp = (env) => fail(503, NOT_SET_UP, { reason: secretProblem(env) });
+
 // Runs handler(user) for a linked account; answers 503 or 401 otherwise.
 export async function withUser(request, env, handler) {
-  if (!secretOf(env)) return fail(503, NOT_SET_UP);
+  if (!secretOf(env)) return notSetUp(env);
   const user = await userOf(request, env);
   return user ? handler(user) : fail(401, NOT_LINKED);
 }
