@@ -23,7 +23,15 @@ body.ck { --faint: #8b8b92; --bad: #f19a92; }
 .ck-status .btn { margin-left: 8px; vertical-align: middle; }
 .ck h2 { margin: 0; font: 600 20px/28px var(--sans); letter-spacing: -0.01em; color: var(--text); }
 
-.ck-card { margin-top: 32px; padding: 28px 28px 24px; border-radius: 12px; background: var(--side); }
+.ck-card {
+  position: relative; isolation: isolate; overflow: hidden; margin-top: 32px; padding: 28px 28px 24px; border-radius: 10px;
+  background: linear-gradient(165deg, #202024 0%, var(--side) 55%);
+}
+/* A patch of characters in the top right corner, as on the home page's cards */
+.ck-card::after {
+  content: var(--ascii-patch2) / ""; position: absolute; z-index: -1; top: 12px; right: 14px; white-space: pre; pointer-events: none;
+  font: 10px/1.1 var(--mono); color: rgba(61, 214, 140, 0.24);
+}
 .ck-narrow { max-width: 640px; }
 .ck-card > p { margin: 10px 0 0; font-size: 15px; line-height: 1.65; color: var(--text); }
 
