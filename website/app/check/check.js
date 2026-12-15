@@ -79,6 +79,13 @@ const forget = () => { try { sessionStorage.removeItem(LINK_KEY); } catch { /* n
 
 // ---- start -------------------------------------------------------------------------------
 
+// For the site's owner, when the server part has no usable SESSION_SECRET (server/session.js).
+const OFF_WHY = {
+  missing: "For the site's owner: this copy of the site has no SESSION_SECRET. Add it in Cloudflare under Settings, Variables and secrets, for Production, then publish the site again.",
+  short: "For the site's owner: SESSION_SECRET is there, but shorter than 32 characters. Give it a longer value in Cloudflare, then publish the site again.",
+  name: "For the site's owner: a variable in Cloudflare is named almost like SESSION_SECRET. Check its name for a space or a small letter, then publish the site again.",
+};
+
 async function init() {
   status("Loading…");
   try {
@@ -90,6 +97,7 @@ async function init() {
     if (err.status === 503) {
       status("");
       show("off");
+      message("offWhy", OFF_WHY[err.data && err.data.reason] || "");
     } else {
       status(err.message, init);
     }

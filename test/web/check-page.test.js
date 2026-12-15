@@ -84,6 +84,7 @@ test("a copy of the site without a secret says checking isn't switched on", asyn
   const v = await visit(bare.url);
   try {
     await visible(v.page, "#off");
+    assert.match(await v.page.textContent("#offWhy"), /has no SESSION_SECRET/);
     assert.equal(await v.page.isHidden("#link"), true);
     assert.equal(await v.page.isHidden("#linked"), true);
     assert.deepEqual(v.errors.filter((e) => !/503/.test(e)), []);
