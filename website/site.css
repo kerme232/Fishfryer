@@ -408,6 +408,8 @@ a.btn.glass:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.19
   .foot-word .word { display: none; }
   .foot-word .stack { display: block; font-size: calc(100cqi / 39.6); }
 }
+/* Without container queries the size above comes from the window and can run past the edge */
+@supports not (container-type: inline-size) { .foot-word { overflow: hidden; } }
 .foot-end { display: flex; align-items: center; justify-content: space-between; gap: 20px 40px; margin-top: 56px; }
 .foot .credits { margin: 0; max-width: 62em; line-height: 1.6; }
 .foot .btn.glass { flex: none; color: var(--text); }
