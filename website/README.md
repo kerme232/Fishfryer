@@ -78,14 +78,17 @@ these files, with no build step.
 The link is kept in a signed cookie, so there is no database. Signing needs a secret, set once
 in Cloudflare:
 
-1. Make a long random password, 48 characters or more (a password manager can make one).
+1. Make a long random password, 48 characters or more (a password manager can make one). The
+   server part refuses anything under 32.
 2. In the Pages project: Settings → Variables and Secrets → Add. Type: Secret. Name:
    `SESSION_SECRET`. Value: the password. Add it for Production and for Preview.
 3. Publish the site again, so the secret takes effect: a deployment only sees the secrets that
    were saved before it started. Any push to the production branch starts a new one.
 
-Without it every `/api/` address answers that signing in isn't set up yet. Keep the secret in
-Cloudflare only. Changing it unlinks every account.
+Without it every `/api/` address answers that signing in isn't set up yet, and the check page
+says "Not switched on yet" with a note for the owner: no `SESSION_SECRET`, one shorter than 32
+characters, or a variable whose name is almost `SESSION_SECRET`. Keep the secret in Cloudflare
+only. Changing it unlinks every account.
 
 The server part reads chess.com's Published-Data API with a User-Agent that names this site and
 where to reach its developer, and keeps the answers in Cloudflare's cache for a while, so many
