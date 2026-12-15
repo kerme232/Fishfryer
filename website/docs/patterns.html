@@ -48,7 +48,7 @@
 <p>Patterns are reported on their own, next to the level, and never change it. Each one looks at something a single number for the whole game would average away.</p>
 
 <h2 id="the-shift-test">The shift test</h2>
-<p>Twenty careless moves and fifteen perfect ones can average out to an ordinary-looking game. The shift test looks for <strong>the move where a player's play changed and stayed changed</strong>. It runs a CUSUM change-point test on the centipawns lost on each telling move, x<sub>1</sub> to x<sub>n</sub>, each capped at 300 so one blunder doesn't decide it:</p>
+<p>The shift test looks for <strong>the move where a player's play changed and stayed changed</strong>. It runs a CUSUM change-point test on the centipawns lost on each telling move, x<sub>1</sub> to x<sub>n</sub>, each capped at 300 so one blunder doesn't decide it:</p>
 <div class="eq" role="group" aria-label="The change-point test, as formulas">
   <p>C(k) = Σ<sub>i≤k</sub> (x<sub>i</sub> − x̄)</p>
   <p>k* = argmax |C(k)| <span>at least 6 moves on each side</span></p>
@@ -66,10 +66,9 @@
     <tr><th scope="row">Reasons to set it aside</th><td>None</td></tr>
   </tbody>
 </table>
-<p>The <a href="../" data-to="game">sample game</a> on the home page walks through one shift, move by move.</p>
 
 <h2 id="when-a-shift-is-set-aside">When a shift is set aside</h2>
-<p>FishFryer would rather say nothing than flag an honest player. A shift that passes the test is still set aside, and shown as set aside with the reason, when <strong>the first moves of the better stretch show a human at the board</strong>: a big unforced mistake, a missed mate in one, or a premove. It is also set aside when, early in the game and just before the stretch, the opponent gave away a lot of material, because good moves are easy against a player who has collapsed.</p>
+<p>A shift that passes the test is still set aside, and shown as set aside with the reason, when <strong>the first moves of the better stretch show a human at the board</strong>: a big unforced mistake, a missed mate in one, or a premove. It is also set aside when, early in the game and just before the stretch, the opponent gave away a lot of material, because good moves are easy against a player who has collapsed.</p>
 <p>Only that window is checked. A mistake elsewhere in the game never clears a shift or taints one.</p>
 
 <h2 id="pause-then-shift">Pause, then shift</h2>
