@@ -61,6 +61,7 @@ body.ck { --faint: #8b8b92; --bad: #f19a92; }
 }
 .ck-step-t { display: block; margin-bottom: 6px; font-weight: 600; }
 .ck-code-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ck-steps .ck-row { margin-top: 12px; }
 .ck-code { padding: 10px 16px; border-radius: 8px; background: var(--bg); font: 600 22px/1.2 var(--mono); letter-spacing: 0.06em; color: var(--text); user-select: all; }
 .ck-code-step .ck-fine { margin-top: 0; }
 
