@@ -24,7 +24,7 @@
 <body>
   <a class="skip" href="./" data-to="main">Skip to content</a>
 
-  <header class="top">
+  <header class="top" id="top">
     <div class="wrap">
       <a class="brand" href="./" aria-label="FishFryer home"><img src="logo.png" alt="" width="28" height="28"><span>FishFryer</span></a>
       <nav aria-label="Main">
@@ -328,6 +328,7 @@
   </main>
 
   <footer class="foot">
+    <canvas class="field" data-field="oil" aria-hidden="true"></canvas>
     <div class="wrap">
       <div class="foot-grid">
         <div class="foot-about">
@@ -340,12 +341,54 @@
           <div><p>Legal</p><ul><li><a href="terms">Terms of Service</a></li><li><a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">License: GPL-3.0</a></li></ul></div>
         </nav>
       </div>
-      <p class="credits">Not affiliated with or endorsed by Chess.com. Stockfish (GPL-3.0) by the Stockfish developers. Chess pieces: mpchess by Maxime Chupin (GPL-3.0). Fonts: Geist and Geist Mono by Vercel (SIL Open Font License).</p>
+      <div class="foot-end">
+        <p class="credits">Not affiliated with or endorsed by Chess.com. Stockfish (GPL-3.0) by the Stockfish developers. Chess pieces: mpchess by Maxime Chupin (GPL-3.0). Fonts: Geist and Geist Mono by Vercel (SIL Open Font License).</p>
+        <a class="btn glass pill" href="./" data-to="top">Back to top</a>
+      </div>
+      <div class="foot-word"><!-- ascii:word --><pre class="ascii word" aria-hidden="true">     ============== :%%#%+                 :====:           -=============:
+    .%%##%%%###%#%% -#%#%#                 =#%%%=           %%%%%%#%##%#%#+
+    .#%@%%###%%%#%# .----:                 =%@@#=           #@%%%###%###%%=
+    .%%@@#          :%%##+   -#%%%####%=   =#@%#+####%#%.   #@@@#-          ###%%:#%%+#####.    =##%#-  :+##%#%%#+:    %#%#+:%##+
+    .#@@%%          :%%%@#  ##%%%###%%@##: =#@@@#%%#%#%%#.  #%%%#-          #%%%%#%%##:#%%%%    #%%@#  %##%####%%###   %%%%#%%###
+    .#%%@%###%##*#+ :#%@@% :#%@%%   :####* =#@%%#- :#%@@#+  #%%@%####%####  #%@@#%=--: +#%%#:  +%@%#: *#%%#=   -#%%%*  #%@%%#=--:
+    .##%@%########+ :%%@%#  ##%%####=-:    =*%%#+   -#%%#*  #%@@%###*####*  #%%##       #%@%% .##%%# .*%@@%####*##%%*  #%@%%
+    .##%%#::::::::. :#%%%#   =##**#*#####. =*#%#=   -#%%##  ##@%#=::::::::  #%%%#       :#%%#=##%%#  :##%%######*###*: #%%%#
+    .*#@%#          :##%%# :----::-=#%#%%# =#%##=   -##%%#  #%%%#-          #%@%#        =#####%#*-   #%%%#     ::::.  ##%##
+    .##%#*          :###%# -*#*##=--#%%%%* =#%##=   -*%##*  ##%%#-          #%%%#         ##%%@%#*    -*####+==**#*#*  #%###
+    .*##**          :*****  -*##**#*#*#**. =**#*=   -**##*  #**#*-          *****         :*%%%%*.     :******#**#*=   #*#**
+     ====-          .====:    :-=#**+=-    :====:   .====:  :====.          ====-       :--=*#%#-         -=+**+-:     ====-
+                                                                                        +**##***
+                                                                                        -****+-</pre><!-- /ascii:word --><!-- ascii:stack --><pre class="ascii stack" aria-hidden="true">  -+++++++++++= +%%%+               -+++=
+  ###%%%%#%%#%# %%###               +%%%#
+  %@%%%=======- :::::    .:----:    +#@%% :---.
+  #%@@%         #####  =#%##%%%#%%  +%%@@%#####%
+  #@@@%%#%####: %%%%% -#@%%=--####% +%@@@%+#%%%%%
+  %%%@@%#%#%##- %%@%# -#%%%%=-----: +#%%#   #%@%#
+  #%%@%=======. %%@%#  =#####%#%##. +#%%#   =%%%%
+  #%@%#         #%@@# :----:-=#%%%# +#%@#   =#%%#
+  #%%%%         ##%%# +##%#+==#%%%# +#%%#   =%%%#
+  #%%*#         #####  -########%#. +#%%#   =####
+                          .::::
+
+
+  =##*###*##*#=
+  ##%###**#*###
+  *#%#*=======- ----  :-:----.    :---:    -===-:     ----  :-:
+  #%%%#         *###=##***#*##    **##- :######*#*=   *#**=##*#
+  *%%%#**###**: ##%%####= ####-  #%##* =#%%*=--#%#*#  *#####*#-
+  *#%%#****#**- *###+     :*%%* .##%#. *%%%*====*##*- *##*=
+  *%%##-------. *%%*=      ##%*=*###= .*%%##**#*#**#= *###-
+  *%%%*         ##%*=       #%%*#%#*   *%%*+    ----  *%##-
+  *%##*         *#%#=       :*####*:   :**#*****##**  *#%#-
+  #*##+         *#**-        =*#%*=      =********-   *#**-
+                           *+*###*           ..
+                           ******.</pre><!-- /ascii:stack --></div>
     </div>
   </footer>
 
   <script src="demo-data.js?v=20261214c"></script>
   <script src="demo.js?v=20261214c"></script>
   <script src="nav.js?v=20261214c"></script>
+  <script src="ascii.js?v=20261215a"></script>
 </body>
 </html>
