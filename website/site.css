@@ -264,8 +264,21 @@ a.btn.glass:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.19
 .sec-head p { margin: 0; color: var(--dim); max-width: 38em; }
 
 /* Method: figures drawn from the sample game and the calibration (tools/website/make-figures.cjs) */
-.mfigs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.mf { margin: 0; padding: 22px 24px 22px; background: var(--bg); border-radius: 12px; min-width: 0; }
+.mfigs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; counter-reset: fig; }
+.mf {
+  position: relative; isolation: isolate; overflow: hidden; margin: 0; padding: 22px 24px 22px; min-width: 0; border-radius: 10px;
+  background: linear-gradient(165deg, #222227 0%, var(--bg) 52%); counter-increment: fig;
+}
+/* A figure number above the title, and a patch of characters in the top right corner */
+.mf::before { content: "Fig. " counter(fig, decimal-leading-zero) / ""; display: block; margin-bottom: 12px; font: 500 12px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.mf::after {
+  content: var(--p) / ""; position: absolute; z-index: -1; top: 12px; right: 14px; white-space: pre; pointer-events: none;
+  font: 10px/1.1 var(--mono); color: rgba(61, 214, 140, 0.26);
+}
+.mf:nth-child(4n+1) { --p: var(--ascii-patch1); }
+.mf:nth-child(4n+2) { --p: var(--ascii-patch2); }
+.mf:nth-child(4n+3) { --p: var(--ascii-patch3); }
+.mf:nth-child(4n+4) { --p: var(--ascii-patch4); }
 .mf.wide { grid-column: 1 / -1; }
 .mf-head h3 { font-size: 18px; line-height: 1.3; letter-spacing: -0.01em; }
 .mf-head code { display: block; margin-top: 8px; font: 13.5px/1.6 var(--mono); color: var(--green); overflow-wrap: anywhere; }
