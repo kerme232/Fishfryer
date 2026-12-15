@@ -27,7 +27,9 @@ game's numbers from `demo-data.js`. The bars in the result panel at the top are 
 (win chance, telling moves, freeze, shift, false alarms) are drawn by
 `node tools/website/make-figures.cjs` from `demo-data.js` and the calibration counts at the top
 of that script. If a threshold or the calibration changes, change the pages
-too. The docs describe the rules for setting a shift aside in words only, without their
+too. FishFryer's name in characters at the bottom of every page, and the numbers and patches of
+characters on the cards, are drawn from the Geist font by `node tools/website/make-ascii.mjs`,
+which writes them into the pages and into `site.css`. The docs describe the rules for setting a shift aside in words only, without their
 numbers.
 
 ## Deploy on Cloudflare Pages
@@ -124,6 +126,9 @@ which account is linked and that account's finished games.
   page's numbers and sentences. Like the docs, the page describes the limits behind a set-aside
   shift, a turning point, a long think and flat timing in words only.
 - `docs.js`: marks the heading in view under "On this page". Optional: the pages work without it.
+- `ascii.js`: the oil of characters rolling under the top section and the footer of the home
+  page. It moves only while it's on screen, and stands still for visitors who ask for less
+  motion. Optional, like `docs.js`.
 - `nav.js`: scrolls to the part a `data-to` link names, on the same page or after opening
   another, and opens the privacy addresses at the Privacy section. Optional, like `docs.js`.
 - `demo.js`: the sample game. The board shows the position each note names as it scrolls past,
