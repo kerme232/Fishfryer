@@ -1,6 +1,8 @@
 // Draws FishFryer's name in characters, for the footers, and writes it into the pages between
-// <!-- ascii:NAME --> and <!-- /ascii:NAME -->. The letters are set in Geist, and Chromium
-// (from Playwright) does the drawing, so nothing else is needed:  node tools/website/make-ascii.mjs
+// <!-- ascii:NAME --> and <!-- /ascii:NAME -->. Also draws the numbers and the patches of
+// characters that the cards wear, and writes them into site.css as custom properties, between
+// /* ascii:css */ and /* /ascii:css */. The letters are set in Geist, and Chromium (from
+// Playwright) does the drawing, so nothing else is needed:  node tools/website/make-ascii.mjs
 // Add --print to see the results in the terminal instead of writing them.
 //
 // The pages show the characters in Geist Mono with a line height of LINE em; a character there is
@@ -36,7 +38,7 @@ async function sample({ geist, jobs, CELL }) {
     const wide = Math.max(...lines.map((l) => ctx.measureText(l).width));
     const size = (100 * W * (1 - 2 * job.pad)) / wide;
     ctx.font = `${job.weight} ${size}px Geist`;
-    const m = ctx.measureText("FishFryer");
+    const m = ctx.measureText(job.only || "FishFryer");
     const asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent;
     const lineH = (asc + desc) * job.leading;
     const H = Math.ceil((lineH * (lines.length - 1) + asc + desc) / ch + 2 * job.padRows) * ch;
@@ -109,9 +111,31 @@ function letters(cells, seed) {
   }).join("").replace(/\s+$/, ""));
 }
 
+// A patch of characters for a card's corner: thick in the top right corner, thinning out
+// towards the middle, in slow waves.
+function patch(cols, rows, seed) {
+  const rnd = noise(seed);
+  const a = 0.6 + rnd() * 0.8, b = rnd() * 6, k = 0.35 + rnd() * 0.25;
+  const out = [];
+  for (let r = 0; r < rows; r++) {
+    let line = "";
+    for (let c = 0; c < cols; c++) {
+      const dx = (cols - 1 - c) / cols, dy = (r / rows) * 1.25;
+      const near = Math.max(0, 1 - Math.hypot(dx, dy));
+      const wave = 0.5 + 0.5 * Math.sin(c * k + Math.sin(r * a + b) * 1.8 + r * 0.9);
+      const v = near ** 1.6 * (0.55 + 0.45 * wave) + 0.12 * (rnd() - 0.5);
+      line += RAMP[Math.max(0, Math.min(7, Math.floor(v * 9)))];
+    }
+    out.push(line.replace(/\s+$/, ""));
+  }
+  return out;
+}
+
+const NUMBERS = ["01", "02", "03", "04", "05"];
 const JOBS = [
   { name: "word", text: "FishFryer", weight: 800, cols: 132, pad: 0.004, padRows: 0.2, track: -0.02, leading: 1, align: "center" },
   { name: "stack", text: "Fish\nFryer", weight: 800, cols: 66, pad: 0.01, padRows: 0.2, track: -0.02, leading: 1.08, align: "left" },
+  ...NUMBERS.map((n) => ({ name: `n${n}`, text: n, weight: 800, cols: 30, pad: 0.02, padRows: 0.1, track: 0.04, leading: 1, align: "center", only: n })),
 ];
 
 const browser = await chromium.launch();
@@ -128,10 +152,20 @@ const art = {
   stack: letters(got.stack, 11).join("\n"),
 };
 const trim = (s) => s.replace(/^\n+|\n+$/g, "");
+// For the cards: CSS strings, a line break written as \A
+const css = {};
+NUMBERS.forEach((n, i) => { css[`--ascii-n${i + 1}`] = letters(got[`n${n}`], 20 + i).filter((l) => l.trim()); });
+for (let i = 1; i <= 4; i++) css[`--ascii-patch${i}`] = trim(patch(34, 9, 100 + i).join("\n")).split("\n");
+const cssString = (lines) => `"${lines.join("\\A ")}"`;
 
 if (process.argv.includes("--print")) {
   for (const [k, v] of Object.entries(art)) console.log(`--- ${k}\n${trim(v)}`);
+  for (const [k, v] of Object.entries(css)) console.log(`--- ${k}\n${v.join("\n")}`);
 } else {
+  const block = `/* ascii:css */\n:root {\n${Object.entries(css).map(([k, v]) => `  ${k}: ${cssString(v)};`).join("\n")}\n}\n/* /ascii:css */`;
+  const sheet = path.join(ROOT, "website/site.css");
+  fs.writeFileSync(sheet, fs.readFileSync(sheet, "utf8").replace(/\/\* ascii:css \*\/[\s\S]*?\/\* \/ascii:css \*\//, () => block));
+  console.log("website/site.css: written");
   const blocks = {
     word: `<pre class="ascii word" aria-hidden="true">${trim(art.word)}</pre>`,
     stack: `<pre class="ascii stack" aria-hidden="true">${trim(art.stack)}</pre>`,
