@@ -53,7 +53,7 @@ body.ck { --faint: #8b8b92; --bad: #f19a92; }
 .ck button.btn:disabled { cursor: default; opacity: 0.6; }
 .btn.quiet { background: var(--soft); color: var(--text); box-shadow: none; }
 .btn.quiet:hover { background: #2a2b31; color: var(--text); }
-.btn.small { height: 32px; padding: 0 12px; font-size: 13.5px; }
+.btn.small { height: 32px; padding: 0 14px; font-size: 13.5px; }
 
 .ck-fine { margin: 8px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--dim); }
 .ck-msg { margin: 12px 0 0; font-size: 14.5px; line-height: 1.6; color: var(--dim); }
