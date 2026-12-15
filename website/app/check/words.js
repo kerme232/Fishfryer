@@ -305,28 +305,11 @@ export function notesOf(a) {
 
 const C = CALIBRATION;
 const thousands = (n) => Math.round(n).toLocaleString("en-US");
-const byPosition = () => !!(C.moves && C.moves.top && Object.keys(C.moves.top).length);
 
 function oneIn(pct) {
   if (!pct) return "never";
   const n = 100 / pct;
   return `about 1 in ${n >= 100 ? thousands(Math.round(n / 10) * 10) : Math.round(n)}`;
-}
-
-export function basisText() {
-  return byPosition()
-    ? "what a typical player of their rating does in the same positions (finding a hard move counts for more than playing an obvious one)"
-    : "what's typical at their rating and time control";
-}
-
-export function baselineNote(timeClass) {
-  if (!C.measured) return "Typical values are FishFryer's rough estimates.";
-  const own = C.sample.byTimeClass[timeClass];
-  const label = timeClass || "this time control";
-  const base = own
-    ? `Typical values were measured on ${thousands(own)} ${label} games of randomly chosen chess.com players`
-    : `${label.charAt(0).toUpperCase() + label.slice(1)} games have no typical values of their own, so rapid's are used, measured on ${thousands(C.sample.byTimeClass.rapid || 0)} rapid games of randomly chosen chess.com players`;
-  return `${base}, analysed by Stockfish 19 at depth ${C.depth}.`;
 }
 
 // How often honest players' single games come out "unusual" or more.
