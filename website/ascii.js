@@ -28,32 +28,31 @@
     f.measure = () => {
       const r = canvas.getBoundingClientRect();
       const dpr = Math.min(2, devicePixelRatio || 1);
-      f.w = r.width; f.h = r.height; f.dpr = dpr;
+      f.w = r.width; f.h = r.height;
       f.px = Math.max(8, Math.min(12, f.w / 100));
       f.cw = f.px * 0.6; f.ch = f.px * 1.1;
       f.cols = Math.ceil(f.w / f.cw); f.rows = Math.ceil(f.h / f.ch);
+      // A canvas forgets its settings when it's resized, so they're set again every time
       canvas.width = Math.round(f.w * dpr); canvas.height = Math.round(f.h * dpr);
-      // One picture of every character, drawn once, then copied into place each frame
-      const gw = Math.ceil(f.cw * dpr), gh = Math.ceil(f.ch * dpr);
-      const atlas = document.createElement("canvas");
-      atlas.width = gw * RAMP.length; atlas.height = gh;
-      const a = atlas.getContext("2d");
-      a.font = `${f.px * dpr}px "Geist Mono", ui-monospace, monospace`;
-      a.fillStyle = getComputedStyle(canvas).color;
-      a.textBaseline = "middle";
-      for (let i = 1; i < RAMP.length; i++) a.fillText(RAMP[i], i * gw, gh / 2);
-      f.atlas = atlas; f.gw = gw; f.gh = gh;
+      const { ctx } = f;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.font = `${f.px}px "Geist Mono", ui-monospace, monospace`;
+      ctx.fillStyle = getComputedStyle(canvas).color;
+      ctx.textBaseline = "middle";
     };
+    // Each row goes down as one line of text. A Geist Mono character is 0.6 em wide, the width
+    // of a cell, so the characters land on the grid. Placing them one by one cost a slow phone
+    // up to 80 ms a frame; a line per row costs it next to nothing.
     f.draw = (t) => {
-      const { ctx, cols, rows, cw, ch, dpr, gw, gh, atlas, h } = f;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const { ctx, cols, rows, cw, ch, h } = f;
+      ctx.clearRect(0, 0, f.w + 1, f.h + 1);
       for (let r = 0; r < rows; r++) {
         const y = (r + 0.5) * ch;
+        let line = "";
         for (let c = 0; c < cols; c++) {
-          const v = f.shape((c + 0.5) * cw, y, h, t);
-          const i = Math.min(RAMP.length - 1, Math.floor(v * RAMP.length));
-          if (i > 0) ctx.drawImage(atlas, i * gw, 0, gw, gh, Math.round(c * cw * dpr), Math.round(r * ch * dpr), gw, gh);
+          line += RAMP[Math.min(RAMP.length - 1, Math.floor(f.shape((c + 0.5) * cw, y, h, t) * RAMP.length))];
         }
+        if (line.trim()) ctx.fillText(line, 0, y);
       }
     };
     return f;
