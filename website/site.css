@@ -87,7 +87,8 @@ a.btn.glass { cursor: pointer; }
 a.btn.glass:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.19), rgba(255, 255, 255, 0.07)); border-color: rgba(255, 255, 255, 0.3); }
 
 /* The top section: the title on the left, the sample game's result on the right */
-.hero { padding: clamp(56px, 8vw, 104px) 0 clamp(64px, 8vw, 112px); border-bottom: 1px solid var(--line); }
+.hero { position: relative; isolation: isolate; overflow: hidden; padding: clamp(56px, 8vw, 104px) 0 clamp(96px, 11vw, 160px); }
+.hero .field { height: 46%; color: rgba(61, 214, 140, 0.34); }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px clamp(40px, 6vw, 96px); align-items: center; }
 .hero h1 { font-size: clamp(42px, 4.6vw, 64px); }
 .hero h1 em { display: block; }
