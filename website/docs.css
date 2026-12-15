@@ -124,6 +124,7 @@ body.dx {
 .dx-foot p { margin: 0 0 6px; color: var(--dim); }
 .dx-foot a { color: var(--dim); }
 .dx-foot a:hover { color: var(--text); }
+.dx-foot .foot-word { margin-top: 40px; }
 
 /* On this page */
 .dx-outline { position: sticky; top: 112px; align-self: start; max-height: calc(100svh - 136px); overflow-y: auto; }

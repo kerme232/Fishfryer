@@ -397,12 +397,17 @@ a.btn.glass:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.19
 .foot a:hover { color: var(--text); }
 .foot-word { margin-top: 64px; container-type: inline-size; }
 .ascii { margin: 0; font-family: var(--mono); font-weight: 400; line-height: 1.1; letter-spacing: 0; white-space: pre; user-select: none; }
-.foot .ascii {
+/* The name fills the width it's given: 132 characters, each 0.6 em wide, so 79.2 em in all */
+.foot-word .ascii {
   font-size: 1.2vw; font-size: calc(100cqi / 79.2);
   background: linear-gradient(180deg, #f4fff8 8%, #9af2c6 34%, #3dd68c 60%, #1cb877 92%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.foot .stack { display: none; }
+.foot-word .stack { display: none; }
+@container (max-width: 560px) {
+  .foot-word .word { display: none; }
+  .foot-word .stack { display: block; font-size: calc(100cqi / 39.6); }
+}
 .foot-end { display: flex; align-items: center; justify-content: space-between; gap: 20px 40px; margin-top: 56px; }
 .foot .credits { margin: 0; max-width: 62em; line-height: 1.6; }
 .foot .btn.glass { flex: none; color: var(--text); }
@@ -463,6 +468,4 @@ a.btn.glass:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.19
   .cmp td { font-size: 13px; }
   .eq span { display: block; margin: 0 0 4px; }
   .foot-cols { grid-template-columns: repeat(2, auto); justify-content: start; gap: 32px 56px; }
-  .foot .word { display: none; }
-  .foot .stack { display: block; font-size: 2.3vw; font-size: calc(100cqi / 39.6); }
 }
