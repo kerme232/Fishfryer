@@ -30,7 +30,7 @@ const figWin = `
               <span class="note-b">700 → 800 cp: +${f1(won)}</span>
             </div>
             <div class="xa" aria-hidden="true"><span>−1000 cp</span><span>0</span><span>+1000 cp</span></div>
-            <p>Turns a score in centipawns into a win chance from 0 to 100. The same 100 centipawns are worth ${f1(lvl)} points in a level position and ${f1(won)} in a won one.</p>
+            <p>Turns a score in centipawns into a win chance from 0 to 100.</p>
           </figure>`;
 
 // Telling moves: White's moves, one cell each
@@ -41,7 +41,7 @@ const figTell = `
             <figcaption class="mf-head"><h3 id="mf-tell">Telling moves</h3><code>move ≥ 13 · not in the book · legal moves &gt; 1 · 10 &lt; W &lt; 90</code></figcaption>
             <div class="mf-plot tell" role="img" aria-label="White's ${W.length} moves in the sample game: moves 1 to ${firstT - 1} are the opening, ${T.length} moves from ${firstT} to ${lastT} are telling, and move ${W.length} isn't counted.">${cells}</div>
             <ul class="mkey" aria-hidden="true"><li><i></i>Opening, 1–${firstT - 1}</li><li><i class="t"></i>Telling, ${firstT}–${lastT}</li><li><i></i>Not counted, ${W.length}</li></ul>
-            <p>Only telling moves are scored, and with fewer than 8 there is no result. In the sample game, ${T.length} of White's ${W.length} moves are telling.</p>
+            <p>Only telling moves are scored, and with fewer than 8 there is no result.</p>
           </figure>`;
 
 // Freeze: seconds on each telling move, log scale up to 150 s, with the limit
@@ -58,7 +58,7 @@ const figFreeze = `
             <div class="mf-plot frz" role="img" aria-label="Seconds White spent on each telling move, on a log scale, with the freeze limit at ${Math.round(limit)} seconds. Only move ${fz.n}, at ${f1(fz.spent)} seconds, goes past it." style="--n:${T.length};--lim:${h(limit)}">${tbars}
               <span class="lim"><span>${Math.round(limit)} s</span></span><span class="fzl" style="grid-column:${T.indexOf(fz) + 1}">${fz.n}. ${fz.san} · ${f1(fz.spent)} s</span>
             </div>
-            <p>White's median after the opening is ${f1(median)} s, so the limit here is ${Math.round(limit)} s. A freeze marks a place to look; it adds nothing to the score.</p>
+            <p>A freeze marks a place to look; it adds nothing to the score.</p>
           </figure>`;
 
 // Shift: the CUSUM of centipawns lost (capped at 300) over the telling moves
@@ -82,7 +82,7 @@ const figShift = `
               <span class="ya" style="top:50%">0</span>
             </div>
             <div class="xa" aria-hidden="true"><span>move ${T[0].n}</span><span class="g">shift from ${win.from}</span><span>${T[T.length - 1].n}</span></div>
-            <p>The running total of each move's loss minus the average climbs while White plays loosely, and falls steadily from move ${win.from}. Shuffled 999 times, the same losses swung as far 8 times: p = ${win.p}. A shift also needs at least 8 telling moves after the change, averaging 15 centipawns lost or less.</p>
+            <p>Shuffled 999 times, the same losses swung as far 8 times: p = ${win.p}. A shift also needs at least 8 telling moves after the change, averaging 15 centipawns lost or less.</p>
           </figure>`;
 
 // False alarms: one dot per honest game, the unusual ones in the thermometer's colours
@@ -105,7 +105,6 @@ const figFalse = `
               <dl class="fa-n">
                 <div><dt><span class="sw u"></span>Unusual or more</dt><dd><b>${UNUSUAL}</b> of ${N.toLocaleString("en")} games</dd><dd>1.46%, about 1 in 68</dd></div>
                 <div><dt><span class="sw v"></span>Very unusual</dt><dd><b>${VERY}</b> of ${N.toLocaleString("en")}</dd><dd>0.09%</dd></div>
-                <div><dt>How</dt><dd class="txt">Each game judged by a model fitted on other players' games, never its own. No tool has zero false alarms; this is how often they happen.</dd></div>
               </dl>
             </div>
           </figure>`;
