@@ -79,7 +79,7 @@ async function checked(page, timeout) {
   await page.waitForFunction(() => /^All \d+ positions checked/.test(document.getElementById("progress").textContent), null, { timeout, polling: 500 });
 }
 
-test("a copy of the site without a secret says checking isn't switched on", async () => {
+test("a copy of the site without a usable secret says checking isn't switched on, and why", async () => {
   const bare = await startSite({ env: {} });
   const v = await visit(bare.url);
   try {
@@ -91,6 +91,15 @@ test("a copy of the site without a secret says checking isn't switched on", asyn
   } finally {
     await v.close();
     await bare.close();
+  }
+  const short = await startSite({ env: { SESSION_SECRET: "too-short" } });
+  const w = await visit(short.url);
+  try {
+    await visible(w.page, "#off");
+    assert.match(await w.page.textContent("#offWhy"), /shorter than 32 characters\. Replace it/);
+  } finally {
+    await w.close();
+    await short.close();
   }
 });
 
