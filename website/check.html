@@ -38,7 +38,7 @@
   <main class="ck-main" id="main">
     <div class="ck-head">
       <h1>Check a game</h1>
-      <p class="ck-lede">Pick one of your finished chess.com games. Stockfish goes over every position on your computer, then each player's moves and move times are compared with what's typical for their rating.</p>
+      <p class="ck-lede">Pick one of your finished chess.com games. Stockfish checks it on your computer.</p>
     </div>
 
     <p class="ck-status" id="status" role="status" aria-live="polite">Loading…</p>
@@ -51,7 +51,7 @@
 
     <section class="ck-card ck-narrow" id="link" hidden aria-labelledby="link-h">
       <h2 id="link-h">Link your chess.com account</h2>
-      <p>FishFryer checks the games of the account you link, and only once they're over. To show the account is yours, you put a short code on your chess.com profile for a moment.</p>
+      <p>To show the account is yours, you put a short code on your chess.com profile for a moment.</p>
       <form class="ck-start" id="startForm" novalidate>
         <label for="username">Your chess.com username</label>
         <div class="ck-row">
@@ -66,10 +66,10 @@
           <li><span class="ck-step-t">Put it on your profile</span>
             On chess.com, open <a href="https://www.chess.com/settings" rel="noopener" target="_blank">Settings</a>, put the code in the <b>Location</b> field of your profile and save.</li>
           <li><span class="ck-step-t">Come back here</span>
-            This page looks for the code by itself every 10 seconds and links your account as soon as it's there.
+            This page links your account as soon as the code is there.
             <span class="ck-row"><button class="btn" type="button" id="checkLink">Check now</button><button class="btn quiet" type="button" id="restart">Use another name</button></span></li>
         </ol>
-        <p class="ck-fine" id="codeFine">The code works for 30 minutes. chess.com can take a few minutes to show a change to a profile. Once your account is linked you can take the code off again.</p>
+        <p class="ck-fine" id="codeFine">The code works for 30 minutes. You can take it off once your account is linked.</p>
       </div>
       <p class="ck-msg" id="linkMsg" role="alert"></p>
     </section>
@@ -89,7 +89,7 @@
 
       <section class="ck-game" id="gamePane" aria-label="The game">
         <div class="ck-empty" id="empty">
-          <p>Pick a game from the list. Every check runs on your computer and takes a few minutes.</p>
+          <p>Pick a game from the list.</p>
         </div>
         <article id="game" hidden aria-labelledby="game-h">
           <header class="ck-gh">
@@ -124,7 +124,6 @@
     </div>
 
     <footer class="dx-foot ck-foot">
-      <p>Only finished games: chess.com adds a game to an account's archive once it's over. FishFryer reads that archive through chess.com's public API and asks for nothing else.</p>
       <p>FishFryer is free and open source under the <a href="https://github.com/kerme232/Fishfryer/blob/main/LICENSE" rel="noopener">GPL-3.0</a>. Not affiliated with or endorsed by Chess.com. <a href="terms">Terms</a></p>
       <p>Stockfish (GPL-3.0) by the Stockfish developers. Fonts: Geist and Geist Mono by Vercel (SIL Open Font License).</p>
       <div class="foot-word"><!-- ascii:word --><pre class="ascii word" aria-hidden="true">     ============== :%%#%+                 :====:           -=============:

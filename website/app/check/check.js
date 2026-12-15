@@ -9,11 +9,11 @@ import * as api from "./api.js";
 import { parseGame, positionsOf } from "../forensics/pgn.js";
 import { moveStats, telling } from "../forensics/moves.js";
 import { bookInfo, load as loadBook } from "../forensics/book.js";
-import { assessPlayer, MIN_MOVES } from "../forensics/score.js";
+import { assessPlayer } from "../forensics/score.js";
 import { anomalies } from "../forensics/moments.js";
 import { Engine } from "../engine/uci.js";
 import { analyseGame } from "../engine/analyse.js";
-import { el, lower, resultFor, tcLabel, tcShort, dayOf, shortDay, monthName, basisText, baselineNote, levelRatesText, CALIBRATED_DEPTH } from "./words.js";
+import { el, lower, resultFor, tcLabel, tcShort, dayOf, shortDay, monthName, levelRatesText, CALIBRATED_DEPTH } from "./words.js";
 import { playerPanel, waitingPanel, moveRows, MOVES_KEY } from "./result.js";
 
 const $ = (id) => document.getElementById(id);
@@ -557,10 +557,7 @@ function render() {
   const game = state.game;
   if (!game) return;
   showProgress();
-  if ($("howto").dataset.tc !== game.timeClass) {
-    $("howto").dataset.tc = game.timeClass;
-    $("howto").replaceChildren(...howto(game));
-  }
+  if (!$("howto").childElementCount) $("howto").replaceChildren(...howto());
   const run = state.run && state.run.game === game ? state.run : null;
   const positions = positionsFor(game, run ? run.depth : state.depth);
   const total = game.plies.length + 1;
@@ -590,11 +587,10 @@ function render() {
   $("movesBox").hidden = false;
 }
 
-function howto(game) {
+function howto() {
   return [
     el("p", { className: "t", textContent: "Statistics, not proof" }),
-    el("p", { textContent: `Each player is compared with ${basisText()}, on telling moves only: after the opening book and move 12, with more than one legal move, before the game was decided. At least ${MIN_MOVES} are needed. ${baselineNote(game.timeClass)}` }),
-    el("p", { textContent: "One game proves nothing: strong players have great games, and a player who is better than their rating will often look unusual. If an account worries you, use the Report option on its chess.com profile: chess.com's Fair Play team can see far more than this page." }),
+    el("p", { textContent: "One game proves nothing. If an account worries you, use Report on its chess.com profile." }),
     el("p", { textContent: levelRatesText() }),
   ];
 }
