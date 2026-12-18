@@ -5,6 +5,7 @@
 
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import http from "node:http";
 import { startSite } from "./server.js";
 import { mockChessCom, sampleData } from "./chesscom-mock.js";
 import { seal, SESSION_COOKIE } from "../../server/session.js";
@@ -200,4 +201,34 @@ test("a secret that's too short, or a name that's almost right, is named as the 
   } finally {
     await ok.close();
   }
+});
+
+// A request as it arrives at another address of the same deployment (the Host header).
+function at(host, path) {
+  const { hostname, port } = new URL(site.url);
+  return new Promise((ok, fail) => {
+    http.get({ hostname, port, path, headers: { Host: host } }, (res) => {
+      res.resume();
+      res.on("end", () => ok({ status: res.statusCode, location: res.headers.location, csp: res.headers["content-security-policy"] }));
+    }).on("error", fail);
+  });
+}
+
+test("every pages.dev address sends visitors to the same place on fishfryer.org", async () => {
+  for (const [host, path] of [
+    ["fishfryer.pages.dev", "/check?x=1"],
+    ["5b531857.fishfryer.pages.dev", "/"],
+    ["web-app.fishfryer.pages.dev", "/docs/analysis"],
+    ["fishfryer.pages.dev", "/privacy-policy"],
+    ["fishfryer.pages.dev", "/api/me"],
+  ]) {
+    const r = await at(host, path);
+    assert.equal(r.status, 301, host + path);
+    assert.equal(r.location, `https://fishfryer.org${path}`);
+  }
+  const own = await at("fishfryer.org", "/check");
+  assert.equal(own.status, 200, "fishfryer.org itself is answered as before");
+  assert.match(own.csp, /^default-src 'self'/);
+  // The files a page loads don't run functions (website/_routes.json), so they're served directly.
+  assert.equal((await at("fishfryer.pages.dev", "/site.css")).status, 200);
 });
