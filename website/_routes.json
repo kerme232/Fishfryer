@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "description": "functions/_middleware.js and the server part run for pages and /api/ only; the files a page loads are served directly.",
+  "include": ["/*"],
+  "exclude": [
+    "/app/*",
+    "/fonts/*",
+    "/pieces/*",
+    "/ascii.js",
+    "/check.css",
+    "/demo-data.js",
+    "/demo.js",
+    "/docs.css",
+    "/docs.js",
+    "/favicon.png",
+    "/logo.png",
+    "/nav.js",
+    "/og.jpg",
+    "/site.css"
+  ]
+}
