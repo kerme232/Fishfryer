@@ -47,6 +47,12 @@ Every push to the production branch then redeploys the site within a minute or t
 `_redirects` shows the Terms at `/privacy-policy` and `/privacypolicy`, opened at the Privacy
 section, for forms that ask for a privacy policy address.
 
+The site has one address. `functions/_middleware.js` sends every pages.dev address
+(fishfryer.pages.dev, and the one Cloudflare gives each deployment and branch) to the same page
+on fishfryer.org. `_routes.json` keeps it, and the server part, to the pages and `/api/`: the
+files a page loads are served directly and don't count towards Cloudflare's daily limit for the
+server part. A new file that pages load belongs on that list too.
+
 Links on the site have no `#` and no `.html`. Write `href="statistics"`, and to point at one
 part of a page add that part's id in `data-to`: `href="statistics" data-to="the-five-signals"`.
 `nav.js` does the scrolling and keeps the address clean; without it the link opens the page at

@@ -17,7 +17,8 @@ Fair Play team can decide that.
   `website/app/` holds the engine (`engine/`), the statistics (`forensics/`) and that page's
   scripts (`check/`).
 - `functions/` and `server/`: the site's server part (Cloudflare Pages Functions). It links a
-  chess.com account and reads that account's finished games.
+  chess.com account and reads that account's finished games, and sends visitors who arrive at a
+  pages.dev address to fishfryer.org.
 - `docs/`: [how the typical values were measured](docs/calibration.md), and the release notes.
 - `tools/calibrate/`: the scripts that measured them. `tools/website/`: the scripts that made the
   home page's sample game, its figures and the share picture, and that split the engine into
